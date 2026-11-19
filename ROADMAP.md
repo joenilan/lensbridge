@@ -165,6 +165,10 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       (`stage_build`'s clear, `stage_clear`): discard instead of kill, or step the world past the death animation
 
 The thread worked around all four with camera_look_at + screenshot.
+- [ ] Placing by aiming: `look` at a point, then `press use`, places on the first block face the ray meets, not at
+      the point (2026-11-19: two cages went one block nearer than meant, and camera_look_at aimed at the intended
+      spot then framed them off-centre; first reported as a camera bug, it wasn't). `look` should say which block and
+      face the view now hits, and `press use` / `hold_keys` with use should report the block that changed
 
 ## 0.6.5
 
