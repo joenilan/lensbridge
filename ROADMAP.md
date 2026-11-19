@@ -152,6 +152,20 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
 
+## Next: Showcase Stage fixes from the 2026-11-18 Hoplight shoot (insect-family thread, owner's client)
+
+- [ ] `stage_build` skips mob types whose category is MISC; Hoplight's insects are MISC and only got in through
+      `extra`. Include MISC types that are living mobs (summonable, not projectiles, item or display entities)
+- [ ] `stage_shoot` framing misses very small mobs (Hoplight crickets, 0.4 x 0.25 hitbox): several frames showed only
+      floor or the pad far away. AutoFrame needs a minimum on-screen size / closer distance for tiny hitboxes
+- [ ] Exhibits beyond the entity tracking range from the player come out empty (10th exhibit of a 14-block-spaced row,
+      ~130 blocks away). Move the (hidden) player along with the camera during `stage_shoot`, or lay rows out to stay
+      within range
+- [ ] Killing a mob in a frozen world leaves its death pose and poof particles until the world steps ~80 ticks
+      (`stage_build`'s clear, `stage_clear`): discard instead of kill, or step the world past the death animation
+
+The thread worked around all four with camera_look_at + screenshot.
+
 ## 0.6.5
 
 Asked for by the insect-family thread with the owner's approval (2026-11-18): promo shoots entirely with Lensbridge
