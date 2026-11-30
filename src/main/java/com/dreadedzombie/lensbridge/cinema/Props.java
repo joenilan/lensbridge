@@ -66,11 +66,15 @@ public final class Props {
 
     /** Whether an entity is one of our client-only camera props (for overlay mods like Jade to ignore). */
     public static boolean isProp(Entity e) {
-        return owner.containsKey(e.getId());
+        return !owner.isEmpty() && owner.containsKey(e.getId());
     }
 
     /** Render hook: should this entity be skipped for the frame being drawn? */
     public static boolean hide(Entity e) {
+        // called for every entity in view every frame (shadow pass too): with no props out, skip the boxed map lookup
+        if (owner.isEmpty()) {
+            return false;
+        }
         String own = owner.get(e.getId());
         if (own == null) {
             return false;
