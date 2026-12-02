@@ -138,6 +138,13 @@ stage_clear {}                                     # remove it, unfreeze (or sta
 - The stage goes just under the build limit above the player. It **refuses** to build into blocks, entities or unloaded chunks; pick other `x`/`y`/`z` rather than passing `force:true` (which clears whatever is there). A new `stage_build` replaces the previous stage; `stage_clear` also releases the chunks it forceloaded.
 - Check the contact sheet, then open single shots for anything that looks off.
 
+- **Promo aspect crops, comparison sheets, reels & shot lists (0.7+):**
+  - Pass `aspect` (`"16:9"`, `"1:1"`, `"9:16"`, `"21:9"`, `"4:3"`, or `"W:H"`) to `screenshot` or `stage_shoot` for ready-to-post centre crops.
+  - `compare_sheet` tiles 2–12 captured shots into a studio comparison PNG (`title`, `columns`, `aspect`, per-panel `label` + `caption`) in `captures/promo/`.
+  - `reel_stitch` stitches MP4 clips with crossfades (`fade_seconds`), per-clip lower-third captions, trims (`trim_start`/`duration`), and optional `gif: true` + `max_mb` size targeting (e.g. `max_mb: 8` for Discord).
+  - `shotlist_run` executes a reusable `.lensbridge-shots.json` file (or inline `steps` + `save_as`) so you can re-shoot an entire gallery after asset changes; `compare` and `reel` steps can reference earlier step outputs via `"@step_id"`.
+- **Aiming & placing blocks:** `look` reports the exact block + face (and placement block) or entity the ray now hits; `press {"key":"use"}` and `hold_keys {"keys":{"use":...}}` report any block placed or changed.
+
 ## 5. Framing rules
 
 - **Flat subjects** (wings, banners, items lying down, rugs): shoot from **above at ~45–60°**. Eye-level shots show flat planes edge-on, as thin lines.

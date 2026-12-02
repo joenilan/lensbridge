@@ -107,14 +107,14 @@ server; it hands its tools, the Camera Manager and the docs pages to Agentlink i
 | Group | Tool | What it does |
 |---|---|---|
 | Observe | `status` | in-world?, open screen, position/rotation/dimension, health, gamemode, time, weather, FPS, window, director camera |
-| | `screenshot` | game-only capture; saves a full-size PNG and returns a preview (`hide_hud`, `name`, `settle_frames`) |
+| | `screenshot` | game-only capture; saves a full-size PNG and returns a preview (`hide_hud`, `name`, `aspect`, `settle_frames`) |
 | | `inspect` | crosshair block/entity, nearby entities (type, name, position, distance, HP, id), hands and hotbar |
 | | `chat_log` | received chat and system lines, numbered (`since`) |
 | | `wait` | ticks / frames / milliseconds |
 | Act | `command` / `chat` | send a command (no `/` needed) or a chat message; a tp/teleport starts creative flight first so a staging teleport can't drop you, and external teleports (datapacks, command blocks) are caught the same way |
-| | `look` | absolute yaw/pitch, or look at x/y/z |
-| | `hold_keys` | hold keys for N ticks (at most 1200 = 60 s; released when a screen opens): `forward back left right jump sneak sprint use attack drop`, or any key mapping id such as a mod hotkey |
-| | `press` | tap a key once (click) |
+| | `look` | absolute yaw/pitch, or look at x/y/z; reports the block/face (and placement cell) or entity hit |
+| | `hold_keys` | hold keys for N ticks (at most 1200 = 60 s; released when a screen opens); reports block changes on `use` |
+| | `press` | tap a key once (click); reports placed/changed block on `use` |
 | | `hotbar` / `close_screen` / `release_inputs` | pick a slot, close GUIs, release everything |
 | Direct | `camera_set` / `camera_look_at` / `camera_release` | free director camera (absolute or player-relative; roll; FOV) |
 | | `hud` / `window_size` | F1 toggle; resize the window (sets the capture resolution) |
@@ -139,6 +139,9 @@ server; it hands its tools, the Camera Manager and the docs pages to Agentlink i
 | Capture | `capture_orbit` | turntable around a point → frames → MP4 (+GIF) + contact sheet |
 | | `capture_path` | Catmull-Rom camera move through keyframes (`look_at`, FOV, roll, easing) → MP4 |
 | | `record` | real-time recording of the live view → MP4 (gameplay clips) |
+| | `compare_sheet` | labelled side-by-side or grid comparison PNG (`title`, `columns`, `aspect`) |
+| | `reel_stitch` | stitch MP4 clips with crossfades, lower-third captions, trims, and size-targeted GIF export (`max_mb`) |
+| | `shotlist_run` | run (and optionally save) reusable `.lensbridge-shots.json` promo galleries in one call |
 | | `list_captures` | recent files with full paths |
 
 Targets everywhere: `{"entity": id}`, `{"nearest": "mothlight:lumen"}`, `{"point": [x,y,z]}` or `{"player": true}`, with an optional `"offset": [dx,dy,dz]`.

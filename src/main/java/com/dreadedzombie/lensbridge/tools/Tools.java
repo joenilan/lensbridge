@@ -31,7 +31,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -91,12 +95,18 @@ public final class Tools {
                 + "Saves a full-size PNG and returns a preview image. Use it to SEE what is happening.",
                 new Schema().prop("hide_hud", "boolean", "Hide HUD/hand for a clean shot (default false)")
                         .prop("name", "string", "File name (without .png); default is a timestamp")
+                        .prop("aspect", "string", "Optional centre crop ratio: 16:9, 1:1 (square), 9:16 (vertical), 21:9 (ultrawide), 4:3, or W:H")
                         .prop("settle_frames", "integer", "Frames to wait before capture (default 3)")
                         .prop("preview_size", "integer", "Longest edge of the returned preview (default from config)").build(),
                 a -> {
                     Path file = Capture.dir("screenshots").resolve(Capture.safeName(a.str("name", "shot_" + Capture.stamp())) + ".png");
                     Capture.grabClean(file, a.bool("hide_hud", false), a.i("settle_frames", 3));
-                    return Result.text("Saved " + file).addImage(file, a.i("preview_size", previewEdge()));
+                    String note = "";
+                    String aspect = a.str("aspect", "");
+                    if (!aspect.isBlank()) {
+                        note = " (" + aspect + " -> " + Capture.cropAspect(file, aspect) + ")";
+                    }
+                    return Result.text("Saved " + file + note).addImage(file, a.i("preview_size", previewEdge()));
                 }));
 
         s.register(new Tool("inspect", "What the player is looking at (block or entity), nearby entities with positions "
@@ -164,7 +174,8 @@ public final class Tools {
                     return Result.text("sent");
                 }));
 
-        s.register(new Tool("look", "Turn the player's head: absolute yaw/pitch, or look at a world position.",
+        s.register(new Tool("look", "Turn the player's head: absolute yaw/pitch, or look at a world position. Reports the "
+                + "block/face (and where 'use' would place) or entity the view now hits.",
                 new Schema().prop("yaw", "number", "Degrees (0 = south/+Z, 90 = west, 180 = north, -90 = east)")
                         .prop("pitch", "number", "Degrees (-90 up .. 90 down)")
                         .prop("x", "number", "Look-at target X").prop("y", "number", "Look-at target Y")
@@ -187,7 +198,7 @@ public final class Tools {
                         p.setYHeadRot(yaw);
                         p.yRotO = yaw;
                         p.xRotO = pitch;
-                        return "Looking yaw " + fmt(yaw) + " pitch " + fmt(pitch);
+                        return "Looking yaw " + fmt(yaw) + " pitch " + fmt(pitch) + " | " + describeAimHit(p);
                     });
                     return Result.text(msg);
                 }));
@@ -199,6 +210,8 @@ public final class Tools {
                         .prop("wait", "boolean", "Block until all keys are released (default true)").build(),
                 a -> {
                     JsonObject keys = a.obj("keys");
+                    boolean uses = keys.has("use") && keys.get("use").getAsInt() > 0;
+                    UseSnapshot before = uses ? Game.call(Tools::snapshotUseTarget) : null;
                     Game.run(() -> {
                         for (var e : keys.entrySet()) {
                             InputDriver.hold(e.getKey(), e.getValue().getAsInt());
@@ -209,15 +222,23 @@ public final class Tools {
                             Game.sleep(50);
                         }
                     }
-                    return Result.text("Done. Player at " + Game.call(() -> vec(player().position())));
+                    String change = before != null && a.bool("wait", true) ? Game.call(() -> diffUseTarget(before)) : "";
+                    return Result.text("Done. Player at " + Game.call(() -> vec(player().position())) + change);
                 }));
 
         s.register(new Tool("press", "Tap a key once (a click): use, attack, drop, inventory, swap_offhand, pick_block, jump, or any key mapping id (e.g. key.lensbridge.drone).",
                 new Schema().req("key", "string", "Key name").build(),
                 a -> {
-                    Game.run(() -> InputDriver.tap(a.str("key")));
-                    Game.waitFrames(2);
-                    return Result.text("pressed " + a.str("key"));
+                    String key = a.str("key");
+                    boolean isUse = key.equalsIgnoreCase("use") || key.equals("key.use");
+                    UseSnapshot before = isUse ? Game.call(Tools::snapshotUseTarget) : null;
+                    Game.run(() -> InputDriver.tap(key));
+                    Game.waitFrames(isUse ? 4 : 2);
+                    if (isUse) {
+                        Game.sleep(80);
+                    }
+                    String change = before != null ? Game.call(() -> diffUseTarget(before)) : "";
+                    return Result.text("pressed " + key + change);
                 }));
 
         s.register(new Tool("hotbar", "Select a hotbar slot (1-9) and report what is held.",
@@ -463,12 +484,16 @@ public final class Tools {
                             throw new IllegalArgumentException("Target not found");
                         }
                         if (tg.entityId() >= 0 && a.bool("auto_center", true)) {
+                            double probeDist = Game.call(() -> {
+                                Entity ent = mc().level == null ? null : mc().level.getEntity(tg.entityId());
+                                return ent == null ? 6.0 : com.dreadedzombie.lensbridge.cinema.AutoFrame.probeDistance(ent.getBbWidth(), ent.getBbHeight());
+                            });
                             com.dreadedzombie.lensbridge.cinema.AutoFrame.Result m;
                             Capture.lock();   // one capture at a time (see Capture.lock)
                             boolean wasActive = DirectorCamera.active;
                             com.dreadedzombie.lensbridge.Stealth.begin();
                             try {
-                                m = com.dreadedzombie.lensbridge.cinema.AutoFrame.measure(tg.entityId(), c, 6);
+                                m = com.dreadedzombie.lensbridge.cinema.AutoFrame.measure(tg.entityId(), c, probeDist);
                             } finally {
                                 com.dreadedzombie.lensbridge.Stealth.end();
                                 if (!wasActive) {
@@ -481,7 +506,7 @@ public final class Tools {
                             if (!a.has("radius")) {
                                 // model fills ~70% of the frame height (wings flap beyond the measured pose) at the orbit distance, seen from ~25 degrees up
                                 double fovUsed = a.num("fov", 50);
-                                double dist = Math.max(1.2, m.halfSize() / (0.7 * Math.tan(Math.toRadians(fovUsed / 2))));
+                                double dist = Math.max(0.65, m.halfSize() / (0.7 * Math.tan(Math.toRadians(fovUsed / 2))));
                                 double elev = Math.toRadians(25);
                                 r = dist * Math.cos(elev);
                                 if (!a.has("height")) {
@@ -660,6 +685,83 @@ public final class Tools {
             sb.append(" riding ").append(BuiltInRegistries.ENTITY_TYPE.getKey(e.getVehicle().getType()));
         }
         sb.append(" id ").append(e.getId());
+        return sb.toString();
+    }
+
+    // ------------------------------------------------------------------ aim & placement feedback
+
+    private record UseSnapshot(BlockPos hitPos, BlockState hitState, BlockPos placePos, BlockState placeState) {
+    }
+
+    /** Raycast from the player's eyes with their current yaw/pitch so `look` reports what a click will hit. Render thread. */
+    private static HitResult raycastAim(LocalPlayer p) {
+        double blockReach = p.blockInteractionRange();
+        double entityReach = p.entityInteractionRange();
+        double reach = Math.max(blockReach, entityReach);
+        Vec3 eye = p.getEyePosition(1.0F);
+        Vec3 look = p.getViewVector(1.0F);
+        Vec3 end = eye.add(look.scale(reach));
+        BlockHitResult blockHit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
+        double maxDistSqr = blockHit.getType() != HitResult.Type.MISS ? blockHit.getLocation().distanceToSqr(eye) : reach * reach;
+        double entityMaxSqr = Math.min(maxDistSqr, entityReach * entityReach);
+        AABB box = p.getBoundingBox().expandTowards(look.scale(entityReach)).inflate(1.0);
+        EntityHitResult entHit = ProjectileUtil.getEntityHitResult(p, eye, eye.add(look.scale(entityReach)), box,
+                e -> !e.isSpectator() && e.isPickable(), entityMaxSqr);
+        if (entHit != null) {
+            return entHit;
+        }
+        if (blockHit.getType() != HitResult.Type.MISS && blockHit.getLocation().distanceToSqr(eye) <= blockReach * blockReach) {
+            return blockHit;
+        }
+        return BlockHitResult.miss(end, net.minecraft.core.Direction.getApproximateNearest(look.x, look.y, look.z),
+                BlockPos.containing(end));
+    }
+
+    private static String describeAimHit(LocalPlayer p) {
+        HitResult hit = raycastAim(p);
+        if (hit instanceof EntityHitResult eh) {
+            return "hits entity " + entityLine(eh.getEntity(), p);
+        }
+        if (hit instanceof BlockHitResult bh && bh.getType() == HitResult.Type.BLOCK) {
+            BlockPos pos = bh.getBlockPos();
+            BlockPos place = pos.relative(bh.getDirection());
+            String bid = BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(pos).getBlock()).toString();
+            return "hits block " + bid + " at " + pos.toShortString() + " face " + bh.getDirection()
+                    + " (use places at " + place.toShortString() + ")";
+        }
+        return "hits air (nothing within reach)";
+    }
+
+    private static UseSnapshot snapshotUseTarget() {
+        Minecraft mc = mc();
+        if (mc.player == null || mc.level == null) {
+            return null;
+        }
+        HitResult hit = raycastAim(mc.player);
+        if (hit instanceof BlockHitResult bh && bh.getType() == HitResult.Type.BLOCK) {
+            BlockPos pos = bh.getBlockPos();
+            BlockPos place = pos.relative(bh.getDirection());
+            return new UseSnapshot(pos, mc.level.getBlockState(pos), place, mc.level.getBlockState(place));
+        }
+        return null;
+    }
+
+    private static String diffUseTarget(UseSnapshot before) {
+        Minecraft mc = mc();
+        if (mc.level == null || before == null) {
+            return "";
+        }
+        BlockState afterPlace = mc.level.getBlockState(before.placePos());
+        BlockState afterHit = mc.level.getBlockState(before.hitPos());
+        StringBuilder sb = new StringBuilder();
+        if (!afterPlace.equals(before.placeState())) {
+            sb.append(" | placed ").append(BuiltInRegistries.BLOCK.getKey(afterPlace.getBlock()))
+                    .append(" at ").append(before.placePos().toShortString());
+        }
+        if (!afterHit.equals(before.hitState())) {
+            sb.append(" | changed ").append(before.hitPos().toShortString())
+                    .append(" -> ").append(BuiltInRegistries.BLOCK.getKey(afterHit.getBlock()));
+        }
         return sb.toString();
     }
 

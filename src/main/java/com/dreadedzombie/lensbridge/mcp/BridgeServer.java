@@ -346,7 +346,7 @@ public final class BridgeServer {
 
     /** Tools that capture pictures or video: they take hide_player. */
     private static final java.util.Set<String> CAPTURES = java.util.Set.of("screenshot", "record", "capture_orbit",
-            "capture_path", "capture_program", "stage_shoot", "tripod_shots", "tripod_thumbs", "multicam");
+            "capture_path", "capture_program", "stage_shoot", "tripod_shots", "tripod_thumbs", "multicam", "shotlist_run");
 
     private static JsonObject describe(Tool t) {
         JsonObject o = new JsonObject();

@@ -23,6 +23,11 @@ public final class AutoFrame {
     private AutoFrame() {
     }
 
+    /** Choose a probe distance suited to the entity's hitbox size so tiny mobs fill enough pixels to measure. */
+    public static double probeDistance(double width, double height) {
+        return Math.max(1.3, Math.min(6.0, Math.max(width, height) * 4.0));
+    }
+
     /** Off-thread. Leaves the director camera wherever the last probe put it. */
     public static Result measure(int entityId, Vec3 start, double probeDistance) {
         // nothing may move between the shown/hidden probe shots, so hold the world still while measuring
@@ -58,10 +63,17 @@ public final class AutoFrame {
         // second view: from the side (+x) normally; from straight above when asked (on a Showcase Stage the next exhibit
         // in the row would block a side view, while nothing is ever above an exhibit)
         Vec3 second = topView ? new Vec3(0.001, 1, 0.001).normalize() : new Vec3(1, 0, 0);
+        double dist = Math.max(1.1, probeDistance);
         // two passes: the second probe is aimed at the first estimate, so the model is near the middle of the frame
         for (int pass = 0; pass < 2; pass++) {
-            double[] front = probe(entityId, c, new Vec3(0, 0, 1), probeDistance);
-            double[] other = probe(entityId, c, second, probeDistance);
+            double[] front = probe(entityId, c, new Vec3(0, 0, 1), dist);
+            double[] other = probe(entityId, c, second, dist);
+            if ((front == null || other == null) && pass == 0 && dist > 1.8) {
+                // tiny models can fall below the blob floor at 6 blocks: step closer and try once more
+                dist = Math.max(1.3, dist * 0.4);
+                front = probe(entityId, c, new Vec3(0, 0, 1), dist);
+                other = probe(entityId, c, second, dist);
+            }
             if (front == null || other == null) {
                 note.append("auto-centre: model not found in the probe views; using the hitbox centre. ");
                 return new Result(start, half, note.toString());
@@ -72,6 +84,10 @@ public final class AutoFrame {
             double dz = other[6];
             c = c.add(dx, dy, dz);
             half = Math.max(Math.max(front[2], other[2]), Math.max(front[3], other[3]));
+            // if the first pass found a tiny model, pull the second pass in for tighter precision
+            if (pass == 0 && half > 0 && half * 8.0 < dist) {
+                dist = Math.max(1.1, Math.min(dist, half * 8.0));
+            }
         }
         note.append(String.format(java.util.Locale.ROOT, "auto-centre: model centre %.2f %.2f %.2f, size ~%.2f blocks. ",
                 c.x, c.y, c.z, half * 2));
@@ -129,6 +145,8 @@ public final class AutoFrame {
                 }
             }
         }
+        int minCell = d < 3.0 ? 1 : 2;
+        long minBlob = d < 3.0 ? 8 : 20;
         int[] label = new int[gw * gh];
         int best = 0;
         long bestSize = 0;
@@ -136,7 +154,7 @@ public final class AutoFrame {
         java.util.Map<Integer, Long> sizes = new java.util.HashMap<>();
         java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
         for (int i = 0; i < cnt.length; i++) {
-            if (cnt[i] < 2 || label[i] != 0) {
+            if (cnt[i] < minCell || label[i] != 0) {
                 continue;
             }
             int id = ++next;
@@ -157,7 +175,7 @@ public final class AutoFrame {
                             continue;
                         }
                         int n2 = ny * gw + nx;
-                        if (cnt[n2] >= 2 && label[n2] == 0) {
+                        if (cnt[n2] >= minCell && label[n2] == 0) {
                             label[n2] = id;
                             queue.add(n2);
                         }
@@ -170,7 +188,7 @@ public final class AutoFrame {
                 best = id;
             }
         }
-        if (best == 0 || bestSize < 20) {
+        if (best == 0 || bestSize < minBlob) {
             return null;
         }
         int[] cols = new int[w];

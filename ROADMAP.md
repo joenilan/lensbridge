@@ -1,6 +1,6 @@
 # Lensbridge roadmap
 
-Goal: an **in-depth, genuinely useful** bridge for (1) AI-driven mod testing and (2) promo stills, shots and video, ready for a CurseForge/Modrinth release.
+Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11 and 26.3.
 
 ## 0.1: done (2026-11-09)
 
@@ -136,20 +136,6 @@ lock); kicked from the server with an inset open and a previewed director camera
 screen and the window showed it (no stuck stealth); a new camera is saved under its world (`mp:localhost`) and
 dimension. Still not run: the panic key (needs a real key press), and the camera list in a second world.
 
-### 26.3 edition of this work (branch `mc/26.3`)
-
-- [x] Merged 2026-11-13: camera clean-up, restore, panic key, per-world cameras, capture lock, the Dynamic FPS guard,
-      the hand-back of the game camera after hidden frames (through `Camera.update`), Agentlink support and the relay
-- [ ] The inset is a stub on 26.3 (`Inset` answers "not in the 26.3 edition yet"): 26.3 changed the chunk culling,
-      the light map and the frame textures it hooks into. `LevelRendererMixin`, `LightTextureMixin` and
-      `GameRendererMixin` are not on this branch
-- [x] Run in a 26.3 game 2026-11-13 (Sodium + Jade, dev-26.3 server): loads with no mixin errors; hidden director
-      shots give the director's view and the player's view is right afterwards; tripod place / shots / remove;
-      `restore`; a 2 s real-time recording; the inset answers with its explanation
-- [ ] Not shown on 26.3: that the camera hand-back keeps Jade on the player's target during hidden shots (the 26.3
-      window can't be grabbed from outside the game, and a HUD capture of a director frame showed no tooltip either
-      way), and what the window shows during hidden shots. Panic key not pressed
-
 ### Known gaps from the 2026-11-13 audit (left for later)
 
 - [ ] world=sync renders change `tick rate` for everyone on a multiplayer server
@@ -165,6 +151,25 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] Cameras saved before per-world cameras existed have no world and show in every world
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
+
+## 0.7: Promo Studio & Showcase Stage polish (2026-12-02)
+
+- [x] Showcase Stage fixes from the Hoplight shoot:
+  - [x] `stage_build` includes summonable `MISC` entity types that are living mobs (skipping projectiles, displays, vehicles, armour stands), so modded insects registered under `MISC` are discovered automatically
+  - [x] Tiny-hitbox AutoFrame (`AutoFrame.probeDistance`, closer probe retry + relaxed tiny-blob floor, lower min `stage_shoot` / `capture_orbit` distance) so 0.4×0.25 insects frame cleanly
+  - [x] Distant exhibits (>48 blocks from the player) move the flying player closer during `stage_shoot` stills/orbits so entities stay in tracking range, then return the player in `finally`
+  - [x] Clean frozen-world entity discard (`stage_build` / `stage_clear`): teleport non-player entities into the void before `kill` so no death pose or poof cloud remains (and cuts the 4.5 s rebuild wait to 350 ms)
+  - [x] Peaceful-difficulty monster guard: when a stage contains `MONSTER` exhibits in a Peaceful world (such as `test_world`), `stage_build` temporarily switches Peaceful → Easy and `stage_clear` restores Peaceful
+- [x] Aiming & placement feedback:
+  - [x] `look` raycasts from the player's eyes and reports the exact block + face hit (plus the adjacent block where `use` will place) or entity hit
+  - [x] `press` (`use`) and `hold_keys` (`use`) snapshot before/after and report what block was placed or changed
+- [x] Promo output & workflow tools:
+  - [x] Optional `aspect` centre-crop (`16:9`, `1:1`, `9:16`, `21:9`, `4:3`, or `W:H`) on `screenshot` and `stage_shoot`
+  - [x] `compare_sheet`: labelled side-by-side or grid comparison PNGs (title header, per-panel labels/captions, uniform aspect crop) in `captures/promo/`
+  - [x] `reel_stitch`: stitch 1+ MP4 clips with crossfades (`xfade`), per-clip lower-third captions (ffmpeg-build-independent PNG overlays), trims, and optional `max_mb` size-targeted GIF export
+  - [x] `shotlist_run`: run (and optionally save) reusable `.lensbridge-shots.json` shot lists with `@step_id` references between capture, `compare_sheet`, and `reel_stitch` steps
+- [x] Carried to `mc/26.3`, built with Java 25, and smoke-booted cleanly (78 tools)
+- [x] Regenerated `docs/TOOLS.md` against a live client (78 tools) and verified end-to-end in an offline creative `test_world`
 
 ## 0.6.5
 
@@ -209,25 +214,26 @@ tools instead of one-off scripts.
 
 - [x] `hide_player` on every capture tool (owner's request, 2026-11-14: "maybe hide me when screenshotting or using
       lensbridge?"), config default `hidePlayerInCaptures`. Held by the capture lock, so it ends with the capture,
-      failed or not; the panic key also ends it. Tested on 1.21.11 (offline dev game, and the owner's game with Iris
-      shaders: shader shadow gone too). On 26.3: same code, builds; not run in a 26.3 game
+      failed or not; the panic key also ends it. Tested 2026-11-14 in the offline dev game: director-camera
+      screenshot with and without it (model, helmet, sword and shield gone, back afterwards), first-person screenshot
+      (hand and items gone), a 2 s recording, a 6-frame orbit render, the player back after a failed capture and after
+      the panic key during a recording. In the owner's game 2026-11-14 (Sodium + Iris, shaders on, singleplayer): the player, gear and their shader
+      shadow are all gone with hide_player. Not run on 26.3
 - [ ] Carry to mc/26.3
 
-## 0.6: promo studio
+## 0.8: Hi-Res, Panoramas & Lighting Sweeps
 
-- [ ] **Hi-res stills:** offscreen render target at any size (4K/8K) without resizing the window; supersampling
-- [ ] **Panoramas:** 360° equirectangular and the 6-face cubemap (the vanilla title-screen panorama format)
-- [ ] Depth-of-field / tilt-shift post effect; letterbox and safe-area overlays for framing
-- [ ] Shot list files (`.lensbridge.json`): named cameras, paths and scene presets, run as a batch to re-shoot everything after a texture change
-- [ ] Per-entity "hold still" for one subject (NoAI + no tick) instead of freezing the whole world
-- [ ] Camera path preview: draw the spline and keyframes in-world before rendering
-- [ ] Audio capture for `record` (game audio → AAC)
-- [ ] Timelapse (`record` with tick stepping between frames)
+- [ ] **Hi-res offscreen stills:** render to an offscreen framebuffer at arbitrary resolution (4K/8K) without resizing the window, with optional supersampling
+- [ ] **Panoramas:** 360° equirectangular renders and 6-face cubemaps (vanilla title-screen panorama format)
+- [ ] **Lighting / shader sweep tool:** shoot the same camera across multiple `scene look` presets (and shaders off/on) and emit a `compare_sheet` automatically
+- [ ] **Per-entity "hold still":** freeze a single subject (NoAI + animation hold) without freezing the rest of the world
+- [ ] **Showcase Stage templates:** export/import `.lensbridge-stage.json` stage definitions so a mod's full Showcase Stage can be re-shot after asset changes
+- [ ] **Audio capture** for `record` (game audio → AAC alongside H.264)
 
-## Release checklist
+## 0.9: Camera Manager Studio UI & Polish
 
-- [ ] Name check on CurseForge/Modrinth (Lensbridge)
-- [ ] Icon and screenshots (made with Lensbridge itself)
-- [ ] Clear security note in the description (localhost, token, opt-in)
-- [ ] Config screen (NeoForge config UI)
-- [ ] Multi-version support (1.21.1 LTS?)
+- [ ] **Browser Studio UI:** visual rail keyframe timeline, shot-list runner, and interactive before/after comparison slider in `/ui`
+- [ ] **Framing overlays:** optional rule-of-thirds, safe-area, and letterbox guides while previewing or flying the drone
+- [ ] **Config screen:** in-game NeoForge config screen for port, capture directory, preview size, and `hidePlayerInCaptures`
+- [ ] **Per-caller director cameras:** isolate concurrent camera callers instead of sharing one global director camera state
+- [ ] **Mixin hardening:** replace `required: true` `@Redirect` mixins with `@WrapWithCondition` and make `LevelRendererMixin` `require = 0`

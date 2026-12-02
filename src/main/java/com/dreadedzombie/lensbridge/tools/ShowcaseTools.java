@@ -3,6 +3,7 @@ package com.dreadedzombie.lensbridge.tools;
 import com.dreadedzombie.lensbridge.Capture;
 import com.dreadedzombie.lensbridge.DirectorCamera;
 import com.dreadedzombie.lensbridge.Game;
+import com.dreadedzombie.lensbridge.PlayerSafety;
 import com.dreadedzombie.lensbridge.Stealth;
 import com.dreadedzombie.lensbridge.cinema.AutoFrame;
 import com.dreadedzombie.lensbridge.mcp.BridgeServer;
@@ -23,8 +24,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -87,6 +91,7 @@ public final class ShowcaseTools {
     private static String stageName = "stage";
     private static AABB stageBox;            // exactly the blocks the stage occupies (cleared by stage_clear)
     private static int[] stageForce;         // forceloaded rectangle {x0, z0, x1, z1}, released by stage_clear
+    private static boolean stageRaisedDifficulty;   // true if stage_build switched Peaceful -> Easy for monster exhibits
     private static final int FILL_LIMIT = 32768;
     private static final int FORCELOAD_LIMIT = 256;
 
@@ -165,7 +170,7 @@ public final class ShowcaseTools {
                             for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) {
                                 Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(t);
                                 if (!id.getNamespace().equals(ns) || exclude.contains(id.toString()) || !t.canSummon()
-                                        || t.getCategory() == MobCategory.MISC) {
+                                        || !isLivingMob(t)) {
                                     continue;
                                 }
                                 EntityDimensions d = t.getDimensions();
@@ -312,10 +317,22 @@ public final class ShowcaseTools {
 
                     build.add("tick unfreeze");
                     build.add(String.format("forceload add %d %d %d %d", force[0], force[1], force[2], force[3]));
-                    build.add(killIn(ox, oy, z0, x1, y1, z1));
+                    addDiscardIn(build, ox, oy, z0, x1, y1, z1);
                     batch(build);
-                    Game.sleep(4500);   // let anything killed finish dying (and its poof fade), then freeze before placing, so
-                    build.clear();      // timed blocks (eggs, crops, cocoons) and spawned mobs stay exactly as placed
+                    Game.sleep(350);    // entities moved into the void before kill leave no death pose or poof on stage
+                    build.clear();      // freeze before placing, so timed blocks (eggs, crops, cocoons) and mobs stay still
+                    boolean needMonsters = Game.call(() -> Game.mc().level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL
+                            && placed.stream().anyMatch(e -> {
+                                if (!e.kind().equals("mob")) {
+                                    return false;
+                                }
+                                Identifier eid = Identifier.tryParse(e.id());
+                                return eid != null && BuiltInRegistries.ENTITY_TYPE.containsKey(eid)
+                                        && BuiltInRegistries.ENTITY_TYPE.getValue(eid).getCategory() == MobCategory.MONSTER;
+                            }));
+                    if (needMonsters) {
+                        build.add("difficulty easy");
+                    }
                     build.add("tick freeze");
                     for (int y = oy; y <= y1; y++) {   // clear the volume layer by layer (fill limit)
                         build.add(String.format("fill %d %d %d %d %d %d air", ox, y, z0, x1, y, z1));
@@ -375,12 +392,14 @@ public final class ShowcaseTools {
                         stageName = Capture.safeName(ns);   // it becomes a folder name
                         stageBox = new AABB(ox, oy, z0, x1, y1, z1);
                         stageForce = force;
+                        stageRaisedDifficulty = needMonsters;
                     }
                     saveStage();
                     long nm = placed.stream().filter(e -> e.kind().equals("mob")).count();
                     long nb = placed.stream().filter(e -> e.kind().equals("block")).count();
                     return Result.text(String.format("Stage '%s' built at %d %d %d: %d mobs, %d blocks, %d items (%d commands). "
-                            + "World frozen. Next: stage_shoot.", ns, ox, oy, oz, nm, nb, placed.size() - nm - nb, build.size()));
+                            + "World frozen.%s Next: stage_shoot.", ns, ox, oy, oz, nm, nb, placed.size() - nm - nb, build.size(),
+                            needMonsters ? " Switched Peaceful -> Easy for monster exhibits (restored on stage_clear)." : ""));
                 }));
 
         s.register(new Tool("stage_shoot", "Showcase Stage: frame and shoot every exhibit of the last stage_build - mobs "
@@ -392,7 +411,9 @@ public final class ShowcaseTools {
                         + "flat subjects like wings read best around 40-55, upright mobs around 15-25; an exhibit's own "
                         + "elevation, or flying:true (60), wins)")
                         .prop("sheet_columns", "integer", "Columns of the labelled sheet (default: 2 for up to 4 shots, "
-                                + "else 4); every shot gets a bar with its name and home caption").build(),
+                                + "else 4); every shot gets a bar with its name and home caption")
+                        .prop("aspect", "string", "Optional aspect-ratio centre crop for each exhibit shot (e.g. '16:9', '1:1', '4:3')")
+                        .build(),
                 a -> {
                     List<Exhibit> list;
                     synchronized (STAGE) {
@@ -403,6 +424,7 @@ public final class ShowcaseTools {
                     }
                     float fov = (float) a.num("fov", 45);
                     double elev = a.num("elevation", 38);
+                    String aspect = a.str("aspect", "");
                     Path dir = Capture.dir("showcase").resolve(stageName);
                     try (var old = Files.list(dir)) {
                         old.filter(f -> f.getFileName().toString().matches("\\d+_.*\\.png")).forEach(f -> f.toFile().delete());
@@ -415,126 +437,146 @@ public final class ShowcaseTools {
                     StringBuilder md = new StringBuilder("# " + stageName + " showcase\n\n");
                     // every mob on the stage, so each shot can hide the others (see Solo)
                     java.util.Map<Exhibit, Integer> mobIds = new java.util.HashMap<>();
-                    for (Exhibit e : list) {
-                        if (e.kind().equals("mob")) {
-                            Entity ent = find(e);
-                            if (ent != null) {
-                                mobIds.put(e, ent.getId());
-                            }
-                        }
-                    }
-                    Capture.lock();   // one capture at a time (see Capture.lock); released after the stills
-                    boolean wasActive = DirectorCamera.active;
-                    boolean hud;
-                    boolean shadows;
+                    refreshMobIds(list, mobIds);
+                    Vec3 playerStart = Game.call(() -> Game.mc().player.position());
+                    boolean movedPlayer = false;
+                    List<String> orbits = new ArrayList<>();
                     try {
-                        hud = Game.call(Game::hudHidden);
-                        shadows = Game.call(() -> Game.mc().options.entityShadows().get());
-                    } catch (RuntimeException e) {
-                        Capture.unlock();
-                        throw e;
-                    }
-                    Stealth.begin();
-                    try {
-                        Game.run(() -> {
-                            Game.setHudHidden(true);
-                            Game.mc().options.entityShadows().set(false);   // floating exhibits don't need a shadow far below
-                        });
-                        for (Exhibit e : list) {
-                            java.util.Set<Integer> others = new java.util.HashSet<>(mobIds.values());
-                            others.remove(mobIds.get(e));
-                            com.dreadedzombie.lensbridge.cinema.Solo.hide(others);
-                            Vec3 aim;
-                            Vec3 cam;
-                            switch (e.kind()) {
-                                case "mob" -> {
-                                    Entity ent = find(e);
-                                    Vec3 base = new Vec3(e.x(), e.y() + e.h() / 2, e.z());
-                                    double half = Math.max(e.w(), e.h()) / 2;
-                                    if (ent != null) {
-                                        AutoFrame.topView = true;
-                                        AutoFrame.Result m;
-                                        try {
-                                            m = AutoFrame.measure(ent.getId(), ent.position().add(0, ent.getBbHeight() / 2, 0), 6);
-                                        } finally {
-                                            AutoFrame.topView = false;
-                                        }
-                                        base = m.centre();
-                                        half = Math.max(0.08, m.halfSize());
-                                    }
-                                    double dist = Math.max(0.55, half / (0.62 * Math.tan(Math.toRadians(fov / 2))));
-                                    // an exhibit's own angle; flying ones from well above, so open wings show
-                                    double el = e.home() != null && e.home().has("elevation") ? e.home().get("elevation").getAsDouble()
-                                            : e.flying() ? 60 : elev;
-                                    aim = base;
-                                    cam = base.add(0, dist * Math.sin(Math.toRadians(el)), dist * Math.cos(Math.toRadians(el)));
-                                }
-                                case "block" -> {
-                                    aim = new Vec3(e.x() + 0.5, e.y() + 0.45, e.z() + 0.5);
-                                    cam = aim.add(1.45, 1.15, 2.1);
-                                }
-                                default -> {
-                                    aim = new Vec3(e.x() + 0.5, e.y() + 0.5, e.z() - 1 + 0.06);
-                                    cam = aim.add(0, 0.05, 1.05);
-                                }
-                            }
-                            float[] yp = DirectorCamera.lookAt(cam, aim);
-                            DirectorCamera.set(cam, yp[0], yp[1], 0, fov);
-                            String file = e.label().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
-                            Path out = Capture.grab(dir.resolve(String.format("%02d_%s.png", shots.size() + 1, file)), 6);
-                            shots.add(out);
-                            names.add(e.label());
-                            captions.add(e.caption());
-                            md.append("## ").append(e.label()).append("\n\n`").append(e.id()).append("`\n\n![")
-                                    .append(e.label()).append("](").append(out.getFileName()).append(")\n\n");
+                        Capture.lock();   // one capture at a time (see Capture.lock); released after the stills
+                        boolean wasActive = DirectorCamera.active;
+                        boolean hud;
+                        boolean shadows;
+                        try {
+                            hud = Game.call(Game::hudHidden);
+                            shadows = Game.call(() -> Game.mc().options.entityShadows().get());
+                        } catch (RuntimeException e) {
+                            Capture.unlock();
+                            throw e;
                         }
-                    } finally {
-                        // each restore runs whatever the others do
-                        com.dreadedzombie.lensbridge.cinema.Solo.clear();
-                        Stealth.end();
+                        Stealth.begin();
                         try {
                             Game.run(() -> {
-                                Game.setHudHidden(hud);
-                                Game.mc().options.entityShadows().set(shadows);
+                                Game.setHudHidden(true);
+                                Game.mc().options.entityShadows().set(false);   // floating exhibits don't need a shadow far below
                             });
+                            for (Exhibit e : list) {
+                                if (ensureNear(e)) {
+                                    movedPlayer = true;
+                                    refreshMobIds(list, mobIds);
+                                }
+                                java.util.Set<Integer> others = new java.util.HashSet<>(mobIds.values());
+                                others.remove(mobIds.get(e));
+                                com.dreadedzombie.lensbridge.cinema.Solo.hide(others);
+                                Vec3 aim;
+                                Vec3 cam;
+                                switch (e.kind()) {
+                                    case "mob" -> {
+                                        Entity ent = find(e);
+                                        Vec3 base = new Vec3(e.x(), e.y() + e.h() / 2, e.z());
+                                        double half = Math.max(e.w(), e.h()) / 2;
+                                        if (ent != null) {
+                                            AutoFrame.topView = true;
+                                            AutoFrame.Result m;
+                                            try {
+                                                double probeDist = AutoFrame.probeDistance(e.w(), e.h());
+                                                m = AutoFrame.measure(ent.getId(), ent.position().add(0, ent.getBbHeight() / 2, 0), probeDist);
+                                            } finally {
+                                                AutoFrame.topView = false;
+                                            }
+                                            base = m.centre();
+                                            half = Math.max(0.06, m.halfSize());
+                                        }
+                                        double dist = Math.max(0.38, half / (0.62 * Math.tan(Math.toRadians(fov / 2))));
+                                        // an exhibit's own angle; flying ones from well above, so open wings show
+                                        double el = e.home() != null && e.home().has("elevation") ? e.home().get("elevation").getAsDouble()
+                                                : e.flying() ? 60 : elev;
+                                        aim = base;
+                                        cam = base.add(0, dist * Math.sin(Math.toRadians(el)), dist * Math.cos(Math.toRadians(el)));
+                                    }
+                                    case "block" -> {
+                                        aim = new Vec3(e.x() + 0.5, e.y() + 0.45, e.z() + 0.5);
+                                        cam = aim.add(1.45, 1.15, 2.1);
+                                    }
+                                    default -> {
+                                        aim = new Vec3(e.x() + 0.5, e.y() + 0.5, e.z() - 1 + 0.06);
+                                        cam = aim.add(0, 0.05, 1.05);
+                                    }
+                                }
+                                float[] yp = DirectorCamera.lookAt(cam, aim);
+                                DirectorCamera.set(cam, yp[0], yp[1], 0, fov);
+                                String file = e.label().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+                                Path out = Capture.grab(dir.resolve(String.format("%02d_%s.png", shots.size() + 1, file)), 6);
+                                if (!aspect.isBlank()) {
+                                    Capture.cropAspect(out, aspect);
+                                }
+                                shots.add(out);
+                                names.add(e.label());
+                                captions.add(e.caption());
+                                md.append("## ").append(e.label()).append("\n\n`").append(e.id()).append("`\n\n![")
+                                        .append(e.label()).append("](").append(out.getFileName()).append(")\n\n");
+                            }
                         } finally {
-                            if (!wasActive) {
-                                DirectorCamera.release();
-                            }
-                            Capture.unlock();
-                        }
-                    }
-                    List<String> orbits = new ArrayList<>();
-                    if (a.bool("orbits", false)) {
-                        for (Exhibit e : list) {
-                            if (!e.kind().equals("mob")) {
-                                continue;
-                            }
-                            Entity ent = find(e);
-                            if (ent == null) {
-                                continue;
-                            }
-                            String file = e.label().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
-                            JsonObject args = new JsonObject();
-                            JsonObject target = new JsonObject();
-                            target.addProperty("entity", ent.getId());
-                            args.add("target", target);
-                            args.addProperty("frames", 240);
-                            args.addProperty("fps", 60);
-                            args.addProperty("world", "step");
-                            args.addProperty("fov", fov);
-                            args.addProperty("name", "showcase_" + stageName + "_" + file);
-                            AutoFrame.topView = true;   // the side probe would look through the next exhibit in the row
-                            java.util.Set<Integer> others = new java.util.HashSet<>(mobIds.values());
-                            others.remove(ent.getId());
-                            com.dreadedzombie.lensbridge.cinema.Solo.hide(others);
+                            // each restore runs whatever the others do
+                            com.dreadedzombie.lensbridge.cinema.Solo.clear();
+                            Stealth.end();
                             try {
-                                com.dreadedzombie.lensbridge.Lensbridge.server().tools().get("capture_orbit").handler().apply(new Tool.Args(args));
+                                Game.run(() -> {
+                                    Game.setHudHidden(hud);
+                                    Game.mc().options.entityShadows().set(shadows);
+                                });
                             } finally {
-                                AutoFrame.topView = false;
-                                com.dreadedzombie.lensbridge.cinema.Solo.clear();
+                                if (!wasActive) {
+                                    DirectorCamera.release();
+                                }
+                                Capture.unlock();
                             }
-                            orbits.add("showcase_" + stageName + "_" + file + ".mp4");
+                        }
+                        if (a.bool("orbits", false)) {
+                            for (Exhibit e : list) {
+                                if (!e.kind().equals("mob")) {
+                                    continue;
+                                }
+                                if (ensureNear(e)) {
+                                    movedPlayer = true;
+                                    refreshMobIds(list, mobIds);
+                                }
+                                Entity ent = find(e);
+                                if (ent == null) {
+                                    continue;
+                                }
+                                String file = e.label().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+                                JsonObject args = new JsonObject();
+                                JsonObject target = new JsonObject();
+                                target.addProperty("entity", ent.getId());
+                                args.add("target", target);
+                                args.addProperty("frames", 240);
+                                args.addProperty("fps", 60);
+                                args.addProperty("world", "step");
+                                args.addProperty("fov", fov);
+                                args.addProperty("name", "showcase_" + stageName + "_" + file);
+                                AutoFrame.topView = true;   // the side probe would look through the next exhibit in the row
+                                java.util.Set<Integer> others = new java.util.HashSet<>(mobIds.values());
+                                others.remove(ent.getId());
+                                com.dreadedzombie.lensbridge.cinema.Solo.hide(others);
+                                try {
+                                    com.dreadedzombie.lensbridge.Lensbridge.server().tools().get("capture_orbit").handler().apply(new Tool.Args(args));
+                                } finally {
+                                    AutoFrame.topView = false;
+                                    com.dreadedzombie.lensbridge.cinema.Solo.clear();
+                                }
+                                orbits.add("showcase_" + stageName + "_" + file + ".mp4");
+                            }
+                        }
+                    } finally {
+                        if (movedPlayer && playerStart != null) {
+                            try {
+                                Game.call(() -> PlayerSafety.hover(Game.mc()));
+                                cmd(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f", playerStart.x, playerStart.y, playerStart.z));
+                                Game.sleep(200);
+                                Game.call(() -> PlayerSafety.hover(Game.mc()));
+                            } catch (RuntimeException ignored) {
+                                // best-effort return
+                            }
                         }
                     }
                     Path sheet = Capture.contactSheet(shots, shots.size(), dir.resolve("contact_sheet.png"));
@@ -568,9 +610,11 @@ public final class ShowcaseTools {
     private static void clearStage() {
         AABB b;
         int[] f;
+        boolean restoreDiff;
         synchronized (STAGE) {
             b = stageBox;
             f = stageForce;
+            restoreDiff = stageRaisedDifficulty;
         }
         if (b == null) {
             throw new IllegalStateException("No stage to clear");
@@ -578,24 +622,83 @@ public final class ShowcaseTools {
         int x0 = (int) b.minX, y0 = (int) b.minY, z0 = (int) b.minZ, x1 = (int) b.maxX, y1 = (int) b.maxY, z1 = (int) b.maxZ;
         List<String> c = new ArrayList<>();
         c.add("tick unfreeze");
-        c.add(killIn(x0, y0, z0, x1, y1, z1));
+        addDiscardIn(c, x0, y0, z0, x1, y1, z1);
         for (int y = y0; y <= y1; y++) {
             c.add(String.format("fill %d %d %d %d %d %d air", x0, y, z0, x1, y, z1));
         }
         if (f != null) {
             c.add(String.format("forceload remove %d %d %d %d", f[0], f[1], f[2], f[3]));
         }
+        if (restoreDiff) {
+            c.add("difficulty peaceful");
+        }
         batch(c);
         synchronized (STAGE) {
             STAGE.clear();
             stageBox = null;
             stageForce = null;
+            stageRaisedDifficulty = false;
         }
     }
 
-    /** Kill every non-player entity inside the block box (inclusive). */
-    private static String killIn(int x0, int y0, int z0, int x1, int y1, int z1) {
-        return String.format("kill @e[type=!player,x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d]", x0, y0, z0, x1 - x0, y1 - y0, z1 - z0);
+    /**
+     * Remove every non-player entity inside the box cleanly: teleport into the void first, then kill there, so no
+     * death pose or poof cloud stays behind in a frozen world.
+     */
+    private static void addDiscardIn(List<String> cmds, int x0, int y0, int z0, int x1, int y1, int z1) {
+        cmds.add(String.format("tp @e[type=!player,x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d] %d -1000 %d",
+                x0, y0, z0, x1 - x0, y1 - y0, z1 - z0, x0, z0));
+        cmds.add(String.format("kill @e[type=!player,x=%d,y=-1004,z=%d,dx=2,dy=8,dz=2]",
+                x0 - 1, z0 - 1));
+    }
+
+    /**
+     * Include normal mob categories plus MISC types that are living mobs (e.g. modded insects registered under MISC),
+     * while leaving out projectiles, display entities, vehicles and armour stands. Render thread.
+     */
+    private static boolean isLivingMob(EntityType<?> t) {
+        if (t.getCategory() != MobCategory.MISC) {
+            return true;
+        }
+        var lvl = Game.mc().level;
+        if (lvl == null) {
+            return false;
+        }
+        try {
+            Entity probe = t.create(lvl, EntitySpawnReason.COMMAND);
+            return probe instanceof LivingEntity && !(probe instanceof ArmorStand);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Refresh known entity ids for all currently tracked mob exhibits. Off-thread. */
+    private static void refreshMobIds(List<Exhibit> list, java.util.Map<Exhibit, Integer> mobIds) {
+        for (Exhibit e : list) {
+            if (e.kind().equals("mob")) {
+                Entity ent = find(e);
+                if (ent != null) {
+                    mobIds.put(e, ent.getId());
+                }
+            }
+        }
+    }
+
+    /**
+     * If an exhibit is far from the player (near or beyond entity tracking range), hover the player closer behind the
+     * camera so the server tracks and streams the exhibit's entity to this client. Returns true if the player moved.
+     */
+    private static boolean ensureNear(Exhibit e) {
+        double dist = Game.call(() -> Game.mc().player.position().distanceTo(new Vec3(e.x(), e.y(), e.z())));
+        if (dist <= 48.0) {
+            return false;
+        }
+        Game.call(() -> PlayerSafety.hover(Game.mc()));
+        cmd(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f", e.x(), e.y() + 6.0, e.z() + 10.0));
+        Game.sleep(260);
+        Game.call(() -> PlayerSafety.hover(Game.mc()));
+        Game.waitFrames(3);
+        return true;
     }
 
     /** Why the box can't be used, or null if it is loaded, all air and holds no entities. Render thread. */
