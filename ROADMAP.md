@@ -1,6 +1,6 @@
 # Lensbridge roadmap
 
-Goal: an **in-depth, genuinely useful** bridge for (1) AI-driven mod testing and (2) promo stills, shots and video, ready for a CurseForge/Modrinth release.
+Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11 and 26.3.
 
 ## 0.1: done (2026-11-09)
 
@@ -152,23 +152,24 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
 
-## Next: Showcase Stage fixes from the 2026-11-18 Hoplight shoot (insect-family thread, owner's client)
+## 0.7: Promo Studio & Showcase Stage polish (2026-12-02)
 
-- [ ] `stage_build` skips mob types whose category is MISC; Hoplight's insects are MISC and only got in through
-      `extra`. Include MISC types that are living mobs (summonable, not projectiles, item or display entities)
-- [ ] `stage_shoot` framing misses very small mobs (Hoplight crickets, 0.4 x 0.25 hitbox): several frames showed only
-      floor or the pad far away. AutoFrame needs a minimum on-screen size / closer distance for tiny hitboxes
-- [ ] Exhibits beyond the entity tracking range from the player come out empty (10th exhibit of a 14-block-spaced row,
-      ~130 blocks away). Move the (hidden) player along with the camera during `stage_shoot`, or lay rows out to stay
-      within range
-- [ ] Killing a mob in a frozen world leaves its death pose and poof particles until the world steps ~80 ticks
-      (`stage_build`'s clear, `stage_clear`): discard instead of kill, or step the world past the death animation
-
-The thread worked around all four with camera_look_at + screenshot.
-- [ ] Placing by aiming: `look` at a point, then `press use`, places on the first block face the ray meets, not at
-      the point (2026-11-19: two cages went one block nearer than meant, and camera_look_at aimed at the intended
-      spot then framed them off-centre; first reported as a camera bug, it wasn't). `look` should say which block and
-      face the view now hits, and `press use` / `hold_keys` with use should report the block that changed
+- [x] Showcase Stage fixes from the Hoplight shoot:
+  - [x] `stage_build` includes summonable `MISC` entity types that are living mobs (skipping projectiles, displays, vehicles, armour stands), so modded insects registered under `MISC` are discovered automatically
+  - [x] Tiny-hitbox AutoFrame (`AutoFrame.probeDistance`, closer probe retry + relaxed tiny-blob floor, lower min `stage_shoot` / `capture_orbit` distance) so 0.4×0.25 insects frame cleanly
+  - [x] Distant exhibits (>48 blocks from the player) move the flying player closer during `stage_shoot` stills/orbits so entities stay in tracking range, then return the player in `finally`
+  - [x] Clean frozen-world entity discard (`stage_build` / `stage_clear`): teleport non-player entities into the void before `kill` so no death pose or poof cloud remains (and cuts the 4.5 s rebuild wait to 350 ms)
+  - [x] Peaceful-difficulty monster guard: when a stage contains `MONSTER` exhibits in a Peaceful world (such as `test_world`), `stage_build` temporarily switches Peaceful → Easy and `stage_clear` restores Peaceful
+- [x] Aiming & placement feedback:
+  - [x] `look` raycasts from the player's eyes and reports the exact block + face hit (plus the adjacent block where `use` will place) or entity hit
+  - [x] `press` (`use`) and `hold_keys` (`use`) snapshot before/after and report what block was placed or changed
+- [x] Promo output & workflow tools:
+  - [x] Optional `aspect` centre-crop (`16:9`, `1:1`, `9:16`, `21:9`, `4:3`, or `W:H`) on `screenshot` and `stage_shoot`
+  - [x] `compare_sheet`: labelled side-by-side or grid comparison PNGs (title header, per-panel labels/captions, uniform aspect crop) in `captures/promo/`
+  - [x] `reel_stitch`: stitch 1+ MP4 clips with crossfades (`xfade`), per-clip lower-third captions (ffmpeg-build-independent PNG overlays), trims, and optional `max_mb` size-targeted GIF export
+  - [x] `shotlist_run`: run (and optionally save) reusable `.lensbridge-shots.json` shot lists with `@step_id` references between capture, `compare_sheet`, and `reel_stitch` steps
+- [x] Carried to `mc/26.3`, built with Java 25, and smoke-booted cleanly (78 tools)
+- [x] Regenerated `docs/TOOLS.md` against a live client (78 tools) and verified end-to-end in an offline creative `test_world`
 
 ## 0.6.5
 
@@ -220,21 +221,19 @@ tools instead of one-off scripts.
       shadow are all gone with hide_player. Not run on 26.3
 - [ ] Carry to mc/26.3
 
-## 0.6: promo studio
+## 0.8: Hi-Res, Panoramas & Lighting Sweeps
 
-- [ ] **Hi-res stills:** offscreen render target at any size (4K/8K) without resizing the window; supersampling
-- [ ] **Panoramas:** 360° equirectangular and the 6-face cubemap (the vanilla title-screen panorama format)
-- [ ] Depth-of-field / tilt-shift post effect; letterbox and safe-area overlays for framing
-- [ ] Shot list files (`.lensbridge.json`): named cameras, paths and scene presets, run as a batch to re-shoot everything after a texture change
-- [ ] Per-entity "hold still" for one subject (NoAI + no tick) instead of freezing the whole world
-- [ ] Camera path preview: draw the spline and keyframes in-world before rendering
-- [ ] Audio capture for `record` (game audio → AAC)
-- [ ] Timelapse (`record` with tick stepping between frames)
+- [ ] **Hi-res offscreen stills:** render to an offscreen framebuffer at arbitrary resolution (4K/8K) without resizing the window, with optional supersampling
+- [ ] **Panoramas:** 360° equirectangular renders and 6-face cubemaps (vanilla title-screen panorama format)
+- [ ] **Lighting / shader sweep tool:** shoot the same camera across multiple `scene look` presets (and shaders off/on) and emit a `compare_sheet` automatically
+- [ ] **Per-entity "hold still":** freeze a single subject (NoAI + animation hold) without freezing the rest of the world
+- [ ] **Showcase Stage templates:** export/import `.lensbridge-stage.json` stage definitions so a mod's full Showcase Stage can be re-shot after asset changes
+- [ ] **Audio capture** for `record` (game audio → AAC alongside H.264)
 
-## Release checklist
+## 0.9: Camera Manager Studio UI & Polish
 
-- [ ] Name check on CurseForge/Modrinth (Lensbridge)
-- [ ] Icon and screenshots (made with Lensbridge itself)
-- [ ] Clear security note in the description (localhost, token, opt-in)
-- [ ] Config screen (NeoForge config UI)
-- [ ] Multi-version support (1.21.1 LTS?)
+- [ ] **Browser Studio UI:** visual rail keyframe timeline, shot-list runner, and interactive before/after comparison slider in `/ui`
+- [ ] **Framing overlays:** optional rule-of-thirds, safe-area, and letterbox guides while previewing or flying the drone
+- [ ] **Config screen:** in-game NeoForge config screen for port, capture directory, preview size, and `hidePlayerInCaptures`
+- [ ] **Per-caller director cameras:** isolate concurrent camera callers instead of sharing one global director camera state
+- [ ] **Mixin hardening:** replace `required: true` `@Redirect` mixins with `@WrapWithCondition` and make `LevelRendererMixin` `require = 0`

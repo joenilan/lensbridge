@@ -131,9 +131,11 @@ While flying, you can press **Alt+R** to record, or **Alt+T** to drop a camera a
 
 Lensbridge can show your cameras as little props: each tripod as a camera on legs, the drone with spinning rotors. They exist only on your computer; servers and other players never see them. Your own shots stay clean: a camera never films the props unless you (or your assistant) make it a "crew" camera for behind-the-scenes footage. Press **Alt+P** (or **Show cameras in world** in the Camera Manager) to see them yourself. With Jade installed, looking at one shows its name (for example *Lensbridge camera: hero_1*).
 
-## 7. For modmakers: Showcase Stages
+## 7. For modmakers: Showcase Stages & promo workflows
 
-Ask your assistant to "make a showcase of my mod". Lensbridge reads your mod's mobs, blocks and items, builds a clean stage for them high in the sky (held still, on a grey backdrop), photographs every one, and saves the pictures, a contact sheet and an index page in `lensbridge/showcase/<your mod>/`. It can also make a 360° turntable of every mob. Needs cheats (or op on a server). The stage is built just under the sky limit and never on top of anything: if the space isn't empty, it stops and says so. When you're done, ask it to clear the stage; that removes it completely.
+Ask your assistant to "make a showcase of my mod". Lensbridge reads your mod's mobs (including modded creatures registered as `MISC`), blocks and items, builds a clean stage for them high in the sky (held still, on a grey backdrop), photographs every one (auto-framing even tiny insects and keeping distant exhibits in range), and saves the pictures, a contact sheet, a labelled sheet and an index page in `lensbridge/showcase/<your mod>/`. It can also make a 360° turntable of every mob. Needs cheats (or op on a server). The stage is built just under the sky limit and never on top of anything: if the space isn't empty, it stops and says so. When you're done, ask it to clear the stage; that removes it cleanly.
+
+For promo pages and update announcements, your assistant can also crop shots to social/store aspect ratios (`16:9`, `1:1`, `9:16`, `21:9`), assemble side-by-side labelled comparison cards (`lensbridge/promo/`), stitch clips into a captioned highlight reel with crossfades and size-targeted GIFs, and save reusable shot lists (`lensbridge/shotlists/`) to re-shoot your gallery after texture or model updates.
 
 ## 8. Getting out of anything
 

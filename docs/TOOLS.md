@@ -1,6 +1,6 @@
 # Lensbridge tool reference
 
-*Generated from a running Lensbridge by `tools/gen_tool_reference.py` (75 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
+*Generated from a running Lensbridge by `tools/gen_tool_reference.py` (78 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
 ## Observe
 
@@ -16,6 +16,7 @@ Capture the game view (the game's own framebuffer only - never the desktop). Sav
 |---|---|---|---|
 | `hide_hud` | boolean |  | Hide HUD/hand for a clean shot (default false) |
 | `name` | string |  | File name (without .png); default is a timestamp |
+| `aspect` | string |  | Optional centre crop ratio: 16:9, 1:1 (square), 9:16 (vertical), 21:9 (ultrawide), 4:3, or W:H |
 | `settle_frames` | integer |  | Frames to wait before capture (default 3) |
 | `preview_size` | integer |  | Longest edge of the returned preview (default from config) |
 | `hide_player` | boolean |  | Leave your own character out of the picture: model, held items, armour, cape, name tag, shadow and first-person hand. Shown again when the capture ends, even if it fails. Default: the config's hidePlayerInCaptures (false). |
@@ -65,6 +66,10 @@ List recent captures (screenshots, videos, frame folders) with full paths.
 |---|---|---|---|
 | `limit` | integer |  | Default 20 |
 
+### `screen_info`
+
+The open GUI screen (if any): its class, the GUI scale and the window size, for screen_click.
+
 ## Act (player input)
 
 ### `command`
@@ -85,7 +90,7 @@ Send a chat message as the player.
 
 ### `look`
 
-Turn the player's head: absolute yaw/pitch, or look at a world position.
+Turn the player's head: absolute yaw/pitch, or look at a world position. Reports the block/face (and where 'use' would place) or entity the view now hits.
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
@@ -120,6 +125,26 @@ Select a hotbar slot (1-9) and report what is held.
 |---|---|---|---|
 | `slot` | integer | yes | 1-9 |
 
+### `screen_click`
+
+Click inside the open GUI screen (inventory, a mod's book or menu...) at window pixel x,y, the same coordinates as in a screenshot of the game. For testing mod screens.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `x` | number | yes | Window pixels from the left |
+| `y` | number | yes | Window pixels from the top |
+| `button` | integer |  | 0 left (default), 1 right |
+
+### `screen_scroll`
+
+Scroll the mouse wheel over the open GUI screen at window pixel x,y.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `x` | number | yes |  |
+| `y` | number | yes |  |
+| `amount` | number |  | Positive = up (default -1, down) |
+
 ### `close_screen`
 
 Close any open GUI/screen (inventory, menu, chat...).
@@ -144,6 +169,10 @@ Stage a scene with one call (sends commands; needs op): time, weather, freeze th
 | `step` | integer |  | Advance a frozen world by N ticks |
 | `lock_time` | boolean |  | Stop the day cycle (gamerule) |
 
+### `restore`
+
+Put back the lasting things Lensbridge changed for a shoot: unfreeze the world if scene froze it, the advance_time gamerule to its value from before, shaders as they were, and the window's size / fullscreen from before window_size. Call it when you are done (after exit_camera). Time of day and weather are not put back. Sends commands (needs op for the freeze and the gamerule). In game: /lensbridge restore.
+
 ### `hud`
 
 Show or hide the HUD (like F1).
@@ -160,6 +189,17 @@ Resize the game window (e.g. 1920x1080 for promo captures; leaves fullscreen). C
 |---|---|---|---|
 | `width` | integer | yes |  |
 | `height` | integer | yes |  |
+
+### `props`
+
+Camera props for behind-the-scenes shots: visible models of the tripods (camera on legs), the drone (spinning rotors) and the current rail. Client-only. Normal shots stay clean: props show only in the player's view if player_view is on, and in captures from 'crew' cameras (e.g. a drone or a tripod named in crew). A camera never sees its own prop.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `enabled` | boolean |  | Turn props on/off |
+| `player_view` | boolean |  | Show them in the player's own view (setup) |
+| `crew` | array |  | Cameras that see the props: 'director', 'drone' or tripod names; [] = none |
+| `staged_drones` | array |  | Parked drone props for staged shots: [[x,y,z,yaw], ...]; [] = none |
 
 ## Director camera
 
@@ -494,6 +534,7 @@ Capture the game view (the game's own framebuffer only - never the desktop). Sav
 |---|---|---|---|
 | `hide_hud` | boolean |  | Hide HUD/hand for a clean shot (default false) |
 | `name` | string |  | File name (without .png); default is a timestamp |
+| `aspect` | string |  | Optional centre crop ratio: 16:9, 1:1 (square), 9:16 (vertical), 21:9 (ultrawide), 4:3, or W:H |
 | `settle_frames` | integer |  | Frames to wait before capture (default 3) |
 | `preview_size` | integer |  | Longest edge of the returned preview (default from config) |
 | `hide_player` | boolean |  | Leave your own character out of the picture: model, held items, armour, cape, name tag, shadow and first-person hand. Shown again when the capture ends, even if it fails. Default: the config's hidePlayerInCaptures (false). |
@@ -590,6 +631,109 @@ Synced multi-angle VIDEO at true world speed: freezes the world and, tick by tic
 | `name` | string |  | Output prefix |
 | `hide_player` | boolean |  | Leave your own character out of the picture: model, held items, armour, cape, name tag, shadow and first-person hand. Shown again when the capture ends, even if it fails. Default: the config's hidePlayerInCaptures (false). |
 
+## Promo studio
+
+### `compare_sheet`
+
+Combine 2-12 captured screenshots into one labelled side-by-side or grid comparison PNG (with optional title header and uniform aspect-ratio crop) in captures/promo/.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `shots` | array | yes | List of {path, label?, caption?} objects (or plain path strings). Paths may be full capture paths or relative to the captures folder. |
+| `title` | string |  | Optional header title bar across the top of the sheet |
+| `columns` | integer |  | Panels per row (default: count up to 3, 2 for 4, 3 for 5-6, else 4) |
+| `aspect` | string |  | Optional uniform aspect crop for every panel, e.g. '16:9', '1:1', '4:3' |
+| `tile_width` | integer |  | Width of each panel in pixels (default 800, 320-1920) |
+| `name` | string |  | Output name without .png (default compare_<timestamp>) |
+| `preview_size` | integer |  | Longest edge of the returned preview (default from config) |
+
+### `reel_stitch`
+
+Stitch 1 or more MP4 clips into a single promo reel (MP4) using ffmpeg, with optional crossfades, per-clip lower-third captions, trims, and optional size-targeted GIF export.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `clips` | array | yes | List of {path, caption?, trim_start?, duration?} objects (or plain path strings) |
+| `fade_seconds` | number |  | Crossfade duration between clips in seconds (default 0.35; 0 = hard cuts) |
+| `fps` | integer |  | Output fps (default 30, 10-60) |
+| `width` | integer |  | Output width (default: match first clip, else 1280) |
+| `height` | integer |  | Output height (default: match first clip, else 720) |
+| `name` | string |  | Output name without .mp4 (default reel_<timestamp>) |
+| `gif` | boolean |  | Also export an optimized palette GIF (default false) |
+| `gif_width` | integer |  | GIF width in pixels (default 640) |
+| `max_mb` | number |  | When gif=true, shrink scale/fps if needed to keep GIF under this size in MB |
+
+### `shotlist_run`
+
+Run a reusable JSON shot list to shoot (or re-shoot) an entire promo gallery in one call. Steps can reference earlier outputs with '@<step_id>' in compare/reel steps.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `file` | string |  | Path to a .lensbridge-shots.json file (relative to captures/ or game dir) |
+| `steps` | array |  | Inline list of step objects: [{id?, action/tool, ...}]. Actions: scene, camera, tripod, screenshot, orbit, path, program, record, stage_build, stage_shoot, stage_clear, compare, reel, wait, command, restore, exit_camera. |
+| `save_as` | string |  | Optional name to save inline steps to captures/shotlists/<name>.lensbridge-shots.json |
+| `only` | array |  | Optional list of step ids to run (skips other steps) |
+| `prefix` | string |  | Optional filename prefix prepended to step output names |
+| `stop_on_error` | boolean |  | Stop immediately if a step fails (default true) |
+| `restore_at_end` | boolean |  | Call exit_camera + restore after the shot list finishes (default false) |
+| `hide_player` | boolean |  | Leave your own character out of the picture: model, held items, armour, cape, name tag, shadow and first-person hand. Shown again when the capture ends, even if it fails. Default: the config's hidePlayerInCaptures (false). |
+
+## Showcase Stages & testing
+
+### `stage_build`
+
+Showcase Stage: build a clean display of a mod's content in one go - mobs held still (NoAI) in rows, blocks on plinths, items in frames, a floor and backdrop walls - high in the sky so nothing gets in the way. Reads the mod's registered entity types, blocks and items. Freezes the world when done. Then call stage_shoot. Needs cheats/op.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `namespace` | string | yes | Mod id, e.g. mothlight |
+| `include` | array |  | Kinds to include: mob, block, item (default all three) |
+| `exclude` | array |  | Ids to leave out, e.g. ["mothlight:moth_sheet"] |
+| `extra` | array |  | Extra exhibits, e.g. variants: [{kind:'mob', id:'mothlight:wild_moth', nbt:'Species:"luna"', label:'Luna moth'}] (nbt without braces). A mob can bring its own home scene: floor:'minecraft:netherrack' (a 7x6 pad under it), props:[{dx:1, dz:2, block:'minecraft:obsidian'}] (dx to the right, dz behind it as the camera sees it, dy up from the floor, default 0), caption:'Nether wastes' (on the labelled sheet; default the floor's name), flying:true (held in the air, shot from above so open wings show), elevation:55 (camera angle for this one) |
+| `home_spacing` | integer |  | Blocks between exhibits that have a home scene (default 14, so neighbours stay out of frame) |
+| `backdrop` | string |  | gray (default) / black / white / chroma / any block id |
+| `per_row` | integer |  | Exhibits per row (default 10) |
+| `x` | number |  | Stage origin (default: the player's x/z, near the top of the world) |
+| `y` | number |  |  |
+| `z` | number |  |  |
+| `force` | boolean |  | Build even where the space isn't empty (it is cleared!) or not loaded |
+
+### `stage_shoot`
+
+Showcase Stage: frame and shoot every exhibit of the last stage_build - mobs auto-centred from slightly above, blocks in three-quarter view, items face-on - plus a contact sheet and an index.md, in captures/showcase/<namespace>/. Optional 360 turntables of the mobs.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `orbits` | boolean |  | Also render a 4 s turntable (MP4) of every mob |
+| `fov` | number |  | Default 45 |
+| `clear` | boolean |  | Remove the stage afterwards (like stage_clear) |
+| `elevation` | number |  | Camera angle above mobs in degrees (default 38; flat subjects like wings read best around 40-55, upright mobs around 15-25; an exhibit's own elevation, or flying:true (60), wins) |
+| `sheet_columns` | integer |  | Columns of the labelled sheet (default: 2 for up to 4 shots, else 4); every shot gets a bar with its name and home caption |
+| `aspect` | string |  | Optional aspect-ratio centre crop for each exhibit shot (e.g. '16:9', '1:1', '4:3') |
+| `hide_player` | boolean |  | Leave your own character out of the picture: model, held items, armour, cape, name tag, shadow and first-person hand. Shown again when the capture ends, even if it fails. Default: the config's hidePlayerInCaptures (false). |
+
+### `stage_clear`
+
+Remove the last Showcase Stage (blocks, mobs, item frames) and unfreeze the world.
+
+### `test_world`
+
+A throwaway world for testing, so nobody's real world is touched. action=create (default): leave the current world (saving it) and create and enter a fresh creative world with cheats on, named "Agent test <date time>" (flat by default: nothing in the way; flat:false for normal terrain). action=leave: back to the title screen. action=delete: delete throwaway worlds (name:"all" or one name); only worlds named "Agent test ..." can be deleted, and not the one that is open. action=list: the throwaway worlds there are. Delete it when done.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `action` | string |  | create (default) / leave / delete / list |
+| `flat` | boolean |  | create: a superflat world (default true) |
+| `name` | string |  | delete: a world's name, or "all" (default) for every Agent test world |
+
+### `test_skin`
+
+Draw the player with a test skin for checking worn models (hats, hoods, backpacks): the skin's outer layers (hat, jacket, sleeves, trouser layers) are fully opaque, in a bright chequer over a dark base, so anything that clips into or flickers against them shows up. Only on this computer: nobody else sees it. on=false puts your own skin back (it also goes back when the game restarts).
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `on` | boolean |  | true (default) to wear the test skin, false for your own |
+
 ## Paths
 
 ### `path_mark`
@@ -641,51 +785,53 @@ Preview a path in the world: draws the rail with particles (only on this client)
 | `name` | string | yes | Saved path name |
 | `seconds` | number |  | Default 10 |
 
-## Other
-
-### `screen_info`
-
-The open GUI screen (if any): its class, the GUI scale and the window size, for screen_click.
-
-### `screen_click`
-
-Click inside the open GUI screen (inventory, a mod's book or menu...) at window pixel x,y, the same coordinates as in a screenshot of the game. For testing mod screens.
-
-### `screen_scroll`
-
-Scroll the mouse wheel over the open GUI screen at window pixel x,y.
-
-### `restore`
-
-Put back the lasting things Lensbridge changed for a shoot: unfreeze the world if scene froze it, the advance_time gamerule to its value from before, shaders as they were, and the window's size / fullscreen from before window_size. Call it when you are done (after exit_camera). Time of day and weather are not put back. Sends commands (needs op for the freeze and the gamerule). In game: /lensbridge restore.
+## Guides, inset & server relay
 
 ### `guide`
 
 Read Lensbridge's bundled docs. Start every session with the agent guide (default): ground rules, workflow, lighting, staging, framing and video. Other names: tools (full tool reference), user-guide, readme.
 
-### `props`
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `name` | string |  | agent-guide (default) / tools / user-guide / readme |
 
-Camera props for behind-the-scenes shots: visible models of the tripods (camera on legs), the drone (spinning rotors) and the current rail. Client-only. Normal shots stay clean: props show only in the player's view if player_view is on, and in captures from 'crew' cameras (e.g. a drone or a tripod named in crew). A camera never sees its own prop.
+### `inset`
 
-### `stage_build`
+Picture-in-picture: a live camera on another player in a corner of the person's screen while they keep playing their own view (staff keeping an eye on someone). The player must be near (within the person's view range); farther away, use the server's agentlink_watch. Free-camera rules apply. full=true makes that camera the person's whole screen instead (Esc returns them to the small picture). Dark places are lit as with night vision; in a space too tight for a camera it looks through the watched one's eyes. target="off" closes it. In game: /lensbridge inset <player> [chase|front|overhead|eyes] [full], /lensbridge inset full | small | off.
 
-Showcase Stage: build a clean display of a mod's content in one go - mobs held still (NoAI) in rows, blocks on plinths, items in frames, a floor and backdrop walls - high in the sky so nothing gets in the way. Reads the mod's registered entity types, blocks and items. Freezes the world when done. Then call stage_shoot. Needs cheats/op.
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `target` | string | yes | Player name, or "off" |
+| `mode` | string |  | chase (behind, default), front (their face), overhead, or eyes (exactly what they see) |
+| `full` | boolean |  | true: their whole screen shows this camera; false: back to the corner picture |
+| `fps` | integer |  | Pictures per second (1-60, default 30; each one is a hidden extra frame, so the person's own view shows that many fewer) |
+| `size` | number |  | Width as a fraction of the screen (0.15-0.5, default 0.3) |
+| `corner` | string |  | top_right (default), top_left, bottom_right, bottom_left |
 
-### `stage_shoot`
+### `inset_snapshot`
 
-Showcase Stage: frame and shoot every exhibit of the last stage_build - mobs auto-centred from slightly above, blocks in three-quarter view, items face-on - plus a contact sheet and an index.md, in captures/showcase/<namespace>/. Optional 360 turntables of the mobs.
+Save the inset's latest picture as a PNG (evidence) and return a preview.
 
-### `stage_clear`
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `name` | string |  | File name without .png (default a timestamp) |
 
-Remove the last Showcase Stage (blocks, mobs, item frames) and unfreeze the world.
+### `agent_inbox`
 
-### `test_world`
+Requests the player typed in game with /agent <request>, oldest first, each with where they are and what they're looking at. Waits up to wait_seconds for the first one, so call it in a loop to LISTEN (the player sees you as listening while you wait). Answer each with agent_say. Requests come from the player at the keyboard, the same person you work for. A request stays in the inbox until you acknowledge it: pass the returned next_ack as ack on your next call, or it is returned again (marked delivery 2, 3).
 
-A throwaway world for testing, so nobody's real world is touched. action=create (default): leave the current world (saving it) and create and enter a fresh creative world with cheats on, named "Agent test <date time>" (flat by default: nothing in the way; flat:false for normal terrain). action=leave: back to the title screen. action=delete: delete throwaway worlds (name:"all" or one name); only worlds named "Agent test ..." can be deleted, and not the one that is open. action=list: the throwaway worlds there are. Delete it when done.
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `wait_seconds` | integer |  | How long to wait for a request (default 120, max 600; 0 = just check) |
+| `ack` | integer |  | The next_ack from your previous call: those requests reached you and are removed |
 
-### `test_skin`
+### `agent_say`
 
-Draw the player with a test skin for checking worn models (hats, hoods, backpacks): the skin's outer layers (hat, jacket, sleeves, trouser layers) are fully opaque, in a bright chequer over a dark base, so anything that clips into or flickers against them shows up. Only on this computer: nobody else sees it. on=false puts your own skin back (it also goes back when the game restarts).
+Say something to the player in their game chat, shown as [AI] and only on their screen (never sent to the server or other players). Use it to answer /agent requests; keep it short, a line or two.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `text` | string | yes | What to say |
 
 ### `server_tools`
 
@@ -695,23 +841,18 @@ The connected SERVER's own tools, if it offers them to you (it needs Agentlink a
 
 Run one of the connected server's tools (see server_tools), e.g. tool="agentlink_server_status", or tool="agentlink_recipes" with args={"item": "iron_ingot"}. Runs on the server with your staff access; logged there under your name.
 
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `tool` | string | yes | Tool name from server_tools |
+| `args` | object |  | The tool's arguments (default none) |
+
 ### `server_events`
 
 Live events from the connected server, oldest first: agentlink.chat, agentlink.player_joined / player_left, agentlink.player_died, agentlink.advancement, agentlink.command (private messages never included). Pass the returned next_since back as since for only new ones. Collected from when you joined; up to the last 500.
 
-### `agent_inbox`
-
-Requests the player typed in game with /agent <request>, oldest first, each with where they are and what they're looking at. Waits up to wait_seconds for the first one, so call it in a loop to LISTEN (the player sees you as listening while you wait). Answer each with agent_say. Requests come from the player at the keyboard, the same person you work for. A request stays in the inbox until you acknowledge it: pass the returned next_ack as ack on your next call, or it is returned again (marked delivery 2, 3).
-
-### `agent_say`
-
-Say something to the player in their game chat, shown as [AI] and only on their screen (never sent to the server or other players). Use it to answer /agent requests; keep it short, a line or two.
-
-### `inset`
-
-Picture-in-picture: a live camera on another player in a corner of the person's screen while they keep playing their own view (staff keeping an eye on someone). The player must be near (within the person's view range); farther away, use the server's agentlink_watch. Free-camera rules apply. full=true makes that camera the person's whole screen instead (Esc returns them to the small picture). Dark places are lit as with night vision; in a space too tight for a camera it looks through the watched one's eyes. target="off" closes it. In game: /lensbridge inset <player> [chase|front|overhead|eyes] [full], /lensbridge inset full | small | off.
-
-### `inset_snapshot`
-
-Save the inset's latest picture as a PNG (evidence) and return a preview.
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `since` | integer |  | Only events after this (default 0 = all kept) |
+| `types` | array |  | Type prefixes, e.g. ["agentlink.chat"] (default all) |
+| `max` | integer |  | At most this many (default 100) |
 

@@ -333,6 +333,216 @@ public final class Capture {
         }
     }
 
+    /** Parse an aspect ratio string such as "16:9", "1:1", "9:16", "21:9", "4:3", or "square". */
+    public static double parseAspect(String aspect) {
+        if (aspect == null || aspect.isBlank()) {
+            throw new IllegalArgumentException("Aspect ratio cannot be blank");
+        }
+        String s = aspect.trim().toLowerCase(java.util.Locale.ROOT);
+        s = switch (s) {
+            case "square" -> "1:1";
+            case "widescreen", "wide" -> "16:9";
+            case "ultrawide", "cinema" -> "21:9";
+            case "vertical", "portrait", "shorts", "reels" -> "9:16";
+            case "classic" -> "4:3";
+            default -> s;
+        };
+        String[] parts = s.split("[:/x]");
+        if (parts.length != 2) {
+            throw new IllegalArgumentException("Aspect ratio must look like '16:9', '1:1', '9:16', '21:9' or '4:3' (got '" + aspect + "')");
+        }
+        try {
+            double w = Double.parseDouble(parts[0].trim());
+            double h = Double.parseDouble(parts[1].trim());
+            if (!(w > 0 && h > 0)) {
+                throw new IllegalArgumentException("Aspect ratio values must be positive: '" + aspect + "'");
+            }
+            return w / h;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid aspect ratio '" + aspect + "'");
+        }
+    }
+
+    /** Centre-crop an image in memory to {@code targetRatio} (width / height). */
+    public static BufferedImage cropImage(BufferedImage src, double targetRatio) {
+        int sw = src.getWidth();
+        int sh = src.getHeight();
+        double cur = (double) sw / sh;
+        int cw;
+        int ch;
+        if (Math.abs(cur - targetRatio) < 0.002) {
+            return src;
+        } else if (cur > targetRatio) {
+            ch = sh;
+            cw = Math.max(1, (int) Math.round(sh * targetRatio));
+        } else {
+            cw = sw;
+            ch = Math.max(1, (int) Math.round(sw / targetRatio));
+        }
+        if (cw > 2 && (cw & 1) == 1) {
+            cw--;
+        }
+        if (ch > 2 && (ch & 1) == 1) {
+            ch--;
+        }
+        int x = Math.max(0, (sw - cw) / 2);
+        int y = Math.max(0, (sh - ch) / 2);
+        BufferedImage out = new BufferedImage(cw, ch, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        g.drawImage(src, 0, 0, cw, ch, x, y, x + cw, y + ch, null);
+        g.dispose();
+        return out;
+    }
+
+    /** Centre-crop a saved PNG in-place to the requested aspect ratio. Returns the new "WxH" size. */
+    public static String cropAspect(Path png, String aspect) {
+        double ratio = parseAspect(aspect);
+        try {
+            BufferedImage src = ImageIO.read(png.toFile());
+            if (src == null) {
+                throw new IOException("Unreadable image: " + png);
+            }
+            BufferedImage cropped = cropImage(src, ratio);
+            if (cropped != src) {
+                ImageIO.write(cropped, "png", png.toFile());
+            }
+            return cropped.getWidth() + "x" + cropped.getHeight();
+        } catch (IOException e) {
+            throw new RuntimeException("Aspect crop failed for " + png + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Studio comparison sheet: tiles 2-8 shots into a clean labelled comparison PNG with optional title header and
+     * uniform aspect-ratio framing.
+     */
+    public static Path compareSheet(List<Path> shots, List<String> labels, List<String> captions, String title,
+                                    int cols, int tileWidth, String aspect, Path out) {
+        try {
+            if (shots.isEmpty()) {
+                throw new IllegalArgumentException("No shots for compare_sheet");
+            }
+            List<BufferedImage> imgs = new ArrayList<>(shots.size());
+            for (Path p : shots) {
+                BufferedImage img = ImageIO.read(p.toFile());
+                if (img == null) {
+                    throw new IllegalArgumentException("Could not read image: " + p);
+                }
+                imgs.add(img);
+            }
+            double ratio = (aspect != null && !aspect.isBlank())
+                    ? parseAspect(aspect)
+                    : (double) imgs.get(0).getWidth() / Math.max(1, imgs.get(0).getHeight());
+            int c = Math.max(1, Math.min(cols, shots.size()));
+            int rows = (int) Math.ceil((double) shots.size() / c);
+            int tw = Math.max(320, Math.min(1920, tileWidth));
+            int th = Math.max(160, (int) Math.round(tw / ratio));
+            boolean hasTitle = title != null && !title.isBlank();
+            boolean hasLabels = labels.stream().anyMatch(s -> s != null && !s.isBlank());
+            boolean hasCaps = captions.stream().anyMatch(s -> s != null && !s.isBlank());
+            int header = hasTitle ? 60 : 0;
+            int bar = hasCaps ? 68 : (hasLabels ? 44 : 0);
+            int gap = 14;
+            int w = c * tw + (c + 1) * gap;
+            int h = header + rows * (th + bar) + (rows + 1) * gap;
+            BufferedImage sheet = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = sheet.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(new java.awt.Color(0x13, 0x15, 0x1a));
+            g.fillRect(0, 0, w, h);
+            if (hasTitle) {
+                g.setColor(new java.awt.Color(0x1b, 0x1f, 0x28));
+                g.fillRect(0, 0, w, header);
+                g.setColor(new java.awt.Color(0x2e, 0x35, 0x45));
+                g.fillRect(0, header - 1, w, 1);
+                g.setColor(java.awt.Color.WHITE);
+                g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, 25));
+                g.drawString(fitText(g, title, w - gap * 2), gap, 39);
+            }
+            java.awt.Font labelFont = new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, 22);
+            java.awt.Font capFont = new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 17);
+            for (int i = 0; i < imgs.size(); i++) {
+                int x = gap + (i % c) * (tw + gap);
+                int y = header + gap + (i / c) * (th + bar + gap);
+                BufferedImage cropped = cropImage(imgs.get(i), ratio);
+                g.drawImage(cropped, x, y, tw, th, null);
+                if (bar > 0) {
+                    g.setColor(new java.awt.Color(0x1f, 0x23, 0x2d));
+                    g.fillRect(x, y + th, tw, bar);
+                    String label = i < labels.size() && labels.get(i) != null ? labels.get(i) : "";
+                    String cap = i < captions.size() && captions.get(i) != null ? captions.get(i) : "";
+                    if (!label.isBlank()) {
+                        g.setColor(java.awt.Color.WHITE);
+                        g.setFont(labelFont);
+                        g.drawString(fitText(g, label, tw - 28), x + 14, y + th + 28);
+                    }
+                    if (!cap.isBlank()) {
+                        g.setColor(new java.awt.Color(0xa9, 0xb2, 0xc3));
+                        g.setFont(capFont);
+                        g.drawString(fitText(g, cap, tw - 28), x + 14, y + th + 53);
+                    }
+                }
+                g.setColor(new java.awt.Color(0x2f, 0x36, 0x46));
+                g.drawRect(x, y, tw - 1, th + bar - 1);
+            }
+            g.dispose();
+            Files.createDirectories(out.getParent());
+            ImageIO.write(sheet, "png", out.toFile());
+            return out;
+        } catch (IOException e) {
+            throw new RuntimeException("Compare sheet failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** Render a transparent PNG lower-third caption pill for video overlays (works on any ffmpeg build). */
+    public static Path renderCaptionOverlay(String text, int width, int height, Path out) {
+        try {
+            BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int fontSize = Math.max(18, Math.min(40, height / 24));
+            java.awt.Font font = new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, fontSize);
+            g.setFont(font);
+            String fitted = fitText(g, text, (int) (width * 0.84));
+            var fm = g.getFontMetrics();
+            int padX = Math.max(18, fontSize);
+            int padY = Math.max(10, fontSize / 2);
+            int boxW = fm.stringWidth(fitted) + padX * 2;
+            int boxH = fm.getHeight() + padY * 2;
+            int bx = Math.max(24, width / 32);
+            int by = height - boxH - Math.max(24, height / 22);
+            g.setColor(new java.awt.Color(15, 18, 24, 195));
+            g.fillRoundRect(bx, by, boxW, boxH, 14, 14);
+            g.setColor(new java.awt.Color(255, 255, 255, 48));
+            g.drawRoundRect(bx, by, boxW, boxH, 14, 14);
+            g.setColor(java.awt.Color.WHITE);
+            g.drawString(fitted, bx + padX, by + padY + fm.getAscent());
+            g.dispose();
+            Files.createDirectories(out.getParent());
+            ImageIO.write(img, "png", out.toFile());
+            return out;
+        } catch (IOException e) {
+            throw new RuntimeException("Caption overlay failed: " + e.getMessage(), e);
+        }
+    }
+
+    private static String fitText(Graphics2D g, String text, int maxPx) {
+        var fm = g.getFontMetrics();
+        if (fm.stringWidth(text) <= maxPx) {
+            return text;
+        }
+        String ell = "...";
+        int limit = Math.max(0, maxPx - fm.stringWidth(ell));
+        int end = text.length();
+        while (end > 0 && fm.stringWidth(text.substring(0, end)) > limit) {
+            end--;
+        }
+        return text.substring(0, end) + ell;
+    }
+
     /** Encode a numbered PNG sequence (frame_00000.png ...) with ffmpeg. Returns the output file. */
     public static Path encode(Path frameDir, int fps, Path out, boolean gif) {
         List<String> cmd = new ArrayList<>(List.of(Lensbridge.config().ffmpeg, "-y", "-loglevel", "error",
