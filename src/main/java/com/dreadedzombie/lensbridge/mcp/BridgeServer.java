@@ -331,6 +331,9 @@ public final class BridgeServer {
         Boolean hidePlayer = args.has("hide_player") && args.get("hide_player").isJsonPrimitive()
                 ? args.get("hide_player").getAsBoolean() : null;
         com.dreadedzombie.lensbridge.Capture.HIDE_PLAYER_REQUEST.set(hidePlayer);
+        if (CAPTURES.contains(tool.name()) || tool.name().startsWith("stage_") || tool.name().startsWith("capture")) {
+            com.dreadedzombie.lensbridge.CaptureNotice.task = tool.name();
+        }
         try {
             if (CONTROL.contains(tool.name())) {
                 com.dreadedzombie.lensbridge.Policy.requireControl(tool.name());

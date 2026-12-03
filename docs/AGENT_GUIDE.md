@@ -87,6 +87,8 @@ digits, `_`, `.` and `-`.
 
 ---
 
+- **The player sees a "don't touch" card** while any capture longer than ~0.6 s runs (`captureNotice`), and a "done" banner after. Captures read a clean copy of the frame, so the card never appears in files. Still tell the person in chat before a long shoot.
+
 ## 3. Lighting and looks
 
 - `scene {"look": ...}` presets: `qa` (shaders **off**, morning, clear: use it for checking how things really look), `noon`, `golden`, `sunset`, `blue_hour`, `night`, `dawn`, `overcast`. `{"shaders": true|false}` toggles Iris if installed.

@@ -172,7 +172,9 @@ public final class Capture {
             }
         }
         CompletableFuture<NativeImage> image = new CompletableFuture<>();
-        Game.run(() -> Screenshot.takeScreenshot(Game.mc().getMainRenderTarget(), image::complete));
+        // the clean copy when the "don't touch" card covers the window's picture (CaptureNotice)
+        Game.run(() -> Screenshot.takeScreenshot(CaptureNotice.captureTarget(Game.mc()), image::complete));
+        CaptureNotice.frameTaken();
         try {
             return image.get(10, TimeUnit.SECONDS);
         } catch (Exception e) {

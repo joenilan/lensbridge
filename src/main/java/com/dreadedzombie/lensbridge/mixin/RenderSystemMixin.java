@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class RenderSystemMixin {
     @Redirect(method = "flipFrame", at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwSwapBuffers(J)V"), remap = false)
     private static void lensbridge$maybeSwap(long window) {
-        if (!Stealth.active()) {
+        // the "don't touch" card (CaptureNotice) is shown even during a stealth capture: a held picture looks frozen
+        if (!Stealth.active() || com.dreadedzombie.lensbridge.CaptureNotice.covering()) {
             GLFW.glfwSwapBuffers(window);
         } else {
             // No present this frame, so nothing implicitly flushes the driver; make sure the frame's GPU work

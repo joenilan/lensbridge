@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class MinecraftMixin {
     @Redirect(method = "runTick", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen()V"))
     private void lensbridge$maybeBlit(RenderTarget target) {
-        if (!Stealth.active()) {
+        if (!Stealth.active() || com.dreadedzombie.lensbridge.CaptureNotice.covering()) {   // the card, not a held picture
             target.blitToScreen();
         }
     }

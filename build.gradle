@@ -60,6 +60,8 @@ neoForge {
             client()
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // -PnoticeProbe=<dir>: save what the window shows while the "don't touch" card is up (CaptureNotice check)
+            if (project.hasProperty('noticeProbe')) systemProperty 'lensbridge.noticeProbe', project.property('noticeProbe')
         }
 
         server {

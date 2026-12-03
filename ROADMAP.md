@@ -152,6 +152,19 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
 
+## 0.7.1: "don't touch" card while filming (2026-12-03)
+
+- [x] Owner, 2026-12-03: a capture that takes over the window looked like a frozen, broken game. While an AI capture
+      runs longer than 0.6 s, the window shows a dark "Lensbridge is filming / Please don't touch the game / it isn't
+      frozen" card with the tool, seconds and frames so far and the stop key; then "done filming, you can play" for
+      3.5 s. Never in captures: the finished frame is copied to a clean target before the card is drawn in a second
+      GUI pass, and `Capture.grabImage` reads that copy. Shown through stealth captures too (MinecraftMixin and
+      RenderSystemMixin let covered frames through). The player's own Alt+R recordings don't show it. Config
+      `captureNotice` (default true); `-PnoticeProbe=<dir>` saves what the window showed, for checks.
+- [x] Tested 2026-12-03 in the offline dev game: a 10 s `capture_orbit` showed the card (probe frame) and the done
+      banner after; none of its 300 frames has the card. Not run: Sodium/Iris (the owner's client), stage_shoot, multicam
+- [ ] Carry to mc/26.3
+
 ## 0.7: Promo Studio & Showcase Stage polish (2026-12-02)
 
 - [x] Showcase Stage fixes from the Hoplight shoot:

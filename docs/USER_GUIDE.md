@@ -321,6 +321,7 @@ Changes apply within a few seconds.
 | `captureDir` | `lensbridge` | Folder for screenshots and videos |
 | `keepRunningUnfocused` | `true` | Don't pause or slow down when the window isn't focused |
 | `stealthCapture` | `true` | Assistant cameras render behind the scenes (your screen doesn't change) |
+| `captureNotice` | `true` | While an AI tool films (anything longer than a moment), your window shows a "Lensbridge is filming, don't touch" card with what it's filming, seconds and frames so far, and the stop key (Alt+Backspace), then "done, you can play" when it ends. Only you see it: it is never in the pictures or videos. Your own Alt+R recordings don't show it. |
 | `hidePlayerInCaptures` | `false` | Leave your own character out of screenshots, recordings and renders made by the AI tools. A single capture can say otherwise with `hide_player`. |
 | `ffmpeg` | `ffmpeg` | Path to ffmpeg for video |
 | `previewMaxEdge` | `1280` | Size of the small previews sent to an assistant |

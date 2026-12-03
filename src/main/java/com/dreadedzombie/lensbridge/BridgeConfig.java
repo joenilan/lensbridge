@@ -27,6 +27,8 @@ public final class BridgeConfig {
     public boolean stealthCapture = true;
     /** Leave your own character out of screenshots, recordings and renders unless a capture says otherwise (hide_player). */
     public boolean hidePlayerInCaptures = false;
+    /** While the AI films (any capture longer than a moment), show a "Lensbridge is filming, don't touch" card in the window; never in the captures. */
+    public boolean captureNotice = true;
     /** Path or name of the ffmpeg binary used to encode videos. */
     public String ffmpeg = "ffmpeg";
 

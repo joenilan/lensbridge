@@ -5,7 +5,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.renderer.GameRenderer;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
@@ -14,6 +18,26 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
+    @Shadow @Final net.minecraft.client.gui.render.state.GuiRenderState guiRenderState;
+    @Shadow @Final private net.minecraft.client.gui.render.GuiRenderer guiRenderer;
+    @Shadow @Final private net.minecraft.client.renderer.fog.FogRenderer fogRenderer;
+    @Shadow @Final private net.minecraft.client.Minecraft minecraft;
+
+    /**
+     * The "Lensbridge is filming, don't touch" card (CaptureNotice): after the frame's own GUI pass, keep a clean copy of
+     * the frame for captures, then draw the card over the window's picture in a second GUI pass.
+     */
+    @Inject(method = "render", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/client/gui/render/GuiRenderer;incrementFrameNumber()V"))
+    private void lensbridge$captureNotice(net.minecraft.client.DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+        com.dreadedzombie.lensbridge.CaptureNotice.afterFrame(this.minecraft, draw -> {
+            this.guiRenderState.reset();
+            net.minecraft.client.gui.GuiGraphics g = new net.minecraft.client.gui.GuiGraphics(this.minecraft, this.guiRenderState, -1, -1);
+            draw.accept(g);
+            this.guiRenderer.render(this.fogRenderer.getBuffer(net.minecraft.client.renderer.fog.FogRenderer.FogMode.NONE));
+        });
+    }
+
     @WrapOperation(method = "renderItemInHand", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
     private boolean lensbridge$noHandInFullView(CameraType type, Operation<Boolean> original) {
