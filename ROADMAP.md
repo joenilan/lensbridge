@@ -169,7 +169,7 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       Dynamic FPS (NeoForge's dev render validation `enableB3DValidationLayer` must be off for Sodium/Iris): banner,
       camera view, corner shots, card with frame and done banner all seen in self-check pictures; shots and video
       frames clean. To check in the owner's client with BSL.
-- [ ] Carry to mc/26.3 (with 0.7.1)
+- [x] Carried to mc/26.3 (a5a50c4) and published 2026-12-03
 
 ## 0.7.1: "don't touch" card while filming (2026-12-03)
 
