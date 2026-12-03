@@ -41,6 +41,9 @@ public abstract class GameRendererMixin {
     @WrapOperation(method = "renderItemInHand", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
     private boolean lensbridge$noHandInFullView(CameraType type, Operation<Boolean> original) {
-        return !Inset.fullFrame && !com.dreadedzombie.lensbridge.Capture.hidingPlayer() && original.call(type);
+        // nor while the window shows an AI's camera (CaptureNotice): the hand would float over someone else's view
+        return !Inset.fullFrame && !com.dreadedzombie.lensbridge.Capture.hidingPlayer()
+                && !(com.dreadedzombie.lensbridge.DirectorCamera.shown() && !com.dreadedzombie.lensbridge.DirectorCamera.onScreen())
+                && original.call(type);
     }
 }

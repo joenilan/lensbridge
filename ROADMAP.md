@@ -152,6 +152,25 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
 
+## 0.7.2: the player sees every shot (2026-12-03)
+
+- [x] Owner, 2026-12-03, during the Pondlight shoot: single screenshots showed nothing at all; the window sat on the
+      player's own still view while a hidden camera took the shots, with no sign that anything was happening. Now,
+      from an AI's first tool call until it has been quiet for 15 s: a banner across the top ("Lensbridge is
+      shooting: please don't touch the game", the tool, shots so far, Alt+Backspace); the window shows the AI's
+      camera live (config `showCameraView`, no first-person hand over it); each shot flashes in the bottom right
+      corner for 6 s (a small copy of the captured picture, at most 4 a second); longer captures get the full card
+      with the latest frame in it; then "done shooting, you can play". Dynamic FPS keeps drawing while it's up.
+- [x] Self-check in any game, the owner's included: create `<game>/lensbridge/notice-check/` and what the window
+      shows (overlay and all) is saved there once per phase (replaces `-PnoticeProbe`).
+- [x] Inset picture: drawn on black with premultiplied blending (the sky has no alpha; the border colour showed
+      through it).
+- [x] Tested 2026-12-03 in the offline dev game with the owner's Sodium, Iris (no shader pack), ImmediatelyFast and
+      Dynamic FPS (NeoForge's dev render validation `enableB3DValidationLayer` must be off for Sodium/Iris): banner,
+      camera view, corner shots, card with frame and done banner all seen in self-check pictures; shots and video
+      frames clean. To check in the owner's client with BSL.
+- [ ] Carry to mc/26.3 (with 0.7.1)
+
 ## 0.7.1: "don't touch" card while filming (2026-12-03)
 
 - [x] Owner, 2026-12-03: a capture that takes over the window looked like a frozen, broken game. While an AI capture

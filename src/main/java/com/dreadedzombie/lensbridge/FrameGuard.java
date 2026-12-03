@@ -30,7 +30,7 @@ public final class FrameGuard {
         // Capture.busy(): every capture sequence holds the capture lock, including real-time recordings, which grab
         // on a clock and never wait for frames
         return Stealth.depth() > 0 || Recorder.running() || Capture.busy() || Game.waiting()
-                || Inset.wantsFrame() || System.currentTimeMillis() < until;
+                || Inset.wantsFrame() || CaptureNotice.wantsFrames() || System.currentTimeMillis() < until;
     }
 
     /** Sodium draws the world (render thread, after mods are loaded). */

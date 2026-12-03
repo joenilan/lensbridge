@@ -1,5 +1,6 @@
 package com.dreadedzombie.lensbridge;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -173,13 +174,19 @@ public final class Capture {
         }
         CompletableFuture<NativeImage> image = new CompletableFuture<>();
         // the clean copy when the "don't touch" card covers the window's picture (CaptureNotice)
-        Game.run(() -> Screenshot.takeScreenshot(CaptureNotice.captureTarget(Game.mc()), image::complete));
-        CaptureNotice.frameTaken();
+        Game.run(() -> {
+            RenderTarget target = CaptureNotice.captureTarget(Game.mc());
+            Screenshot.takeScreenshot(target, image::complete);
+            CaptureNotice.grabbed(Game.mc(), target);
+        });
+        NativeImage grabbed;
         try {
-            return image.get(10, TimeUnit.SECONDS);
+            grabbed = image.get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
             throw new RuntimeException("Frame grab failed: " + e.getMessage(), e);
         }
+        CaptureNotice.shotImage(grabbed);   // the player sees each shot in a corner of the window
+        return grabbed;
     }
 
     /** Start a streamed MP4 sized to the current window. */

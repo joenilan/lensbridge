@@ -95,7 +95,8 @@ public final class DirectorCamera {
 
     /** Whether this frame should be seen through the director camera. */
     public static boolean shown() {
-        return active && (preview || Stealth.active() || !Lensbridge.config().stealthCapture);
+        // while an AI works, the window shows what its camera sees (CaptureNotice: a still player view looked frozen)
+        return active && (preview || Stealth.active() || !Lensbridge.config().stealthCapture || CaptureNotice.showCameraView());
     }
 
     /** Advance live programs every frame (even while not shown, so drones keep flying). */

@@ -399,7 +399,9 @@ public final class Inset {
             g.fill(x, y, x + w, y + h, 0xC0000000);
         } else {
             // the frame is stored bottom row first: draw it flipped
-            g.blit(RenderPipelines.GUI_OPAQUE_TEXTURED_BACKGROUND, ID, x, y, 0f, (float) texH, w, h, texW, -texH, texW, texH);
+            // on black with premultiplied blending: the sky has no alpha, and the border colour showed through it
+            g.fill(x, y, x + w, y + h, 0xFF000000);
+            g.blit(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, ID, x, y, 0f, (float) texH, w, h, texW, -texH, texW, texH);
         }
         g.fill(x, y + h - 11, x + w, y + h, 0xA0000000);
         String label = mc.font.plainSubstrByWidth("● " + status.replace(" · their eyes", " · eyes"), w - 6);

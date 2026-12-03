@@ -326,14 +326,19 @@ public final class BridgeServer {
             "hotbar", "screen_click", "screen_scroll", "close_screen",
             "scene", "multicam", "stage_build", "stage_shoot", "stage_clear");
 
+    /** Tools that only look: they don't change the "Working: ..." line of the player's banner. */
+    private static final java.util.Set<String> PASSIVE = java.util.Set.of("status", "chat_log", "wait", "find_entities",
+            "inspect", "list_captures", "screen_info", "guide", "agent_inbox", "path_list", "path_get");
+
     /** Run a tool the way every transport does: server rules first, errors become an error result. */
     public static Tool.Result call(Tool tool, JsonObject args) {
         Boolean hidePlayer = args.has("hide_player") && args.get("hide_player").isJsonPrimitive()
                 ? args.get("hide_player").getAsBoolean() : null;
         com.dreadedzombie.lensbridge.Capture.HIDE_PLAYER_REQUEST.set(hidePlayer);
-        if (CAPTURES.contains(tool.name()) || tool.name().startsWith("stage_") || tool.name().startsWith("capture")) {
+        if (!PASSIVE.contains(tool.name())) {
             com.dreadedzombie.lensbridge.CaptureNotice.task = tool.name();
         }
+        com.dreadedzombie.lensbridge.CaptureNotice.callStarted(tool.name());
         try {
             if (CONTROL.contains(tool.name())) {
                 com.dreadedzombie.lensbridge.Policy.requireControl(tool.name());
@@ -343,6 +348,7 @@ public final class BridgeServer {
             Lensbridge.LOGGER.debug("Lensbridge tool {} failed", tool.name(), e);
             return Tool.Result.error(tool.name() + " failed: " + (e.getMessage() == null ? e.toString() : e.getMessage()));
         } finally {
+            com.dreadedzombie.lensbridge.CaptureNotice.callEnded();
             com.dreadedzombie.lensbridge.Capture.HIDE_PLAYER_REQUEST.remove();
         }
     }
