@@ -172,12 +172,20 @@ public final class Capture {
             }
         }
         CompletableFuture<NativeImage> image = new CompletableFuture<>();
-        Game.run(() -> Screenshot.takeScreenshot(Game.mc().gameRenderer.mainRenderTarget(), image::complete));
+        // the clean copy when the "don't touch" overlay covers the window's picture (CaptureNotice)
+        Game.run(() -> {
+            com.mojang.blaze3d.pipeline.RenderTarget target = CaptureNotice.captureTarget(Game.mc());
+            Screenshot.takeScreenshot(target, image::complete);
+            CaptureNotice.grabbed(Game.mc(), target);
+        });
+        NativeImage grabbed;
         try {
-            return image.get(10, TimeUnit.SECONDS);
+            grabbed = image.get(10, TimeUnit.SECONDS);
         } catch (Exception e) {
             throw new RuntimeException("Frame grab failed: " + e.getMessage(), e);
         }
+        CaptureNotice.shotImage(grabbed);   // the player sees each shot in a corner of the window
+        return grabbed;
     }
 
     /** Start a streamed MP4 sized to the current window. */

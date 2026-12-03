@@ -152,6 +152,25 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
 
+## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
+
+- [x] Same behaviour as main's 0.7.1 ("don't touch" card) and 0.7.2 (banner while an AI works, the AI camera live in
+      the window via `showCameraView`, each shot in the bottom right corner, the full card with the latest frame for
+      captures over 0.6 s, the "done" banner, self-check folder `<game>/lensbridge/notice-check/`). Config
+      `captureNotice` and `showCameraView`, both default true.
+- [x] 26.3 specifics: the GUI is extracted before `GameRenderer.render()` and `GuiRenderer.render()` resets its state,
+      so GameRendererMixin hooks just before `GuiRenderer.endFrame()`, copies the finished frame into a clean
+      `TextureTarget` (`copyColorFrom`), extracts the overlay into the now empty GUI state with a
+      `GuiGraphicsExtractor` and runs `GuiRenderer.render()` again. There is no buffer-swap redirect on 26.x: during
+      a stealth capture MinecraftMixin normally presents its held copy of the player's last frame; while the overlay
+      is up it presents the overlaid frame instead. Capture still reads the clean copy. `Screenshot.takeScreenshot`
+      already makes every pixel opaque on 26.x, so the corner picture needs no alpha fix. Main's Inset blending fix
+      does not apply (the inset is not implemented on 26.x).
+- [x] Tested 2026-12-03 in the offline 26.3 dev game (vanilla renderer, flat test world, deleted after): camera_set,
+      three screenshots and a 120-frame `capture_orbit`; the self-check pictures show the banner over the AI camera's
+      live view with the corner shot, the card with the latest frame, and the done banner; the screenshots and video
+      frames have none of it. Not run: Sodium/Iris/Dynamic FPS on 26.3, stage_shoot, multicam.
+
 ## 0.7: Promo Studio & Showcase Stage polish (2026-12-02)
 
 - [x] Showcase Stage fixes from the Hoplight shoot:

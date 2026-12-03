@@ -259,6 +259,8 @@ Both are cheap enough to call every frame, on the render thread. A missing class
 
 ## Limits
 
+- While an AI works, the window shows a "Lensbridge is shooting, don't touch" banner, the AI camera's view live, each shot in a corner as it's taken, and a full "filming" card during longer captures (never in the captures; `captureNotice` and `showCameraView` in the config turn them off). The world may be frozen for the shoot: that's on purpose, and Alt+Backspace ends it.
+
 - The director camera only shows chunks the player has loaded. For far shots, move the player too (spectator + `/tp`).
 - The capture resolution is the window size. Use `window_size` for 1080p, 1440p or 4K-wide windows.
 - `command`, `scene` and other world changes need op on the server.

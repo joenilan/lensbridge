@@ -25,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Up to 1.21 this skipped the copy to the window and the buffer swap. Since 26.x the window is a swapchain surface
  * that must be acquired, blitted and presented every frame (renderFrame does nothing while an image is still held),
  * so instead the last normal frame is copied aside when stealth starts and presented again on every stealth frame.
+ * Exception: while CaptureNotice draws its overlay, the overlaid frame itself is presented (see lensbridge$maybeBlit).
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
@@ -74,7 +75,11 @@ public abstract class MinecraftMixin {
     @Redirect(method = "renderFrame", at = @At(value = "INVOKE",
             target = "Lcom/mojang/renderpearl/api/device/GpuSurface;blitFromTexture(Lcom/mojang/renderpearl/api/commands/CommandEncoder;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V"))
     private void lensbridge$maybeBlit(GpuSurface surface, CommandEncoder encoder, GpuTextureView frame) {
-        if (lensbridge$heldView != null && (lensbridge$stealthFrame || Stealth.active())) {
+        // the "don't touch" overlay (CaptureNotice) is shown even during a stealth capture: present this frame, overlay
+        // and all, rather than the held one, because a held, unchanging picture looked frozen. The captures read
+        // CaptureNotice's clean copy of the same frame.
+        if (lensbridge$heldView != null && (lensbridge$stealthFrame || Stealth.active())
+                && !com.dreadedzombie.lensbridge.CaptureNotice.covering()) {
             surface.blitFromTexture(encoder, lensbridge$heldView);
         } else {
             surface.blitFromTexture(encoder, frame);

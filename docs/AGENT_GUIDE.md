@@ -87,6 +87,8 @@ digits, `_`, `.` and `-`.
 
 ---
 
+- **The player sees what you do:** from your first tool call until you've been quiet for 15 s, their window shows a "Lensbridge is shooting, don't touch" banner, your director camera's view live, and each shot in a corner as it's taken; captures longer than ~0.6 s get a full "filming" card, and a "done" banner follows. Captures read a clean copy of the frame, so none of it appears in files. Still tell the person in chat before a long shoot. To verify what their window showed, create `<game>/lensbridge/notice-check/` (one picture per phase lands there).
+
 ## 3. Lighting and looks
 
 - `scene {"look": ...}` presets: `qa` (shaders **off**, morning, clear: use it for checking how things really look), `noon`, `golden`, `sunset`, `blue_hour`, `night`, `dawn`, `overcast`. `{"shaders": true|false}` toggles Iris if installed.

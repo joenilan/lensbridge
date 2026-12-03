@@ -327,6 +327,8 @@ Changes apply within a few seconds.
 | `captureDir` | `lensbridge` | Folder for screenshots and videos |
 | `keepRunningUnfocused` | `true` | Don't pause or slow down when the window isn't focused |
 | `stealthCapture` | `true` | Assistant cameras render behind the scenes (your screen doesn't change) |
+| `captureNotice` | `true` | While an AI works with Lensbridge, your window tells you: a red "Lensbridge is shooting: please don't touch the game" banner across the top with what it's doing and how many shots so far, every shot shown in the bottom right corner as it's taken, a full "Lensbridge is filming" card with the latest frame during longer captures, and "done shooting, you can play" at the end. Only you see it: it is never in the pictures or videos. Your own Alt+R recordings don't show it. To check what your window showed, create the folder `lensbridge/notice-check` in your game folder. |
+| `showCameraView` | `true` | While an AI works with its own camera, your window shows that camera's view live (what is being filmed) instead of your character standing still. |
 | `hidePlayerInCaptures` | `false` | Leave your own character out of screenshots, recordings and renders made by the AI tools. A single capture can say otherwise with `hide_player`. |
 | `ffmpeg` | `ffmpeg` | Path to ffmpeg for video |
 | `previewMaxEdge` | `1280` | Size of the small previews sent to an assistant |
