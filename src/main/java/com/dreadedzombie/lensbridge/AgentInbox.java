@@ -4,13 +4,14 @@ import com.dreadedzombie.lensbridge.mcp.AgentlinkSupport;
 import com.dreadedzombie.lensbridge.server.ServerAgent;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.CommandDispatcher;
 import java.util.ArrayDeque;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -18,7 +19,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 /**
  * {@code /agent <request>}: ask your own AI something from inside the game. Client-side only: the request goes
@@ -41,11 +41,11 @@ public final class AgentInbox {
     private AgentInbox() {
     }
 
-    static void register(RegisterClientCommandsEvent e) {
-        e.getDispatcher().register(Commands.literal("agent")
+    static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
+        dispatcher.register(ClientCommands.literal("agent")
                 .executes(ctx -> status(ctx.getSource()))
-                .then(Commands.argument("request", StringArgumentType.greedyString())
-                        .executes(ctx -> ask(ctx.getSource(), StringArgumentType.getString(ctx, "request")))));
+                .then(ClientCommands.argument("request", StringArgument.greedyString())
+                        .executes(ctx -> ask(ctx.getSource(), StringArgument.getString(ctx, "request")))));
     }
 
     public static boolean listening() {
@@ -54,20 +54,20 @@ public final class AgentInbox {
         }
     }
 
-    private static int status(CommandSourceStack s) {
+    private static int status(FabricClientCommandSource s) {
         int queued;
         synchronized (LOCK) {
             queued = QUEUE.size();
         }
-        s.sendSuccess(() -> Component.literal(listening()
+        s.sendFeedback(Component.literal(listening()
                 ? "Your AI is listening. Ask with /agent <request>." + (queued > 0 ? " (" + queued + " waiting)" : "")
                 : "Your AI isn't listening right now. Tell it \"listen for /agent\" (it uses agent_inbox), or connect it "
                         + "first with /lensbridge connect." + (queued > 0 ? " " + queued + " request(s) are waiting for it." : ""))
-                .withStyle(ChatFormatting.GRAY), false);
+                .withStyle(ChatFormatting.GRAY));
         return queued;
     }
 
-    private static int ask(CommandSourceStack s, String text) {
+    private static int ask(FabricClientCommandSource s, String text) {
         JsonObject req = context();
         boolean dropped;
         synchronized (LOCK) {
@@ -82,8 +82,8 @@ public final class AgentInbox {
             LOCK.notifyAll();
         }
         AgentlinkSupport.publish("lensbridge.agent_request", req);
-        s.sendSuccess(() -> Component.literal(listening() ? "→ sent to your AI" : "→ queued: your AI isn't listening yet "
-                + "(tell it \"listen for /agent\")").withStyle(ChatFormatting.DARK_GRAY), false);
+        s.sendFeedback(Component.literal(listening() ? "→ sent to your AI" : "→ queued: your AI isn't listening yet "
+                + "(tell it \"listen for /agent\")").withStyle(ChatFormatting.DARK_GRAY));
         return 1;
     }
 

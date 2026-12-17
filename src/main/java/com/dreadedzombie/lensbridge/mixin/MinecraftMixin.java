@@ -72,6 +72,13 @@ public abstract class MinecraftMixin {
         DirectorCamera.beforeCamera(((Minecraft) (Object) this).getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
+    /** End of every rendered frame (was NeoForge's RenderFrameEvent.Post): frame waits and director-frame bookkeeping. */
+    @Inject(method = "renderFrame", at = @At("TAIL"))
+    private void lensbridge$endFrame(boolean advanceGameTime, CallbackInfo ci) {
+        com.dreadedzombie.lensbridge.Game.onFrame(
+                ((Minecraft) (Object) this).getDeltaTracker().getGameTimeDeltaPartialTick(true));
+    }
+
     @Redirect(method = "renderFrame", at = @At(value = "INVOKE",
             target = "Lcom/mojang/renderpearl/api/device/GpuSurface;blitFromTexture(Lcom/mojang/renderpearl/api/commands/CommandEncoder;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V"))
     private void lensbridge$maybeBlit(GpuSurface surface, CommandEncoder encoder, GpuTextureView frame) {

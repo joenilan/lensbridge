@@ -15,12 +15,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import net.neoforged.neoforge.server.permission.PermissionAPI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -63,7 +60,18 @@ public final class AgentRelay {
     /** Agentlink's own answer to "what access does this event type need" ("read" / "moderate" / "admin"), when it offers one. */
     private static volatile Function<String, String> eventTier;
 
+    /** The running server (Fabric has no ServerLifecycleHooks; set from SERVER_STARTING/STOPPED). */
+    private static volatile MinecraftServer currentServer;
+
     private AgentRelay() {
+    }
+
+    static void setServer(MinecraftServer server) {
+        currentServer = server;
+    }
+
+    static void clearServer() {
+        currentServer = null;
     }
 
     /** Agentlink's onLinked info (from the server's own registration, or the client's in singleplayer/LAN). */
@@ -102,16 +110,12 @@ public final class AgentRelay {
     }
 
     static String access(ServerPlayer p) {
-        String a = PermissionAPI.getPermission(p, LensbridgeServer.AGENT_NODE);
-        return a == null ? NONE : switch (a.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "read", "moderate", "admin" -> a.trim().toLowerCase(java.util.Locale.ROOT);
-            default -> NONE;
-        };
+        return LensbridgeServer.agentAccess(p);
     }
 
     /** Called every couple of seconds per player: tell them (again) what they may use, when it changed. */
     static void sync(ServerPlayer p) {
-        if (!linked() || !p.connection.hasChannel(AgentDown.TYPE)) {
+        if (!linked() || !ServerPlayNetworking.canSend(p, AgentDown.TYPE)) {
             return;
         }
         String access = access(p);
@@ -137,8 +141,9 @@ public final class AgentRelay {
     }
 
     /** A call from a player's Lensbridge. Runs off the server thread (tools wait on it for world reads). */
-    static void onCall(AgentUp up, IPayloadContext ctx) {
-        if (!(ctx.player() instanceof ServerPlayer p)) {
+    static void onCall(AgentUp up, ServerPlayNetworking.Context ctx) {
+        ServerPlayer p = ctx.player();
+        if (p == null) {
             return;
         }
         String access = access(p);
@@ -222,7 +227,7 @@ public final class AgentRelay {
             }
             return;
         }
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = currentServer;
         if (server == null) {
             return;
         }
@@ -236,8 +241,9 @@ public final class AgentRelay {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 String access = SENT.get(p.getUUID());
                 // staff chat, reports, moderation and player commands only to moderate / admin
-                if (access != null && TIERS.indexOf(access) >= Math.max(1, needed)) {
-                    PacketDistributor.sendToPlayer(p, msg);
+                if (access != null && TIERS.indexOf(access) >= Math.max(1, needed)
+                        && ServerPlayNetworking.canSend(p, AgentDown.TYPE)) {
+                    ServerPlayNetworking.send(p, msg);
                 }
             }
         });
@@ -246,8 +252,8 @@ public final class AgentRelay {
     private static void send(ServerPlayer p, AgentDown msg) {
         MinecraftServer server = p.level().getServer();
         server.execute(() -> {
-            if (!p.hasDisconnected()) {
-                PacketDistributor.sendToPlayer(p, msg);
+            if (!p.hasDisconnected() && ServerPlayNetworking.canSend(p, AgentDown.TYPE)) {
+                ServerPlayNetworking.send(p, msg);
             }
         });
     }

@@ -5,14 +5,20 @@
   "client": [
     "AbstractClientPlayerMixin",
     "CameraMixin",
+    "ClientInputAccessor",
+    "ClientPacketListenerMixin",
     "DynamicFpsMixin",
     "DeltaTrackerTimerMixin",
     "DisplayAccessor",
     "EntityRenderDispatcherMixin",
     "GameRendererMixin",
+    "GuiMixin",
     "ItemDisplayAccessor",
     "KeyMappingAccessor",
-    "MinecraftMixin"
+    "KeyboardInputMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin",
+    "WindowAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

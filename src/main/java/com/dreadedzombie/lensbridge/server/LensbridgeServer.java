@@ -1,28 +1,23 @@
 package com.dreadedzombie.lensbridge.server;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.InterModComms;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.server.permission.PermissionAPI;
-import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
-import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
-import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The optional server side of Lensbridge. Lensbridge is a client mod, but a server owner can also install it to set
@@ -30,119 +25,231 @@ import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
  * assistant act for them (move, look, press keys, click menus, chat, run commands). Without it, clients use their
  * built-in rule: ops and spectators only, anything goes in singleplayer.
  *
- * Rules come from config/lensbridge-server.toml (a world can override it in syncedconfig/) and can be overridden per
- * player or group with a permission mod (e.g. LuckPerms) through the nodes {@code lensbridge.free_cameras} and
- * {@code lensbridge.ai_control}. Players without Lensbridge can still join: the channel is optional.
+ * <p>Fabric edition: the same {@code config/lensbridge-server.toml} keys are read with a small self-contained reader
+ * (Fabric has no ModConfigSpec), and permission modifications go through fabric-permissions-api when a permission mod
+ * such as LuckPerms is installed. The Fabric port does not have NeoForge's world-level synced config override yet.
+ * Players without Lensbridge can still join: the channel is optional.
  */
-@Mod(LensbridgeServer.MODID)
 public final class LensbridgeServer {
     public static final String MODID = "lensbridge";
+    private static final Logger LOGGER = LoggerFactory.getLogger("Lensbridge");
+    private static boolean initialized;
 
     public enum Who { OPS, EVERYONE, NOBODY }
 
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
-    public static final ModConfigSpec.EnumValue<Who> CAMERAS = B
-            .comment("Who may use Lensbridge's free cameras here: the drone, looking through placed cameras, director shots.",
-                    "OPS = operators (and players in spectator mode), EVERYONE, or NOBODY.",
-                    "On a public server leave this at OPS: EVERYONE lets ordinary players detach a camera and see through walls.",
-                    "A permission mod can override this per player with the node lensbridge.free_cameras.")
-            .defineEnum("freeCameras", Who.OPS);
-    public static final ModConfigSpec.EnumValue<Who> CONTROL = B
-            .comment("Who may let an AI assistant act for them through Lensbridge here: move, look, press keys, click",
-                    "menus, chat and run commands (commands still need their normal permissions). OPS, EVERYONE or NOBODY.",
-                    "On a public server leave this at OPS: EVERYONE lets ordinary players let an AI drive them.",
-                    "Permission node: lensbridge.ai_control.")
-            .defineEnum("aiControl", Who.OPS);
-    public static final ModConfigSpec.EnumValue<Who> SERVER_AGENT = B
-            .comment("Who may use this server's tools from their own AI assistant (needs Agentlink on the server; the player",
-                    "runs Lensbridge, the calls travel over their game connection): OPS, EVERYONE or NOBODY. They get",
-                    "serverAgentLevel below: server health and lag, players and inventories, the modpack's items and recipes,",
-                    "live events, and (moderate/admin) moderation.",
-                    "Every call is written to agentlink/audit.log under the player's name. A permission mod can give a player",
-                    "\"none\", \"read\", \"moderate\" or \"admin\" with the node lensbridge.server_agent (string).")
-            .defineEnum("serverAgent", Who.OPS);
+    public static volatile Who CAMERAS = Who.OPS;
+    public static volatile Who CONTROL = Who.OPS;
+    public static volatile Who SERVER_AGENT = Who.OPS;
     public enum Level { READ, MODERATE, ADMIN }
-    public static final ModConfigSpec.EnumValue<Level> SERVER_AGENT_LEVEL = B
-            .comment("What those players' AI may do: READ (look only), MODERATE (also message, broadcast, mute, kick,",
-                    "whitelist) or ADMIN (also ban - a person always confirms a ban in game - and unban).",
-                    "A permission mod's lensbridge.server_agent value overrides this per player.")
-            .defineEnum("serverAgentLevel", Level.READ);
-    public static final ModConfigSpec SPEC = B.build();
-
-    public static final PermissionNode<Boolean> CAMERAS_NODE = new PermissionNode<>(MODID, "free_cameras",
-            PermissionTypes.BOOLEAN, (player, uuid, ctx) -> allowed(CAMERAS.get(), player, true));
-    public static final PermissionNode<Boolean> CONTROL_NODE = new PermissionNode<>(MODID, "ai_control",
-            PermissionTypes.BOOLEAN, (player, uuid, ctx) -> allowed(CONTROL.get(), player, false));
-    public static final PermissionNode<String> AGENT_NODE = new PermissionNode<>(MODID, "server_agent",
-            PermissionTypes.STRING, (player, uuid, ctx) -> allowed(SERVER_AGENT.get(), player, false)
-                    ? SERVER_AGENT_LEVEL.get().name().toLowerCase(java.util.Locale.ROOT) : "none");
+    public static volatile Level SERVER_AGENT_LEVEL = Level.READ;
 
     /** Last rule sent to each player, so changes (op/deop, gamemode, permission edits) are pushed within seconds. */
     private static final Map<UUID, Integer> SENT = new HashMap<>();
 
-    public LensbridgeServer(IEventBus modBus, ModContainer container, Dist dist) {
-        // SYNCED is 26.x's name for the per-world server config; keep the old file name so existing configs and the
-        // docs ("lensbridge-server.toml") still apply (the default would now be "lensbridge-synced.toml")
-        container.registerConfig(ModConfig.Type.SYNCED, SPEC, "lensbridge-server.toml");
-        modBus.addListener(LensbridgeServer::registerPayloads);
-        NeoForge.EVENT_BUS.addListener((PermissionGatherEvent.Nodes e) -> e.addNodes(CAMERAS_NODE, CONTROL_NODE, AGENT_NODE));
-        if (dist.isDedicatedServer() && ModList.get().isLoaded("agentlink")) {
-            // link to the server's Agentlink to relay its tools to staff (on a client, the client's Lensbridge links)
-            String version = container.getModInfo().getVersion().toString();
-            modBus.addListener((InterModEnqueueEvent e) ->
-                    InterModComms.sendTo(MODID, "agentlink", "register_provider", () -> AgentRelay.serverProvider(version)));
+    public static void init() {
+        if (initialized) {
+            return;
         }
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) {
-                SENT.remove(p.getUUID());
-                send(p);
-                AgentRelay.forget(p.getUUID());
-                AgentRelay.sync(p);
+        initialized = true;
+        loadConfig();
+        PayloadTypeRegistry.clientboundPlay().register(PolicyPayload.TYPE, PolicyPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(AgentDown.TYPE, AgentDown.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(AgentUp.TYPE, AgentUp.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(AgentUp.TYPE, (payload, ctx) -> AgentRelay.onCall(payload, ctx));
+
+        ServerLifecycleEvents.SERVER_STARTING.register(AgentRelay::setServer);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> AgentRelay.clearServer());
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer p = handler.player;
+            if (p == null) {
+                return;
             }
+            SENT.remove(p.getUUID());
+            send(p);
+            AgentRelay.forget(p.getUUID());
+            AgentRelay.sync(p);
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
-            SENT.remove(e.getEntity().getUUID());
-            AgentRelay.forget(e.getEntity().getUUID());
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayer p = handler.player;
+            if (p == null) {
+                return;
+            }
+            SENT.remove(p.getUUID());
+            AgentRelay.forget(p.getUUID());
         });
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
-            if (e.getServer().getTickCount() % 40 == 0) {
-                e.getServer().getPlayerList().getPlayers().forEach(p -> {
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 40 == 0) {
+                server.getPlayerList().getPlayers().forEach(p -> {
                     send(p);
                     AgentRelay.sync(p);
                 });
             }
         });
+        if (FabricLoader.getInstance().isModLoaded("agentlink")) {
+            // Agentlink is NeoForge-only and its InterModComms contract has no Fabric counterpart yet.
+            LOGGER.info("Lensbridge: Agentlink is installed but server-tool relay setup over InterModComms is not available on Fabric yet");
+        }
     }
 
-    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional().playToClient(PolicyPayload.TYPE, PolicyPayload.CODEC, (payload, ctx) ->
-                ctx.enqueueWork(() -> {
-                    ServerRules.cameras = payload.cameras();
-                    ServerRules.control = payload.control();
-                }))
-                .playToClient(AgentDown.TYPE, AgentDown.CODEC, (payload, ctx) -> ServerAgent.onDown(payload))
-                .playToServer(AgentUp.TYPE, AgentUp.CODEC, AgentRelay::onCall);
+    // ------------------------------------------------------------------ config (config/lensbridge-server.toml)
+
+    private static void loadConfig() {
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("lensbridge-server.toml");
+        Map<String, String> raw = new HashMap<>();
+        boolean exists = Files.exists(file);
+        if (exists) {
+            try {
+                parse(Files.readAllLines(file, StandardCharsets.UTF_8), raw);
+            } catch (IOException | RuntimeException e) {
+                LOGGER.warn("Lensbridge: could not read {}, using defaults: {}", file, e.toString());
+            }
+        }
+        boolean rewrite = !exists;
+        Who cams = enumOr(Who.class, raw.get("freeCameras"), Who.OPS);
+        if (cams == null) {
+            rewrite = true;
+            cams = Who.OPS;
+        }
+        Who ctrl = enumOr(Who.class, raw.get("aiControl"), Who.OPS);
+        if (ctrl == null) {
+            rewrite = true;
+            ctrl = Who.OPS;
+        }
+        Who agent = enumOr(Who.class, raw.get("serverAgent"), Who.OPS);
+        if (agent == null) {
+            rewrite = true;
+            agent = Who.OPS;
+        }
+        Level level = enumOr(Level.class, raw.get("serverAgentLevel"), Level.READ);
+        if (level == null) {
+            rewrite = true;
+            level = Level.READ;
+        }
+        CAMERAS = cams;
+        CONTROL = ctrl;
+        SERVER_AGENT = agent;
+        SERVER_AGENT_LEVEL = level;
+        if (rewrite) {
+            writeConfig(file);
+        }
     }
+
+    private static <E extends Enum<E>> E enumOr(Class<E> type, String text, E fallback) {
+        if (text == null) {
+            return fallback;
+        }
+        String v = text.trim();
+        if (v.length() >= 2 && v.startsWith("\"") && v.endsWith("\"")) {
+            v = v.substring(1, v.length() - 1);
+        }
+        try {
+            return Enum.valueOf(type, v.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** The subset of TOML this file uses: {@code key = "VALUE"} lines and # comments. */
+    private static void parse(java.util.List<String> lines, Map<String, String> out) {
+        for (String line : lines) {
+            String s = stripComment(line).strip();
+            if (s.isEmpty()) {
+                continue;
+            }
+            if (s.startsWith("[") && s.endsWith("]")) {
+                continue;   // root keys only; tolerate a section header from a hand-edited file
+            }
+            int eq = s.indexOf('=');
+            if (eq > 0) {
+                out.put(s.substring(0, eq).strip(), s.substring(eq + 1).strip());
+            }
+        }
+    }
+
+    private static String stripComment(String line) {
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '"') {
+                quoted = !quoted;
+            } else if (c == '#' && !quoted) {
+                return line.substring(0, i);
+            }
+        }
+        return line;
+    }
+
+    private static void writeConfig(Path file) {
+        String text = """
+                # Who may use Lensbridge's free cameras here: OPS, EVERYONE or NOBODY.
+                # A permission mod can override this per player with the node lensbridge.free_cameras.
+                freeCameras = "%s"
+
+                # Who may let an AI assistant act for them through Lensbridge here: OPS, EVERYONE or NOBODY.
+                # Permission node: lensbridge.ai_control.
+                aiControl = "%s"
+
+                # Who may use this server's tools from their own AI assistant (needs Agentlink on the server).
+                # Permission node: lensbridge.server_agent (read / moderate / admin as boolean suffix nodes).
+                serverAgent = "%s"
+                serverAgentLevel = "%s"
+                """.formatted(CAMERAS.name(), CONTROL.name(), SERVER_AGENT.name(), SERVER_AGENT_LEVEL.name());
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, text, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.warn("Lensbridge: could not write {}: {}", file, e.toString());
+        }
+    }
+
+    // ------------------------------------------------------------------ rules and permission nodes
 
     static boolean allowed(Who who, ServerPlayer player, boolean spectatorsToo) {
         return switch (who) {
             case EVERYONE -> true;
             case NOBODY -> false;
-            case OPS -> player != null && (player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
+            case OPS -> player != null && (player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)
                     || (spectatorsToo && player.isSpectator()));
         };
     }
 
+    static boolean camerasPermission(ServerPlayer p) {
+        return Permissions.check(p, MODID + ".free_cameras", allowed(CAMERAS, p, true));
+    }
+
+    static boolean controlPermission(ServerPlayer p) {
+        return Permissions.check(p, MODID + ".ai_control", allowed(CONTROL, p, false));
+    }
+
+    /** The player's server-tools access ("none" / "read" / "moderate" / "admin"), server side only. */
+    public static String agentAccess(ServerPlayer p) {
+        boolean base = allowed(SERVER_AGENT, p, false);
+        String def = base ? SERVER_AGENT_LEVEL.name().toLowerCase(Locale.ROOT) : "none";
+        // fabric-permissions-api has boolean nodes; check the level suffixes first so a permission mod can lower or
+        // raise the configured default per player.
+        if (Permissions.check(p, MODID + ".server_agent.admin", false)) {
+            return "admin";
+        }
+        if (Permissions.check(p, MODID + ".server_agent.moderate", false)) {
+            return "moderate";
+        }
+        if (Permissions.check(p, MODID + ".server_agent.read", false)) {
+            return "read";
+        }
+        return def;
+    }
+
     private static void send(ServerPlayer p) {
-        if (!p.connection.hasChannel(PolicyPayload.TYPE)) {
+        if (!ServerPlayNetworking.canSend(p, PolicyPayload.TYPE)) {
             return;   // the player doesn't have Lensbridge
         }
-        boolean cams = PermissionAPI.getPermission(p, CAMERAS_NODE);
-        boolean ctrl = PermissionAPI.getPermission(p, CONTROL_NODE);
+        boolean cams = camerasPermission(p);
+        boolean ctrl = controlPermission(p);
         int code = (cams ? 1 : 0) | (ctrl ? 2 : 0);
         Integer before = SENT.put(p.getUUID(), code);
         if (before == null || before != code) {
-            PacketDistributor.sendToPlayer(p, new PolicyPayload(cams, ctrl));
+            ServerPlayNetworking.send(p, new PolicyPayload(cams, ctrl));
         }
     }
 }

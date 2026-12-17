@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraft.client.gui.screens.Screen;
 
 /** Holds game keys down for a number of client ticks (movement, jump, sneak, sprint, use, attack). */
 public final class InputDriver {
@@ -65,7 +65,7 @@ public final class InputDriver {
             com.dreadedzombie.lensbridge.mixin.KeyMappingAccessor a = (com.dreadedzombie.lensbridge.mixin.KeyMappingAccessor) k;
             a.lensbridge$setClickCount(a.lensbridge$getClickCount() + 1);
         } else {
-            KeyMapping.click(k.getKey());
+            KeyMapping.click(((com.dreadedzombie.lensbridge.mixin.KeyMappingAccessor) k).lensbridge$getKey());
         }
     }
 
@@ -77,8 +77,8 @@ public final class InputDriver {
     }
 
     /** A screen opened (inventory, chat, a menu): held keys would keep acting behind it, so let go. */
-    static void onScreenOpening(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
-        if (event.getNewScreen() != null && !HELD.isEmpty()) {
+    public static void onScreenOpening(Screen newScreen) {
+        if (newScreen != null && !HELD.isEmpty()) {
             releaseAll();
         }
     }
@@ -87,7 +87,7 @@ public final class InputDriver {
         return !HELD.isEmpty();
     }
 
-    static void onTick(ClientTickEvent.Pre event) {
+    static void onTick() {
         if (HELD.isEmpty()) {
             return;
         }

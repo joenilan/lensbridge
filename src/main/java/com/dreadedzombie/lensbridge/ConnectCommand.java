@@ -3,14 +3,17 @@ package com.dreadedzombie.lensbridge;
 import com.dreadedzombie.lensbridge.mcp.AgentlinkSupport;
 import com.dreadedzombie.lensbridge.mcp.ConnectSnippets;
 import com.dreadedzombie.lensbridge.server.ServerAgent;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 
 /**
  * {@code /lensbridge connect} (client-side, works on any server): click-to-copy setup that connects an AI app to this
@@ -22,67 +25,67 @@ final class ConnectCommand {
     private ConnectCommand() {
     }
 
-    static void register(RegisterClientCommandsEvent e) {
-        e.getDispatcher().register(Commands.literal("lensbridge")
-                .then(Commands.literal("connect").executes(ctx -> connect(ctx.getSource())))
-                .then(Commands.literal("restore").executes(ctx -> {
+    static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
+        dispatcher.register(ClientCommands.literal("lensbridge")
+                .then(ClientCommands.literal("connect").executes(ctx -> connect(ctx.getSource())))
+                .then(ClientCommands.literal("restore").executes(ctx -> {
                     // what `scene` / `window_size` left changed: world freeze, advance_time, shaders, window
                     String done = Restore.apply();
-                    ctx.getSource().sendSuccess(() -> Component.literal(done), false);
+                    ctx.getSource().sendFeedback(Component.literal(done));
                     return 1;
                 }))
-                .then(Commands.literal("cameras")
+                .then(ClientCommands.literal("cameras")
                         .executes(ctx -> cameras(ctx.getSource()))
-                        .then(Commands.literal("undo").executes(ctx -> {
+                        .then(ClientCommands.literal("undo").executes(ctx -> {
                             int n = UserControls.undoRemove();
-                            ctx.getSource().sendSuccess(() -> Component.literal(n == 0 ? "Nothing to bring back."
-                                    : "Brought back " + n + (n == 1 ? " camera." : " cameras.")), false);
+                            ctx.getSource().sendFeedback(Component.literal(n == 0 ? "Nothing to bring back."
+                                    : "Brought back " + n + (n == 1 ? " camera." : " cameras.")));
                             return n;
                         }))
-                        .then(Commands.literal("remove")
-                                .then(Commands.literal("all").executes(ctx -> removeCameras(ctx.getSource(), null)))
-                                .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                        .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                        .then(ClientCommands.literal("remove")
+                                .then(ClientCommands.literal("all").executes(ctx -> removeCameras(ctx.getSource(), null)))
+                                .then(ClientCommands.argument("name", StringArgument.word())
+                                        .suggests((ctx, b) -> SuggestionContext.suggest(
                                                 com.dreadedzombie.lensbridge.cinema.Tripods.here().stream()
-                                                        .map(com.dreadedzombie.lensbridge.cinema.Tripods.Tripod::name), b))
+                                                        .map(com.dreadedzombie.lensbridge.cinema.Tripods.Tripod::name).toList(), b))
                                         .executes(ctx -> removeCameras(ctx.getSource(),
-                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"))))))
-                .then(Commands.literal("inset")
-                        .then(Commands.literal("off").executes(ctx -> {
+                                                StringArgument.getString(ctx, "name"))))))
+                .then(ClientCommands.literal("inset")
+                        .then(ClientCommands.literal("off").executes(ctx -> {
                             Inset.stop();
                             return 1;
                         }))
-                        .then(Commands.literal("full").executes(ctx -> view(ctx.getSource(), true)))
-                        .then(Commands.literal("small").executes(ctx -> view(ctx.getSource(), false)))
-                        .then(Commands.argument("player", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                .executes(ctx -> inset(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "player"), "chase", false))
+                        .then(ClientCommands.literal("full").executes(ctx -> view(ctx.getSource(), true)))
+                        .then(ClientCommands.literal("small").executes(ctx -> view(ctx.getSource(), false)))
+                        .then(ClientCommands.argument("player", StringArgument.word())
+                                .executes(ctx -> inset(ctx.getSource(), StringArgument.getString(ctx, "player"), "chase", false))
                                 .then(mode("chase")).then(mode("front")).then(mode("overhead")).then(mode("eyes"))
-                                .then(Commands.literal("full").executes(ctx -> inset(ctx.getSource(),
-                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "player"), "chase", true))))));
+                                .then(ClientCommands.literal("full").executes(ctx -> inset(ctx.getSource(),
+                                        StringArgument.getString(ctx, "player"), "chase", true))))));
     }
 
     /** /lensbridge inset <player> <mode> [full] */
-    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> mode(String m) {
-        return Commands.literal(m)
-                .executes(ctx -> inset(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "player"), m, false))
-                .then(Commands.literal("full").executes(ctx -> inset(ctx.getSource(),
-                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "player"), m, true)));
+    private static LiteralArgumentBuilder<FabricClientCommandSource> mode(String m) {
+        return ClientCommands.literal(m)
+                .executes(ctx -> inset(ctx.getSource(), StringArgument.getString(ctx, "player"), m, false))
+                .then(ClientCommands.literal("full").executes(ctx -> inset(ctx.getSource(),
+                        StringArgument.getString(ctx, "player"), m, true)));
     }
 
-    private static int inset(net.minecraft.commands.CommandSourceStack src, String player, String mode, boolean full) {
+    private static int inset(FabricClientCommandSource src, String player, String mode, boolean full) {
         try {
             Inset.start(player, mode, 30, 0.3f, "top_right");
             Inset.setFull(full);
         } catch (IllegalStateException ex) {
-            src.sendFailure(Component.literal(ex.getMessage()));
+            src.sendError(Component.literal(ex.getMessage()));
             return 0;
         }
         return 1;
     }
 
-    private static int view(net.minecraft.commands.CommandSourceStack src, boolean full) {
+    private static int view(FabricClientCommandSource src, boolean full) {
         if (!Inset.on) {
-            src.sendFailure(Component.literal("No inset is open. Start one with /lensbridge inset <player>."));
+            src.sendError(Component.literal("No inset is open. Start one with /lensbridge inset <player>."));
             return 0;
         }
         Inset.setFull(full);
@@ -106,11 +109,11 @@ final class ConnectCommand {
         return new ConnectSnippets("lensbridge", "http://" + c.host + ":" + c.port + "/mcp", c.token);
     }
 
-    private static int connect(CommandSourceStack s) {
+    private static int connect(FabricClientCommandSource s) {
         ConnectSnippets c = snippets();
         if (c == null) {
             String why = Lensbridge.unavailableReason();
-            s.sendFailure(Component.literal(why != null ? why : "Lensbridge's connection is off (\"enabled\" in "
+            s.sendError(Component.literal(why != null ? why : "Lensbridge's connection is off (\"enabled\" in "
                     + "config/lensbridge.json, or Agentlink couldn't start: see the log)."));
             return 0;
         }
@@ -127,7 +130,7 @@ final class ConnectCommand {
                     + hello.get("access").getAsString() + "): ask it to use server_tools.").withStyle(ChatFormatting.AQUA));
         }
         msg.append(Component.literal("\nThe token is a password: don't paste it into chat or screenshots.").withStyle(ChatFormatting.DARK_GRAY));
-        s.sendSuccess(() -> msg, false);
+        s.sendFeedback(msg);
         return 1;
     }
 
@@ -139,12 +142,12 @@ final class ConnectCommand {
     }
 
     /** /lensbridge cameras: every camera of this world and dimension with how far away it is, and how to remove one. */
-    private static int cameras(CommandSourceStack src) {
+    private static int cameras(FabricClientCommandSource src) {
         var all = com.dreadedzombie.lensbridge.cinema.Tripods.here();
         int elsewhere = com.dreadedzombie.lensbridge.cinema.Tripods.all().size() - all.size();
         if (all.isEmpty()) {
-            src.sendSuccess(() -> Component.literal("No cameras placed here. Alt+T places one where you're looking from."
-                    + (elsewhere > 0 ? " (" + elsewhere + " in other worlds or dimensions.)" : "")), false);
+            src.sendFeedback(Component.literal("No cameras placed here. Alt+T places one where you're looking from."
+                    + (elsewhere > 0 ? " (" + elsewhere + " in other worlds or dimensions.)" : "")));
             return 0;
         }
         var here = src.getPosition();
@@ -161,12 +164,12 @@ final class ConnectCommand {
                 + "the ones listed here; /lensbridge cameras undo brings the last removal back."
                 + (elsewhere > 0 ? " " + elsewhere + " more in other worlds or dimensions are not shown." : ""))
                 .withStyle(ChatFormatting.DARK_GRAY));
-        src.sendSuccess(() -> msg, false);
+        src.sendFeedback(msg);
         return all.size();
     }
 
     /** name == null removes every camera of this world and dimension (other worlds' cameras are left alone). */
-    private static int removeCameras(CommandSourceStack src, String name) {
+    private static int removeCameras(FabricClientCommandSource src, String name) {
         var here = com.dreadedzombie.lensbridge.cinema.Tripods.here();
         java.util.List<com.dreadedzombie.lensbridge.cinema.Tripods.Tripod> gone;
         if (name == null) {
@@ -174,7 +177,7 @@ final class ConnectCommand {
         } else {
             gone = here.stream().filter(t -> t.name().equals(name)).toList();
             if (gone.isEmpty()) {
-                src.sendFailure(Component.literal(com.dreadedzombie.lensbridge.cinema.Tripods.get(name) != null
+                src.sendError(Component.literal(com.dreadedzombie.lensbridge.cinema.Tripods.get(name) != null
                         ? "\"" + name + "\" is a camera in another world or dimension: remove it there."
                         : "No camera called \"" + name + "\". /lensbridge cameras lists them."));
                 return 0;
@@ -182,9 +185,9 @@ final class ConnectCommand {
         }
         UserControls.removeCameras(gone);
         int n = gone.size();
-        src.sendSuccess(() -> Component.literal(n == 0 ? "No cameras to remove."
+        src.sendFeedback(Component.literal(n == 0 ? "No cameras to remove."
                 : "Removed " + n + (n == 1 ? " camera" : " cameras") + ". /lensbridge cameras undo brings "
-                        + (n == 1 ? "it" : "them") + " back."), false);
+                        + (n == 1 ? "it" : "them") + " back."));
         return n;
     }
 }

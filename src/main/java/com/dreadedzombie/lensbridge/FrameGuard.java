@@ -1,6 +1,6 @@
 package com.dreadedzombie.lensbridge;
 
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Other mods and the frames Lensbridge needs.
@@ -36,7 +36,7 @@ public final class FrameGuard {
     /** Sodium draws the world (render thread, after mods are loaded). */
     public static boolean sodium() {
         if (sodium == null) {
-            sodium = ModList.get().isLoaded("sodium");
+            sodium = FabricLoader.getInstance().isModLoaded("sodium");
         }
         return sodium;
     }

@@ -7,7 +7,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 /** Thread helpers: everything that touches the game runs on the client thread; HTTP threads wait for it. */
 public final class Game {
@@ -127,8 +126,8 @@ public final class Game {
         }
     }
 
-    static void onFrame(RenderFrameEvent.Post event) {
-        DirectorCamera.frameDone(event.getPartialTick().getGameTimeDeltaPartialTick(true));
+    public static void onFrame(float partialTick) {
+        DirectorCamera.frameDone(partialTick);
         synchronized (FRAME_WAITS) {
             frames++;
             for (Iterator<FrameWait> it = FRAME_WAITS.iterator(); it.hasNext(); ) {

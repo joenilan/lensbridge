@@ -12,8 +12,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.loading.FMLPaths;
 import org.jspecify.annotations.Nullable;
 
 /** Named fixed cameras ("tripods") for multi-angle stills and synced multicam capture. Saved to config/lensbridge/tripods.json. */
@@ -68,7 +68,7 @@ public final class Tripods {
     }
 
     private static Path file() {
-        return FMLPaths.CONFIGDIR.get().resolve("lensbridge").resolve("tripods.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("lensbridge").resolve("tripods.json");
     }
 
     /** The live map (callers hold the class lock). Loads the file on first use. */

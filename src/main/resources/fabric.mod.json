@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Lensbridge: a local, token-protected MCP/HTTP bridge that lets AI tools and scripts see and drive the Minecraft client - screenshots of the game view only, input, inspection, a director camera, and promo capture (stills, orbits, camera paths, video).",
+  "authors": ["DreadedZombie"],
+  "contact": {
+    "homepage": "https://apps.zombie.digital/lensbridge",
+    "sources": "https://github.com/joenilan/lensbridge",
+    "issues": "https://github.com/joenilan/lensbridge/issues"
+  },
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.dreadedzombie.lensbridge.fabric.LensbridgeFabric"
+    ],
+    "client": [
+      "com.dreadedzombie.lensbridge.fabric.client.LensbridgeFabricClient"
+    ]
+  },
+  "mixins": [
+    "lensbridge.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}",
+    "java": ">=25"
+  }
+}

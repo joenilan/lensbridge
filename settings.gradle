@@ -1,6 +1,14 @@
 pluginManagement {
     repositories {
         gradlePluginPortal()
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+    }
+    plugins {
+        // Minecraft 26.x isn't obfuscated, so Fabric uses plain Loom (no remapping, no mappings).
+        id 'net.fabricmc.fabric-loom' version '1.19.7'
     }
 }
 

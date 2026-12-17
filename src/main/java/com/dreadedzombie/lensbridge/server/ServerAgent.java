@@ -27,7 +27,7 @@ public final class ServerAgent {
     private ServerAgent() {
     }
 
-    static void onDown(AgentDown p) {
+    public static void onDown(AgentDown p) {
         JsonObject body = JsonParser.parseString(p.json()).getAsJsonObject();
         switch (p.kind()) {
             case "hello" -> hello = body;

@@ -89,7 +89,7 @@ public final class Drone implements CameraProgram {
         this.vel = Vec3.ZERO;
         this.lastAccel = Vec3.ZERO;
         this.yaw = start.yaw();
-        this.gimbal = Mth.clamp(start.pitch(), -30, 90);
+        this.gimbal = clamp(start.pitch(), -30, 90);
         this.roll = 0;
         this.lastT = 0;
         this.wp = 0;
@@ -123,7 +123,7 @@ public final class Drone implements CameraProgram {
         boolean fpv = mode == Mode.FPV;
         float shownRoll = fpv ? roll : roll * 0.12F;                     // gimbal removes most of the bank
         // FPV: no gimbal - the camera dips with the drone's forward tilt as it speeds up
-        float camPitch = fpv ? Mth.clamp(gimbal * 0.4F + (float) Math.min(20, vel.length() * 1.2), -30, 60) : gimbal;
+        float camPitch = fpv ? clamp(gimbal * 0.4F + (float) Math.min(20, vel.length() * 1.2), -30, 60) : gimbal;
         float yawShake = (float) (Math.sin(t * 0.9) * 0.4 * w);
         return new Shot(pos.add(shake), yaw + yawShake, camPitch, shownRoll, fov);
     }
@@ -204,7 +204,7 @@ public final class Drone implements CameraProgram {
                 Vec3 fwd = Vec3.directionFromRotation(0, yaw);
                 Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
                 desiredVel = fwd.scale(stickForward).add(right.scale(stickRight)).add(0, stickUp, 0).scale(maxSpeed);
-                wantGimbal = Mth.clamp(gimbal + stickGimbal * 60 * (float) dt, -30, 90);
+                wantGimbal = clamp(gimbal + stickGimbal * 60 * (float) dt, -30, 90);
                 yaw += stickYaw * (float) (yawRate * dt);
             }
         }
@@ -250,16 +250,21 @@ public final class Drone implements CameraProgram {
             }
             float dy = Mth.wrapDegrees(wantYaw - yaw);
             float maxTurn = (float) (yawRate * dt);
-            yaw += Mth.clamp(dy * (float) Math.min(1, dt * 6), -maxTurn, maxTurn);
+            yaw += clamp(dy * (float) Math.min(1, dt * 6), -maxTurn, maxTurn);
         }
-        gimbal += (Mth.clamp(wantGimbal, -30, 90) - gimbal) * (float) Math.min(1, dt * 8);    // stabilised gimbal
+        gimbal += (clamp(wantGimbal, -30, 90) - gimbal) * (float) Math.min(1, dt * 8);    // stabilised gimbal
 
         // ---- bank into lateral acceleration
         Vec3 right = new Vec3(-Math.cos(Math.toRadians(yaw)), 0, -Math.sin(Math.toRadians(yaw)));
         double lateral = accel.dot(right);
         float limit = mode == Mode.FPV ? 50 : 20;
-        float wantRoll = (float) Mth.clamp(lateral * bank * (mode == Mode.FPV ? 2.5 : 1), -limit, limit);
+        float wantRoll = clamp((float) (lateral * bank * (mode == Mode.FPV ? 2.5 : 1)), -limit, limit);
         roll += (wantRoll - roll) * (float) Math.min(1, dt * 5);
+    }
+
+    /** 26.4 removed Mth.clamp; Math.clamp only takes matching types, so keep a small float helper. */
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private double horizontalSpeed() {
@@ -283,7 +288,7 @@ public final class Drone implements CameraProgram {
     /** Direct mouse-look for a human pilot (degrees). */
     public void nudge(float dYaw, float dPitch) {
         this.yaw += dYaw;
-        this.gimbal = Mth.clamp(this.gimbal + dPitch, -30, 90);
+        this.gimbal = clamp(this.gimbal + dPitch, -30, 90);
     }
 
     public void setFov(float fov) {

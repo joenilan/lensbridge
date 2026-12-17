@@ -1,26 +1,39 @@
 package com.dreadedzombie.lensbridge;
 
+import com.dreadedzombie.lensbridge.mcp.AgentlinkSupport;
 import com.dreadedzombie.lensbridge.mcp.BridgeServer;
+import com.dreadedzombie.lensbridge.server.AgentDown;
+import com.dreadedzombie.lensbridge.server.PolicyPayload;
+import com.dreadedzombie.lensbridge.server.ServerAgent;
+import com.dreadedzombie.lensbridge.server.ServerRules;
+import com.dreadedzombie.lensbridge.tools.CinemaTools;
 import com.dreadedzombie.lensbridge.tools.Tools;
 import com.mojang.logging.LogUtils;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.common.NeoForge;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 
 /**
  * Lensbridge: a local bridge that lets AI assistants and scripts see and drive the Minecraft client
  * (MCP over HTTP on 127.0.0.1, token-protected). Client side; the optional server side is LensbridgeServer.
  */
-@Mod(value = Lensbridge.MODID, dist = Dist.CLIENT)
+@Environment(EnvType.CLIENT)
 public final class Lensbridge {
     public static final String MODID = "lensbridge";
     /** The installed version, from the mod's own metadata (so it can't go stale again). */
-    public static final String VERSION = net.neoforged.fml.ModList.get().getModContainerById(MODID)
-            .map(c -> c.getModInfo().getVersion().toString()).orElse("unknown");
+    public static final String VERSION = FabricLoader.getInstance().getModContainer(MODID)
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
     public static final Logger LOGGER = LogUtils.getLogger();
     private static BridgeConfig config;
     private static BridgeServer server;
@@ -30,58 +43,66 @@ public final class Lensbridge {
         return server;
     }
 
-    public Lensbridge(IEventBus modBus, ModContainer container) {
-        config = BridgeConfig.load(FMLPaths.CONFIGDIR.get().resolve("lensbridge.json"));
-        NeoForge.EVENT_BUS.addListener(Game::onFrame);
-        NeoForge.EVENT_BUS.addListener(InputDriver::onTick);
-        NeoForge.EVENT_BUS.addListener(PlayerSafety::onTick);
-        NeoForge.EVENT_BUS.addListener(ChatLog::onChat);
-        NeoForge.EVENT_BUS.addListener(DirectorCamera::onAngles);
-        NeoForge.EVENT_BUS.addListener(DirectorCamera::onFov);
-        NeoForge.EVENT_BUS.addListener(com.dreadedzombie.lensbridge.tools.CinemaTools::onTick);
-        modBus.addListener(UserControls::registerKeys);
-        NeoForge.EVENT_BUS.addListener(UserControls::onTick);
-        NeoForge.EVENT_BUS.addListener(UserControls::onMovementInput);
-        NeoForge.EVENT_BUS.addListener(UserControls::onHud);
-        NeoForge.EVENT_BUS.addListener(UserControls::onScroll);
-        NeoForge.EVENT_BUS.addListener(UserControls::onScreenOpening);
-        // a new server sends its own rules (or none): forget the last one's
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) ->
-        {
-            com.dreadedzombie.lensbridge.server.ServerRules.clear();
-            com.dreadedzombie.lensbridge.server.ServerAgent.clear();
-            // and nothing of this world carries into the next one or the title screen
+    public static void init() {
+        config = BridgeConfig.load(FabricLoader.getInstance().getConfigDir().resolve("lensbridge.json"));
+        // client tick hooks (NeoForge's ClientTickEvent.Pre/Post)
+        ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+            InputDriver.onTick();
+            PlayerSafety.onTick();
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            UserControls.onTick();
+            CinemaTools.onTick();
+        });
+        // client chat log (NeoForge's ClientChatReceivedEvent)
+        ClientReceiveMessageEvents.CHAT.register((message, signed, sender, chatType, timestamp) ->
+                ChatLog.record(false, message.getString()));
+        ClientReceiveMessageEvents.GAME.register((message, overlay) ->
+                ChatLog.record(true, message.getString()));
+        // leaving the world/server: forget the last server's rules and everything belonging to that world
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
+            ServerRules.clear();
+            ServerAgent.clear();
             UserControls.leaveWorld(true);
         });
-        // respawn and dimension change (both make a new player): a camera, pilot mode or held keys belong to the old place
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone e) ->
-                UserControls.leaveWorld(false));
-        NeoForge.EVENT_BUS.addListener(InputDriver::onScreenOpening);
-        NeoForge.EVENT_BUS.addListener(ConnectCommand::register);
-        NeoForge.EVENT_BUS.addListener(AgentInbox::register);
-        NeoForge.EVENT_BUS.addListener(Inset::onFramePre);
-        NeoForge.EVENT_BUS.addListener(Inset::onFramePost);
-        NeoForge.EVENT_BUS.addListener(Inset::onHud);
+        // client commands: /lensbridge and /agent
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            ConnectCommand.register(dispatcher);
+            AgentInbox.register(dispatcher);
+        });
+        // in-game HUD status lines (NeoForge's RenderGuiEvent.Post)
+        UserControls.registerKeys();
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MODID, "controls"), new HudElement() {
+            @Override
+            public void extractRenderState(GuiGraphicsExtractor g) {
+                UserControls.onHud(g);
+            }
+        });
+        // server -> client payloads (optional: only a server running Lensbridge sends them)
+        ClientPlayNetworking.registerGlobalReceiver(PolicyPayload.TYPE, (payload, ctx) -> ctx.client().execute(() -> {
+            ServerRules.cameras = payload.cameras();
+            ServerRules.control = payload.control();
+        }));
+        ClientPlayNetworking.registerGlobalReceiver(AgentDown.TYPE, (payload, ctx) ->
+                ctx.client().execute(() -> ServerAgent.onDown(payload)));
         if (!config.enabled) {
             LOGGER.info("Lensbridge is disabled in config/lensbridge.json");
             return;
         }
         if (config.keepRunningUnfocused) {
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                    (net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
-                        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-                        if (mc.options.pauseOnLostFocus) {
-                            mc.options.pauseOnLostFocus = false;
-                        }
-                        // don't throttle to AFK frame rates while being driven in the background (only when minimised)
-                        if (mc.options.inactivityFpsLimit().get() != net.minecraft.client.InactivityFpsLimit.MINIMIZED) {
-                            mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
-                        }
-                    });
+            ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+                if (mc.options.pauseOnLostFocus) {
+                    mc.options.pauseOnLostFocus = false;
+                }
+                // don't throttle to AFK frame rates while being driven in the background (only when minimised)
+                if (mc.options.inactivityFpsLimit().get() != net.minecraft.client.InactivityFpsLimit.MINIMIZED) {
+                    mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
+                }
+            });
         }
         server = new BridgeServer(config);
         Tools.registerAll(server);
-        com.dreadedzombie.lensbridge.tools.CinemaTools.registerAll(server);
+        CinemaTools.registerAll(server);
         com.dreadedzombie.lensbridge.tools.DroneTools.registerAll(server);
         com.dreadedzombie.lensbridge.tools.ManagerTools.registerAll(server);
         com.dreadedzombie.lensbridge.tools.ShowcaseTools.registerAll(server);
@@ -90,14 +111,9 @@ public final class Lensbridge {
         com.dreadedzombie.lensbridge.tools.ServerAgentTools.registerAll(server);
         com.dreadedzombie.lensbridge.tools.ServerAgentTools.registerInbox(server);
         com.dreadedzombie.lensbridge.tools.ServerAgentTools.registerInset(server);
-        if (com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.available()) {
-            // Agentlink (the shared bridge mod) is installed: it serves Lensbridge's tools; no second server
-            BridgeServer tools = server;
-            modBus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent e) ->
-                    com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.enqueue(tools));
-            LOGGER.info("Lensbridge: Agentlink is installed; handing {} tools to it instead of starting the built-in server",
-                    server.tools().size());
-            return;
+        if (AgentlinkSupport.installed()) {
+            // (Fabric: Agentlink's NeoForge InterModComms contract is not ported yet; see AgentlinkSupport)
+            LOGGER.info("Lensbridge: Agentlink is installed but not linked on Fabric yet; starting the built-in server");
         }
         try {
             server.start();
@@ -117,9 +133,9 @@ public final class Lensbridge {
         if (!config.enabled) {
             return "Lensbridge's connection is turned off (\"enabled\": false in config/lensbridge.json).";
         }
-        if (com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.available()) {
-            return com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.linked()
-                    && com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.pageUrl("/ui") != null ? null
+        if (AgentlinkSupport.available()) {
+            return AgentlinkSupport.linked()
+                    && AgentlinkSupport.pageUrl("/ui") != null ? null
                     : "Agentlink carries Lensbridge's connection, but Agentlink isn't listening (see the Agentlink lines in the log).";
         }
         return startError;
@@ -127,11 +143,16 @@ public final class Lensbridge {
 
     /** The camera manager page, with the token in the fragment: from Agentlink when linked, else the built-in server. */
     public static String managerUrl() {
-        String linked = com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.pageUrl("/ui");
+        String linked = AgentlinkSupport.pageUrl("/ui");
         return linked != null ? linked : "http://" + config.host + ":" + config.port + "/ui#" + config.token;
     }
 
     public static BridgeConfig config() {
         return config;
+    }
+
+    /** Kept for code that only needs the client instance (was a NeoForge @Mod class field). */
+    public static Minecraft minecraft() {
+        return Minecraft.getInstance();
     }
 }

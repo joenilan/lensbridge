@@ -8,17 +8,15 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.player.Input;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 /**
  * Hands-on camera work for players: fly the drone (K), drop a tripod at your view (Y), cycle through
@@ -26,10 +24,11 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
  */
 public final class UserControls {
     static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Lensbridge.MODID, "camera"));
-    // Alt + key by default: plain letters collide with map/minimap mods (M = map, U/Y = Xaero, J = JourneyMap)
+    // Alt + key by default: plain letters collide with map/minimap mods (M = map, U/Y = Xaero, J = JourneyMap).
+    // 26.4 vanilla KeyMapping has no modifier or conflict-context field (NeoForge added those); the default key is
+    // registered normally and onTick() below only accepts it while Alt is held and no screen is open.
     private static KeyMapping alt(String name, int key) {
-        return new KeyMapping(name, net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
-                net.neoforged.neoforge.client.settings.KeyModifier.ALT, InputConstants.Type.KEYBOARD, key, CATEGORY);
+        return new KeyMapping(name, InputConstants.Type.KEYBOARD, key, CATEGORY);
     }
 
     static final KeyMapping DRONE = alt("key.lensbridge.drone", InputConstants.KEY_D);
@@ -66,16 +65,27 @@ public final class UserControls {
     private UserControls() {
     }
 
-    static void registerKeys(RegisterKeyMappingsEvent event) {
-        event.registerCategory(CATEGORY);
-        event.register(DRONE);
-        event.register(TRIPOD);
-        event.register(CYCLE);
-        event.register(RECORD);
-        event.register(MANAGER);
-        event.register(PROPS);
-        event.register(REMOVE);
-        event.register(PANIC);
+    static void registerKeys() {
+        KeyMappingHelper.registerKeyMapping(DRONE);
+        KeyMappingHelper.registerKeyMapping(TRIPOD);
+        KeyMappingHelper.registerKeyMapping(CYCLE);
+        KeyMappingHelper.registerKeyMapping(RECORD);
+        KeyMappingHelper.registerKeyMapping(MANAGER);
+        KeyMappingHelper.registerKeyMapping(PROPS);
+        KeyMappingHelper.registerKeyMapping(REMOVE);
+        KeyMappingHelper.registerKeyMapping(PANIC);
+    }
+
+    private static final java.util.Map<KeyMapping, Boolean> HOTKEY_DOWN = new java.util.HashMap<>();
+
+    /** Edge-triggered Alt + the mapping's bound key, in game (vanilla KeyMapping has no modifier support on Fabric). */
+    private static boolean hotkey(KeyMapping mapping) {
+        Minecraft mc = Minecraft.getInstance();
+        InputConstants.Key bound = ((com.dreadedzombie.lensbridge.mixin.KeyMappingAccessor) mapping).lensbridge$getKey();
+        boolean down = mc.gui.screen() == null && mc.hasAltDown()
+                && bound.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(bound.getValue());
+        boolean was = Boolean.TRUE.equals(HOTKEY_DOWN.put(mapping, down));
+        return down && !was;
     }
 
     /** Alt+P / Camera Manager switch: show or hide the camera props in the player's own view. */
@@ -232,7 +242,7 @@ public final class UserControls {
      * edit and held keys belong to the place just left. On quitting also the recorder and the inset, which would
      * otherwise carry on into the next world or the title screen.
      */
-    static void leaveWorld(boolean quit) {
+    public static void leaveWorld(boolean quit) {
         editing = null;
         if (piloting || DirectorCamera.active) {
             stopPilot();
@@ -371,19 +381,18 @@ public final class UserControls {
         return false;
     }
 
-    /** Esc while in a camera mode exits that mode instead of opening the pause menu. */
-    static void onScreenOpening(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
-        if (event.getNewScreen() instanceof net.minecraft.client.gui.screens.PauseScreen && event.getCurrentScreen() == null
-                && exitCameraMode(false)) {
-            event.setCanceled(true);
-        }
+    /** Esc while in a camera mode exits that mode instead of opening the pause menu. Returns true to cancel opening. */
+    public static boolean onScreenOpening(Screen newScreen, Screen currentScreen) {
+        return newScreen instanceof PauseScreen && currentScreen == null && exitCameraMode(false);
     }
 
-    static void onScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+    /** Mouse wheel while editing a tripod zooms its FOV. Returns true when handled (caller cancels the scroll). */
+    public static boolean onScroll(double scrollDeltaY) {
         if (editing != null && DirectorCamera.program instanceof Drone d) {
-            d.setFov((float) Math.max(10, Math.min(140, d.fov() - event.getScrollDeltaY() * 2)));
-            event.setCanceled(true);
+            d.setFov((float) Math.max(10, Math.min(140, d.fov() - scrollDeltaY * 2)));
+            return true;
         }
+        return false;
     }
 
     public static void stopPilot() {
@@ -392,16 +401,16 @@ public final class UserControls {
         DirectorCamera.release();
     }
 
-    static void onTick(ClientTickEvent.Post event) {
+    static void onTick() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null) {
             return;
         }
-        while (PANIC.consumeClick()) {
+        if (hotkey(PANIC)) {
             panic();
         }
-        while (DRONE.consumeClick()) {
+        if (hotkey(DRONE)) {
             if (piloting()) {
                 stopPilot();
                 say("Drone landed - back to your view");
@@ -415,7 +424,7 @@ public final class UserControls {
                 }
             }
         }
-        while (TRIPOD.consumeClick()) {
+        if (hotkey(TRIPOD)) {
             Shot v = screenView(p);   // a hidden AI camera is not the player's view
             String name = Tripods.nextName();
             Tripods.put(new Tripods.Tripod(name, v.pos(), v.yaw(), v.pitch(), v.fov(), null));
@@ -430,7 +439,7 @@ public final class UserControls {
             com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.publish("lensbridge.tripod_placed", placed);
             say("Placed " + name + " here (" + Tripods.here().size() + " tripods). Alt+N cycles through them.");
         }
-        while (CYCLE.consumeClick()) {
+        if (hotkey(CYCLE)) {
             List<Tripods.Tripod> list = Tripods.here();   // this world and dimension only
             // the position in the cycle is wherever the camera on screen is in the list right now (by name)
             Tripods.Tripod viewed = viewedTripod();
@@ -458,13 +467,13 @@ public final class UserControls {
                 }
             }
         }
-        while (REMOVE.consumeClick()) {
+        if (hotkey(REMOVE)) {
             say(removeCamera(p));
         }
-        while (PROPS.consumeClick()) {
+        if (hotkey(PROPS)) {
             say(toggleShowCameras() ? "Showing your cameras in the world (Alt+P to hide)" : "Cameras hidden");
         }
-        while (MANAGER.consumeClick()) {
+        if (hotkey(MANAGER)) {
             String why = Lensbridge.unavailableReason();
             if (why != null) {
                 // no working connection: say why in chat instead of opening a dead page (or another program's)
@@ -474,7 +483,7 @@ public final class UserControls {
                 say("Opened the camera manager in your browser");
             }
         }
-        while (RECORD.consumeClick()) {
+        if (hotkey(RECORD)) {
             if (Recorder.running()) {
                 Recorder.stop();
                 say("Recording stopped - encoding...");
@@ -572,19 +581,11 @@ public final class UserControls {
         DirectorCamera.source = t.name();
     }
 
-    /** Keep the player still while flying the drone. */
-    static void onMovementInput(MovementInputUpdateEvent event) {
-        if (piloting()) {
-            event.getInput().keyPresses = Input.EMPTY;
-        }
-    }
-
-    static void onHud(RenderGuiEvent.Post event) {
+    static void onHud(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         if (Game.hudHidden() || mc.player == null) {
             return;
         }
-        GuiGraphicsExtractor g = event.getGuiGraphics();
         List<String> lines = new ArrayList<>();
         if (editing != null && DirectorCamera.program instanceof Drone d) {
             lines.add("✋ EDITING " + editing + String.format(Locale.ROOT, "   FOV %.0f", d.fov()));

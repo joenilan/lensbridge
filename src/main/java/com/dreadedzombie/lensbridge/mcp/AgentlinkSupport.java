@@ -10,8 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import net.neoforged.fml.InterModComms;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Lensbridge on top of Agentlink, the shared bridge mod. When Agentlink is installed, Lensbridge does not start its own
@@ -36,9 +35,18 @@ public final class AgentlinkSupport {
     private AgentlinkSupport() {
     }
 
-    /** Agentlink is installed: let it carry Lensbridge's tools instead of starting the embedded server. */
+    /**
+     * Agentlink is installed: let it carry Lensbridge's tools instead of starting the embedded server.
+     * <p>Fabric port blocker: Agentlink is NeoForge-only and its InterModComms contract has no Fabric counterpart yet,
+     * so the Fabric edition always runs its own embedded bridge (and ignores an Agentlink jar if one ever loads).
+     */
     public static boolean available() {
-        return ModList.get().isLoaded(AGENTLINK);
+        return false;
+    }
+
+    /** True when a mod with id agentlink is loaded (for the log line; integration is not available on Fabric yet). */
+    public static boolean installed() {
+        return FabricLoader.getInstance().isModLoaded(AGENTLINK);
     }
 
     /** Linked and listening. */
@@ -47,11 +55,9 @@ public final class AgentlinkSupport {
         return b != null && b.get() != null;
     }
 
-    /** Send everything to Agentlink. Call from InterModEnqueueEvent. */
+    /** Kept for future loader glue: InterModComms does not exist on Fabric; the Fabric edition starts its own server. */
     public static void enqueue(BridgeServer server) {
-        String version = ModList.get().getModContainerById(Lensbridge.MODID)
-                .map(c -> c.getModInfo().getVersion().toString()).orElse(Lensbridge.VERSION);
-        InterModComms.sendTo(Lensbridge.MODID, AGENTLINK, "register_provider", () -> provider(server, version));
+        Lensbridge.LOGGER.warn("Lensbridge: Agentlink integration over InterModComms is not available on Fabric yet");
     }
 
     /** The register_provider payload: JDK and Gson types only (see Agentlink's docs/INTEGRATING.md). */

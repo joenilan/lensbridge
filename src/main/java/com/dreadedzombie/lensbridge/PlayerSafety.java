@@ -4,7 +4,6 @@ import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Camera-crew safety for the one thing Lensbridge does that can hurt the player: a teleport.
@@ -64,7 +63,7 @@ public final class PlayerSafety {
         if (p.getAbilities().flying) {
             return "player already flying";
         }
-        if (!p.mayFly()) {
+        if (!p.getAbilities().mayfly) {
             return "player cannot fly here, so a teleport may drop them";
         }
         p.getAbilities().flying = true;
@@ -78,7 +77,7 @@ public final class PlayerSafety {
      * while able to fly is a teleport, not movement (sprinting, falling and elytra are all well under that), so start
      * flying. This runs before the player's own tick, so gravity does not get a chance first.
      */
-    public static void onTick(ClientTickEvent.Pre event) {
+    public static void onTick() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) {
@@ -93,7 +92,7 @@ public final class PlayerSafety {
         Vec3 now = p.position();
         Vec3 before = lastPos;
         lastPos = now;
-        if (before == null || p.isPassenger() || p.getAbilities().flying || !p.mayFly()) {
+        if (before == null || p.isPassenger() || p.getAbilities().flying || !p.getAbilities().mayfly) {
             return;
         }
         if (now.distanceToSqr(before) > 64.0) {

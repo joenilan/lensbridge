@@ -4,7 +4,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
-import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 
 /** Rolling log of chat + system messages the client received, numbered so callers can poll "since". */
 public final class ChatLog {
@@ -17,8 +16,8 @@ public final class ChatLog {
     private ChatLog() {
     }
 
-    static synchronized void onChat(ClientChatReceivedEvent event) {
-        LINES.addLast(new Line(next++, System.currentTimeMillis(), event.isSystem(), event.getMessage().getString()));
+    static synchronized void record(boolean system, String text) {
+        LINES.addLast(new Line(next++, System.currentTimeMillis(), system, text));
         while (LINES.size() > 500) {
             LINES.removeFirst();
         }

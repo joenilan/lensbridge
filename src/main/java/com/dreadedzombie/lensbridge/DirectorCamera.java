@@ -1,7 +1,6 @@
 package com.dreadedzombie.lensbridge;
 
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * A free "director" camera, independent of the player: position, yaw/pitch/roll and FOV. While active it
@@ -180,17 +179,5 @@ public final class DirectorCamera {
         return new float[]{y, p};
     }
 
-    static void onAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (shown()) {
-            event.setYaw(yaw);
-            event.setPitch(pitch);
-            event.setRoll(roll);
-        }
-    }
-
-    static void onFov(ViewportEvent.ComputeFov event) {
-        if (shown() && fov > 0) {
-            event.setFOV(fov);
-        }
-    }
+    // Camera rotation, roll and FOV are applied by CameraMixin (Fabric has no NeoForge ViewportEvent).
 }

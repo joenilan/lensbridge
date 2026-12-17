@@ -18,8 +18,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The server's own tools, reached through the game connection: when the connected server runs Agentlink and
@@ -71,7 +71,7 @@ public final class ServerAgentTools {
                     }
                     Map.Entry<Integer, CompletableFuture<JsonObject>> call = ServerAgent.begin();
                     try {
-                        Game.run(() -> ClientPacketDistributor.sendToServer(new AgentUp(call.getKey(), json)));
+                        Game.run(() -> ClientPlayNetworking.send(new AgentUp(call.getKey(), json)));
                         return Result.raw(call.getValue().get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
                     } catch (TimeoutException e) {
                         return Result.error("The server didn't answer within " + TIMEOUT_SECONDS + " s.");

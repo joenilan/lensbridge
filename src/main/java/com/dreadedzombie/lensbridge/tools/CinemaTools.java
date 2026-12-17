@@ -28,9 +28,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /** Cinematic camera: target lock, live orbit / pan / rail / follow / dolly zoom, saved paths, frame-exact capture. */
 public final class CinemaTools {
@@ -43,7 +42,7 @@ public final class CinemaTools {
     }
 
     static Path pathsDir() {
-        Path d = FMLPaths.CONFIGDIR.get().resolve("lensbridge").resolve("paths");
+        Path d = FabricLoader.getInstance().getConfigDir().resolve("lensbridge").resolve("paths");
         try {
             Files.createDirectories(d);
         } catch (IOException e) {
@@ -320,7 +319,7 @@ public final class CinemaTools {
     }
 
     /** Draw the previewed path with client-side particles. */
-    public static void onTick(ClientTickEvent.Post event) {
+    public static void onTick() {
         CameraPath p = shownPath;
         if (p == null || Game.mc().level == null) {
             return;
