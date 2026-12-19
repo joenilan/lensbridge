@@ -1,6 +1,6 @@
 # Lensbridge roadmap
 
-Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11 and 26.3.
+Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
 ## 0.1: done (2026-11-09)
 
@@ -151,6 +151,26 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] Cameras saved before per-world cameras existed have no world and show in every world
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
+
+## 0.7.2+mc26.4: Minecraft 26.4 / 26.4.1 on Fabric (2026-12-19)
+
+- [x] Fabric-only 26.4 port on branch `mc/26.4-fabric` (Fabric Loom 1.19.7, Gradle 9.8.0, Fabric API 0.169.4+26.4,
+      Loader 0.20.1, Java 25). Accepts every 26.4.x (Fabric dependency `~26.4`; stores list 26.4 and 26.4.1).
+- [x] Replaced NeoForge hooks with Fabric APIs and mixins: client/server entrypoints, tick/chat/frame/screen/movement/
+      respawn/connection hooks, client commands (`FabricClientCommandSource`), networking (`PayloadTypeRegistry`,
+      `ClientPlayNetworking`, `ServerPlayNetworking`), simple TOML server config and optional `fabric-permissions-api`
+      (boolean nodes `lensbridge.free_cameras`, `lensbridge.ai_control`, `lensbridge.server_agent.read/moderate/admin`).
+- [x] 26.4 changes: `GuiPipeline`/`TextureResources` capture-notice texture, static `test_skin.png` resource,
+      `StringArgument`/`SuggestionContext`, `Mth.clamp`/`mayfly`/`Window` accessor fixes; vanilla `KeyMapping` has no
+      Alt modifier/conflict context, so the small key mappings are polled with Alt held in game.
+- [x] Known Fabric gaps: Agentlink InterModComms integration is unavailable (built-in bridge always runs); inset remains
+      stubbed (as on 26.3); server config has no per-world synced override.
+- [x] Tested 2026-12-19 in the offline Fabric 26.4 dev game (vanilla renderer, flat creative `test_world` created and
+      deleted): 78 tools, chat/system log, screenshot, camera FOV + roll, test_skin (opaque chequer verified), tripod
+      place + multi-angle stills/contact sheet, scene freeze/restore, drone dronie screenshot, 12-frame `capture_orbit`
+      MP4 + contact sheet; images verified. Not run: Sodium/Iris/Dynamic FPS, stage_shoot, multicam, dedicated
+      server/multiplayer, physical Alt+ keyboard hotkeys.
+- [ ] Publish (owner go-ahead needed).
 
 ## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
 

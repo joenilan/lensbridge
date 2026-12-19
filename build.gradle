@@ -45,9 +45,10 @@ dependencies {
 // Expand fabric.mod.json and process resources.
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
-            minecraft_version  : minecraft_version,
-            fabric_loader_min  : fabric_loader_min,
-            mod_id             : mod_id,
+            minecraft_version     : minecraft_version,
+            fabric_minecraft_dep  : fabric_minecraft_dep,
+            fabric_loader_min     : fabric_loader_min,
+            mod_id                : mod_id,
             mod_name           : mod_name,
             mod_license        : mod_license,
             mod_version        : mod_version,

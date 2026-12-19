@@ -47,7 +47,7 @@ The rest of this file is the technical overview.
 
 ## Install
 
-1. Put `lensbridge-<version>+mc26.3.jar` in your client's `mods/` folder (NeoForge 26.3.x, MC 26.3, Java 25; the 1.21.11 edition is on the `main` branch). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
+1. Put `lensbridge-fabric-<version>+mc26.4.jar` in your client's `mods/` folder (MC 26.4 and 26.4.1, Fabric Loader 0.20 or newer, Fabric API for your Minecraft version, Java 25; the 1.21.11 edition is on `main`, the 26.3 edition on `mc/26.3`, and the NeoForge 26.4 beta edition on `mc/26.4`). One jar covers Minecraft 26.4 and 26.4.1. It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json
@@ -91,8 +91,10 @@ curl -H "Authorization: Bearer $T" http://127.0.0.1:25599/api/          # list t
 ### With Agentlink (optional)
 
 **Agentlink** (not released yet) is a separate bridge mod that any mod can plug tools into (Mothlight, Murmur, ...), so one MCP
-connection drives all of them. **Lensbridge does not need it.** If Agentlink is installed, Lensbridge doesn't start its own
-server; it hands its tools, the Camera Manager and the docs pages to Agentlink instead. Nothing changes for you:
+connection drives all of them. **Lensbridge does not need it.** On the NeoForge editions, if Agentlink is installed, Lensbridge
+doesn't start its own server; it hands its tools, the Camera Manager and the docs pages to Agentlink instead. **On the Fabric
+edition Agentlink integration is not available yet** (Agentlink is NeoForge-only and its InterModComms contract has no Fabric
+equivalent), so Fabric Lensbridge always starts its own bridge. On NeoForge, nothing changes for you:
 
 - Same address and token: on its first start Agentlink copies `port` and `token` from `config/lensbridge.json` into
   `config/agentlink.json`, so your MCP client keeps working. From then on the token lives in `config/agentlink.json`.

@@ -13,18 +13,18 @@ This guide is for players. It needs no coding.
 
 ## 1. Install
 
-### Get Minecraft 26.3 with NeoForge
+### Get Minecraft 26.4 with Fabric
 
-This is the 26.3 edition of Lensbridge (there's also one for 1.21.11; get the one that matches your game). NeoForge 26.3 runs on Java 25, which the launchers install for you.
+This is the 26.4 **Fabric** edition of Lensbridge for Minecraft **26.4 and 26.4.1** (there are also NeoForge editions for 26.4 beta, 26.3 and 1.21.11; get the one that matches your game and loader). Minecraft 26.4 runs on Java 25, which the launchers install for you.
 
 Pick the launcher you use:
-- **Prism Launcher:** Add Instance → Minecraft **26.3** → Mod loader **NeoForge** → OK. Right-click the instance → **Folder** → open `mods`.
-- **CurseForge app:** Minecraft → Create Custom Profile → **26.3**, **NeoForge** → Create. On the profile, **⋯** → **Open Folder** → `mods`.
-- **Modrinth App:** **+** → **26.3**, **NeoForge** → Create. Instance → **⋯** → **Open folder** → `mods`.
-- **Official launcher:** run the NeoForge 26.3 installer from neoforged.net → **Install client**, start the **neoforge** profile once, then open `.minecraft/mods` (`%APPDATA%\.minecraft\mods` on Windows, `~/Library/Application Support/minecraft/mods` on macOS, `~/.minecraft/mods` on Linux).
+- **Prism Launcher:** Add Instance → Minecraft **26.4** → Mod loader **Fabric** → OK. Right-click the instance → **Folder** → open `mods`.
+- **CurseForge app:** Minecraft → Create Custom Profile → **26.4**, **Fabric** → Create. On the profile, **⋯** → **Open Folder** → `mods`.
+- **Modrinth App:** **+** → **26.4**, **Fabric** → Create. Instance → **⋯** → **Open folder** → `mods`.
+- **Official launcher:** install Fabric Loader 0.20 or newer for Minecraft 26.4 from fabricmc.net, start the Fabric profile once, then open `.minecraft/mods` (`%APPDATA%\.minecraft\mods` on Windows, `~/Library/Application Support/minecraft/mods` on macOS, `~/.minecraft/mods` on Linux).
 
 ### Add Lensbridge
-- Put `lensbridge-<version>.jar` in that `mods` folder (don't unzip it).
+- Put `lensbridge-fabric-<version>+mc26.4.jar` **and Fabric API for Minecraft 26.4** in that `mods` folder (don't unzip them). One Lensbridge jar covers Minecraft 26.4 and 26.4.1.
 - Lensbridge only runs on **your** computer (the client). Servers don't need it, and it works on any server.
 
 ### Install ffmpeg (for video)
@@ -200,7 +200,7 @@ your AI has confirmed it received it, so one sent while the AI was between two c
 
 ### Keep an eye on someone: `/lensbridge inset <player>`
 
-> **26.3 edition:** the inset is not available yet. It is in the 1.21.11 edition. The command and the AI tools answer
+> **26.4 edition:** the inset is not available yet. It is in the 1.21.11 edition. The command and the AI tools answer
 > with that explanation. Everything else in this guide applies.
 
 A small live picture of another player (or a named mob, or the nearest mob of a type such as `villager`) appears
@@ -262,7 +262,7 @@ Screenshots of your own view, recording what you see, placing cameras and the Ca
 
 ### For server owners
 
-Put the same Lensbridge `.jar` in the server's `mods` folder. Players without Lensbridge can still join. After the first start, edit `config/lensbridge-server.toml`:
+On Fabric, put `lensbridge-fabric-<version>+mc26.4.jar` and Fabric API in the server's `mods` folder (NeoForge servers use the NeoForge jar). Players without Lensbridge can still join. After the first start, edit `config/lensbridge-server.toml`:
 
 ```toml
 freeCameras = "OPS"   # OPS (operators and spectators), EVERYONE or NOBODY
@@ -292,7 +292,9 @@ serverAgentLevel = "READ"    # what: READ (look only), MODERATE (message, broadc
 ```
 
 With a permission mod, the string node `lensbridge.server_agent` gives a player `none`, `read`, `moderate` or
-`admin`. A ban never happens on the AI's word alone: the staff member gets **[Confirm]** / **[Cancel]** buttons in
+`admin` (on Fabric, where permission nodes are boolean, use `lensbridge.server_agent.read`, `.moderate` or `.admin`).
+**On Fabric the server-tools relay needs Agentlink, which has no Fabric build yet**, so `server_tools` /
+`server_call` are not available there; server rules, free cameras and AI control work as above. A ban never happens on the AI's word alone: the staff member gets **[Confirm]** / **[Cancel]** buttons in
 their chat. Kicks, bans and whitelist changes run the normal commands, so ops see the usual notices. The server checks every call and writes it to `agentlink/audit.log` under the staff member's name.
 Changes apply within a few seconds.
 
@@ -300,7 +302,7 @@ Changes apply within a few seconds.
 
 | Problem | Fix |
 |---|---|
-| A hotkey does nothing | Check Options → Controls → Key Binds for a clash, and make sure you're holding **Alt**. |
+| A hotkey does nothing | Check Options → Controls → Key Binds for a clash, and make sure you're holding **Alt**. (On Fabric the key bind shows the plain key; Lensbridge only triggers it while Alt is held.) |
 | Alt+C doesn't open a browser | Open `http://127.0.0.1:25599/ui` yourself and add `#<token>` from `config/lensbridge.json` to the end of the address. |
 | Alt+C or `/lensbridge connect` says the connection couldn't start | Another program (or a second Minecraft) is using the port, the connection is turned off, or Agentlink isn't listening. The message says which. For a port clash, change `port` in `config/lensbridge.json` and restart the game. |
 | The HUD is gone, the screen is frozen or I'm in a camera I didn't ask for | Press **Alt+Backspace**. |

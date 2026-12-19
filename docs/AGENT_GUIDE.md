@@ -9,8 +9,8 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.
 - Results are MCP content blocks: text, plus a JPEG preview image for visual tools. Full-size files are saved on disk and their paths are in the text.
-- If **Agentlink** is installed (`GET /health` says `"name":"agentlink"`), the same tools come through it: same names, same
-  address, but the token is in `config/agentlink.json`. `list_capabilities` then shows every other mod's tools too
+- If **Agentlink** is installed on NeoForge (`GET /health` says `"name":"agentlink"`), the same tools come through it: same names, same
+  address, but the token is in `config/agentlink.json`. (On Fabric, Agentlink integration is not available yet; a Fabric client always runs its own bridge.) `list_capabilities` then shows every other mod's tools too
   (ids like `mothlight.nearby`, MCP names like `mothlight_nearby`). Lensbridge also publishes events there
   (`poll_events`, or `GET /events`): `lensbridge.video_saved` (any MP4 finished), `lensbridge.recording_started` /
   `lensbridge.recording_finished` (the player's Alt+R recorder) and `lensbridge.tripod_placed` (the player pressed Alt+T).
@@ -102,7 +102,7 @@ digits, `_`, `.` and `-`.
 ## 4. Staging a scene (fast)
 
 - Write a **datapack** into the world's `datapacks/` folder, then `reload` and run `function <ns>:build`. One command builds hundreds of blocks and entities instantly.
-  - Data pack format for 26.3: `pack_format` 121 (`min_format` 121).
+  - Data pack format for 26.4: `pack_format` 129 (`min_format` 129).
   - Functions can't use `/tick` (permission level). Send `tick freeze` as its own `command`.
 - Display mobs: summon with `NoAI:1b,PersistenceRequired:1b,Invulnerable:1b,Silent:1b` and an explicit `Rotation` so they face the camera.
 - **Killing then freezing leaves corpses.** Mobs killed right before `tick freeze` stay mid-death forever: red tint, tipped over, overlapping the new ones. Run your clear step, let ~3 s of normal ticks pass, *then* build and freeze.
