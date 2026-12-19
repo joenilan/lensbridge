@@ -160,11 +160,13 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       static `test_skin.png` resource (DynamicTexture removed); `StringArgument`; serializable client-command camera-name
       suggestions (`CameraNames`, required because NeoForge 26.4 merges client commands at login); `Mth.clamp` and
       `mayFly` removals; Jade 26.4.2+neoforge compile-only.
-- [x] Tested 2026-12-19 in the offline 26.4 NeoForge beta dev game (vanilla renderer, flat creative `test_world` created
-      and deleted): 78 tools, chat/system log, screenshot, camera FOV + roll, test_skin (opaque chequer verified),
-      tripod place + multi-angle stills/contact sheet, scene freeze/restore, drone dronie screenshot, 12-frame
-      `capture_orbit` MP4 + contact sheet; images verified. Not run: Sodium/Iris/Dynamic FPS, stage_shoot, multicam,
-      dedicated server/multiplayer, Agentlink-linked mode, Alt+ hotkeys via physical keyboard.
+- [x] Tested 2026-12-19 in the offline 26.4 NeoForge beta dev game (flat creative `test_world` created and deleted):
+      78 tools, chat/system log, screenshot, camera FOV + roll, test_skin (opaque chequer verified), tripod place +
+      multi-angle stills/contact sheet, scene freeze/restore, drone dronie screenshot, 12-frame `capture_orbit` MP4 +
+      contact sheet, `stage_build`/`stage_shoot` + 2-angle `multicam` MP4s; images verified. Repeated with Sodium 0.9.4,
+      Iris 1.12.5 and Dynamic FPS 3.11.12 loaded, Iris shaders toggled off/on through Lensbridge with Complementary
+      Reimagined r5.9.3 (screenshots and MP4s verified). Not run: dedicated server/multiplayer, Agentlink-linked mode,
+      Alt+ hotkeys via physical keyboard.
 - [ ] Publish (wait for a stable NeoForge 26.4 release or owner go-ahead to ship beta).
 
 ## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
