@@ -12,7 +12,7 @@ Read **[docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md)** first, then use [docs/TOOLS.
 
 ## Working on Lensbridge (changing the code)
 
-- NeoForge 21.11.x / MC 1.21.11, Java 21. A client mod (`Lensbridge`, `@Mod(dist = CLIENT)`) with an optional server side (`server/LensbridgeServer`: config + permission nodes, sent to clients over an optional channel; must not touch client classes). Build: `./gradlew build` → `build/libs/`.
+- This branch (`mc/26.4`) builds the Minecraft **26.4 / 26.4.1 NeoForge** edition on NeoForge 26.4.0.34-beta (beta), Java 25; `main` is NeoForge 1.21.11 (Java 21), `mc/26.3` is NeoForge 26.3, and `mc/26.4-fabric` is the Fabric 26.4 edition. A client mod (`Lensbridge`, `@Mod(dist = CLIENT)`) with an optional server side (`server/LensbridgeServer`: config + permission nodes, sent to clients over an optional channel; must not touch client classes). Build: `./gradlew build` → `build/libs/lensbridge-<version>+mc26.4.jar`.
 - **Map:**
 
   | Package | Contents |

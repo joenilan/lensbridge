@@ -13,18 +13,18 @@ This guide is for players. It needs no coding.
 
 ## 1. Install
 
-### Get Minecraft 26.3 with NeoForge
+### Get Minecraft 26.4 with NeoForge (beta)
 
-This is the 26.3 edition of Lensbridge (there's also one for 1.21.11; get the one that matches your game). NeoForge 26.3 runs on Java 25, which the launchers install for you.
+This is the 26.4 edition of Lensbridge for Minecraft **26.4 and 26.4.1** (there are also editions for 26.3 and 1.21.11; get the one that matches your game). NeoForge for 26.4 is still a **beta build**: install a NeoForge 26.4 beta (26.4.0.34-beta or newer). Minecraft 26.4 runs on Java 25, which the launchers install for you.
 
 Pick the launcher you use:
-- **Prism Launcher:** Add Instance → Minecraft **26.3** → Mod loader **NeoForge** → OK. Right-click the instance → **Folder** → open `mods`.
-- **CurseForge app:** Minecraft → Create Custom Profile → **26.3**, **NeoForge** → Create. On the profile, **⋯** → **Open Folder** → `mods`.
-- **Modrinth App:** **+** → **26.3**, **NeoForge** → Create. Instance → **⋯** → **Open folder** → `mods`.
-- **Official launcher:** run the NeoForge 26.3 installer from neoforged.net → **Install client**, start the **neoforge** profile once, then open `.minecraft/mods` (`%APPDATA%\.minecraft\mods` on Windows, `~/Library/Application Support/minecraft/mods` on macOS, `~/.minecraft/mods` on Linux).
+- **Prism Launcher:** Add Instance → Minecraft **26.4** → Mod loader **NeoForge** (choose the 26.4 beta) → OK. Right-click the instance → **Folder** → open `mods`.
+- **CurseForge app:** Minecraft → Create Custom Profile → **26.4**, **NeoForge** (beta) → Create. On the profile, **⋯** → **Open Folder** → `mods`.
+- **Modrinth App:** **+** → **26.4**, **NeoForge** (beta) → Create. Instance → **⋯** → **Open folder** → `mods`.
+- **Official launcher:** run the NeoForge 26.4 beta installer from neoforged.net → **Install client**, start the **neoforge** profile once, then open `.minecraft/mods` (`%APPDATA%\.minecraft\mods` on Windows, `~/Library/Application Support/minecraft/mods` on macOS, `~/.minecraft/mods` on Linux).
 
 ### Add Lensbridge
-- Put `lensbridge-<version>.jar` in that `mods` folder (don't unzip it).
+- Put `lensbridge-<version>+mc26.4.jar` in that `mods` folder (don't unzip it). One jar covers Minecraft 26.4 and 26.4.1.
 - Lensbridge only runs on **your** computer (the client). Servers don't need it, and it works on any server.
 
 ### Install ffmpeg (for video)
@@ -200,7 +200,7 @@ your AI has confirmed it received it, so one sent while the AI was between two c
 
 ### Keep an eye on someone: `/lensbridge inset <player>`
 
-> **26.3 edition:** the inset is not available yet. It is in the 1.21.11 edition. The command and the AI tools answer
+> **26.4 edition:** the inset is not available yet. It is in the 1.21.11 edition. The command and the AI tools answer
 > with that explanation. Everything else in this guide applies.
 
 A small live picture of another player (or a named mob, or the nearest mob of a type such as `villager`) appears

@@ -3,8 +3,6 @@ package com.dreadedzombie.lensbridge;
 import java.nio.file.Path;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 /**
  * The inset (a live picture-in-picture camera on another player) is not in the 26.3 edition yet: 26.3 changed the
@@ -59,12 +57,4 @@ public final class Inset {
         throw new IllegalStateException(NOT_YET);
     }
 
-    static void onFramePre(RenderFrameEvent.Pre event) {
-    }
-
-    static void onFramePost(RenderFrameEvent.Post event) {
-    }
-
-    static void onHud(RenderGuiEvent.Post event) {
-    }
 }

@@ -59,9 +59,6 @@ public final class Lensbridge {
         NeoForge.EVENT_BUS.addListener(InputDriver::onScreenOpening);
         NeoForge.EVENT_BUS.addListener(ConnectCommand::register);
         NeoForge.EVENT_BUS.addListener(AgentInbox::register);
-        NeoForge.EVENT_BUS.addListener(Inset::onFramePre);
-        NeoForge.EVENT_BUS.addListener(Inset::onFramePost);
-        NeoForge.EVENT_BUS.addListener(Inset::onHud);
         if (!config.enabled) {
             LOGGER.info("Lensbridge is disabled in config/lensbridge.json");
             return;

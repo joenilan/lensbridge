@@ -64,7 +64,7 @@ public final class PlayerSafety {
         if (p.getAbilities().flying) {
             return "player already flying";
         }
-        if (!p.mayFly()) {
+        if (!p.getAbilities().mayfly) {
             return "player cannot fly here, so a teleport may drop them";
         }
         p.getAbilities().flying = true;
@@ -93,7 +93,7 @@ public final class PlayerSafety {
         Vec3 now = p.position();
         Vec3 before = lastPos;
         lastPos = now;
-        if (before == null || p.isPassenger() || p.getAbilities().flying || !p.mayFly()) {
+        if (before == null || p.isPassenger() || p.getAbilities().flying || !p.getAbilities().mayfly) {
             return;
         }
         if (now.distanceToSqr(before) > 64.0) {

@@ -47,7 +47,7 @@ The rest of this file is the technical overview.
 
 ## Install
 
-1. Put `lensbridge-<version>+mc26.3.jar` in your client's `mods/` folder (NeoForge 26.3.x, MC 26.3, Java 25; the 1.21.11 edition is on the `main` branch). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
+1. Put `lensbridge-<version>+mc26.4.jar` in your client's `mods/` folder (MC 26.4 and 26.4.1, NeoForge 26.4 beta — 26.4.0.34-beta or newer — Java 25; the 1.21.11 edition is on `main`, the 26.3 edition on `mc/26.3`, and the Fabric 26.4 edition on `mc/26.4-fabric`). NeoForge for 26.4 is still a beta build, so this NeoForge file is marked Beta. It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json

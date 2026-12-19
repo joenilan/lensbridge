@@ -3,9 +3,16 @@ package com.dreadedzombie.lensbridge;
 import com.dreadedzombie.lensbridge.mcp.AgentlinkSupport;
 import com.dreadedzombie.lensbridge.mcp.ConnectSnippets;
 import com.dreadedzombie.lensbridge.server.ServerAgent;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -19,6 +26,29 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
  * <p>The token lives only inside the copy buttons: the client logs the visible text of chat, not what a click copies.
  */
 final class ConnectCommand {
+    /**
+     * Camera names are dynamic, but NeoForge 26.4 merges client commands into the suggestion tree at login and rejects
+     * plain lambda providers there (ambient fx 26.4 hit the same thing). A vanilla SerializableCustomSuggestion is
+     * accepted and still evaluates the camera list when suggestions are shown.
+     */
+    private record CameraNames() implements SerializableCustomSuggestion {
+        static final CameraNames INSTANCE = new CameraNames();
+        static final SerializableCustomSuggestion.Type<CameraNames> TYPE = SerializableCustomSuggestion.singletonType(INSTANCE);
+
+        @Override
+        public SerializableCustomSuggestion.Type<CameraNames> type() {
+            return TYPE;
+        }
+
+        @Override
+        public CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> ctx,
+                                                       SuggestionsBuilder builder) {
+            return SuggestionContext.suggest(
+                    com.dreadedzombie.lensbridge.cinema.Tripods.here().stream()
+                            .map(com.dreadedzombie.lensbridge.cinema.Tripods.Tripod::name).toList(), builder);
+        }
+    }
+
     private ConnectCommand() {
     }
 
@@ -41,12 +71,10 @@ final class ConnectCommand {
                         }))
                         .then(Commands.literal("remove")
                                 .then(Commands.literal("all").executes(ctx -> removeCameras(ctx.getSource(), null)))
-                                .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                        .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                                                com.dreadedzombie.lensbridge.cinema.Tripods.here().stream()
-                                                        .map(com.dreadedzombie.lensbridge.cinema.Tripods.Tripod::name), b))
+                                .then(Commands.argument("name", StringArgument.word())
+                                        .suggests(CameraNames.INSTANCE.toBrigadier())
                                         .executes(ctx -> removeCameras(ctx.getSource(),
-                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "name"))))))
+                                                StringArgument.getString(ctx, "name"))))))
                 .then(Commands.literal("inset")
                         .then(Commands.literal("off").executes(ctx -> {
                             Inset.stop();
@@ -54,19 +82,19 @@ final class ConnectCommand {
                         }))
                         .then(Commands.literal("full").executes(ctx -> view(ctx.getSource(), true)))
                         .then(Commands.literal("small").executes(ctx -> view(ctx.getSource(), false)))
-                        .then(Commands.argument("player", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                .executes(ctx -> inset(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "player"), "chase", false))
+                        .then(Commands.argument("player", StringArgument.word())
+                                .executes(ctx -> inset(ctx.getSource(), StringArgument.getString(ctx, "player"), "chase", false))
                                 .then(mode("chase")).then(mode("front")).then(mode("overhead")).then(mode("eyes"))
                                 .then(Commands.literal("full").executes(ctx -> inset(ctx.getSource(),
-                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "player"), "chase", true))))));
+                                        StringArgument.getString(ctx, "player"), "chase", true))))));
     }
 
     /** /lensbridge inset <player> <mode> [full] */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> mode(String m) {
         return Commands.literal(m)
-                .executes(ctx -> inset(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "player"), m, false))
+                .executes(ctx -> inset(ctx.getSource(), StringArgument.getString(ctx, "player"), m, false))
                 .then(Commands.literal("full").executes(ctx -> inset(ctx.getSource(),
-                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "player"), m, true)));
+                        StringArgument.getString(ctx, "player"), m, true)));
     }
 
     private static int inset(net.minecraft.commands.CommandSourceStack src, String player, String mode, boolean full) {

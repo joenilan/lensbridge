@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Input;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderHudEvent;
 
 /**
  * Hands-on camera work for players: fly the drone (K), drop a tripod at your view (Y), cycle through
@@ -579,7 +579,7 @@ public final class UserControls {
         }
     }
 
-    static void onHud(RenderGuiEvent.Post event) {
+    static void onHud(RenderHudEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (Game.hudHidden() || mc.player == null) {
             return;

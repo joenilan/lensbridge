@@ -5,10 +5,8 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -47,8 +45,6 @@ public final class CaptureNotice {
     /** How long a shot stays in the corner, and how long its white flash lasts. */
     private static final long SHOT_FOR_MS = 6000;
     private static final long FLASH_MS = 500;
-
-    private static final Identifier SHOT_ID = Identifier.fromNamespaceAndPath("lensbridge", "last_shot");
 
     /** The tool being run (set by BridgeServer.call). */
     public static volatile @Nullable String task;
@@ -255,7 +251,7 @@ public final class CaptureNotice {
 
     /** Width of the corner picture's texture; its height follows the frame. */
     private static final int THUMB_W = 480;
-    private static @Nullable DynamicTexture shotTexture;
+    private static @Nullable TextureResources shotTexture;
     private static long lastThumb;
 
     /**
@@ -282,19 +278,16 @@ public final class CaptureNotice {
             return;
         }
         Game.run(() -> {
-            Minecraft mc = Game.mc();
-            if (shotTexture != null && shotTexture.getPixels() != null && shotTexture.getPixels().getHeight() == th) {
-                shotTexture.setPixels(small);
-                shotTexture.upload();
-            } else {
-                if (shotTexture != null) {
-                    mc.getTextureManager().release(SHOT_ID);
-                }
-                shotTexture = new DynamicTexture(() -> "lensbridge last shot", small);
-                mc.getTextureManager().register(SHOT_ID, shotTexture);
-            }
+            // 26.4 removed DynamicTexture/AbstractTexture and TextureManager.register: a TextureResources is the
+            // GPU texture + view + sampler, created and uploaded straight from the NativeImage.
+            TextureResources next = TextureResources.from2dImage(() -> "lensbridge last shot", small);
+            TextureResources old = shotTexture;
+            shotTexture = next;
             shotW = THUMB_W;
             shotH = th;
+            if (old != null) {
+                old.close();
+            }
         });
     }
 
@@ -357,7 +350,10 @@ public final class CaptureNotice {
      */
     private static void blitFrame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         g.fill(x, y, x + w, y + h, 0xFF000000);
-        g.blit(RenderPipelines.GUI_TEXTURED, SHOT_ID, x, y, 0f, 0f, w, h, shotW, shotH, shotW, shotH);
+        TextureResources tex = shotTexture;
+        if (tex != null) {
+            g.blit(tex.textureView(), tex.sampler(), x, y, w, h, 0f, 0f, 1f, 1f);
+        }
     }
 
     private static void drawCard(Minecraft mc, GuiGraphicsExtractor g, long seconds) {

@@ -1,6 +1,6 @@
 # Lensbridge roadmap
 
-Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11 and 26.3.
+Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
 ## 0.1: done (2026-11-09)
 
@@ -151,6 +151,21 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] Cameras saved before per-world cameras existed have no world and show in every world
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
+
+## 0.7.2+mc26.4: Minecraft 26.4 / 26.4.1 on NeoForge beta (2026-12-19)
+
+- [x] Ported the 26.3 edition to Minecraft 26.4 and 26.4.1 on NeoForge **26.4.0.34-beta** (a beta build; the mod
+      declares `[26.4,26.5)` and the stores list 26.4 and 26.4.1). Build: Gradle 9.8.2, ModDevGradle 2.0.148, Java 25.
+- [x] 26.4 changes: `RenderGuiEvent.Post` → `RenderHudEvent.Post`; `GuiPipeline`/`TextureResources` in CaptureNotice;
+      static `test_skin.png` resource (DynamicTexture removed); `StringArgument`; serializable client-command camera-name
+      suggestions (`CameraNames`, required because NeoForge 26.4 merges client commands at login); `Mth.clamp` and
+      `mayFly` removals; Jade 26.4.2+neoforge compile-only.
+- [x] Tested 2026-12-19 in the offline 26.4 NeoForge beta dev game (vanilla renderer, flat creative `test_world` created
+      and deleted): 78 tools, chat/system log, screenshot, camera FOV + roll, test_skin (opaque chequer verified),
+      tripod place + multi-angle stills/contact sheet, scene freeze/restore, drone dronie screenshot, 12-frame
+      `capture_orbit` MP4 + contact sheet; images verified. Not run: Sodium/Iris/Dynamic FPS, stage_shoot, multicam,
+      dedicated server/multiplayer, Agentlink-linked mode, Alt+ hotkeys via physical keyboard.
+- [ ] Publish (wait for a stable NeoForge 26.4 release or owner go-ahead to ship beta).
 
 ## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
 
