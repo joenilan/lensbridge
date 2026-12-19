@@ -165,11 +165,12 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       Alt modifier/conflict context, so the small key mappings are polled with Alt held in game.
 - [x] Known Fabric gaps: Agentlink InterModComms integration is unavailable (built-in bridge always runs); inset remains
       stubbed (as on 26.3); server config has no per-world synced override.
-- [x] Tested 2026-12-19 in the offline Fabric 26.4 dev game (vanilla renderer, flat creative `test_world` created and
-      deleted): 78 tools, chat/system log, screenshot, camera FOV + roll, test_skin (opaque chequer verified), tripod
-      place + multi-angle stills/contact sheet, scene freeze/restore, drone dronie screenshot, 12-frame `capture_orbit`
-      MP4 + contact sheet; images verified. Not run: Sodium/Iris/Dynamic FPS, stage_shoot, multicam, dedicated
-      server/multiplayer, physical Alt+ keyboard hotkeys.
+- [x] Tested 2026-12-19 in the offline Fabric 26.4 dev game (flat creative `test_world` created and deleted): 78 tools,
+      chat/system log, screenshot, camera FOV + roll, test_skin (opaque chequer verified), tripod place + multi-angle
+      stills/contact sheet, scene freeze/restore, drone dronie screenshot, 12-frame `capture_orbit` MP4 + contact sheet,
+      `stage_build`/`stage_shoot` + 2-angle `multicam` MP4s; images verified. Repeated with Sodium 0.9.4, Iris 1.12.5
+      and Dynamic FPS 3.11.11 loaded, Iris shaders toggled off/on through Lensbridge with Complementary Reimagined
+      r5.9.3 (screenshots and MP4s verified). Not run: dedicated server/multiplayer, physical Alt+ keyboard hotkeys.
 - [ ] Publish (owner go-ahead needed).
 
 ## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
