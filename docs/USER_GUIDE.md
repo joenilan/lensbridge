@@ -62,6 +62,12 @@ You can change every key under **Options → Controls → Key Binds → Lensbrid
 
 ---
 
+**Protecting saved cameras**
+
+Choose a unique camera name, even across worlds. If a name is taken, Lensbridge keeps the original camera and cancels the placement or rename. At the title screen the current camera list is empty.
+
+To remove one camera with spaces in its name, use quotes, as in `/lensbridge cameras remove "wide angle"`. Use `remove "all"` for one camera named `all`. Unquoted `remove all` clears the current list.
+
 ## 3. The Camera Manager (Alt+C)
 
 A web page on your own computer (`http://127.0.0.1:25599/ui`) where you can see and adjust every camera.
@@ -239,6 +245,8 @@ it doesn't end up in logs or screenshots.
 Other assistants that support MCP over HTTP: connect to `http://127.0.0.1:25599/mcp` with the header `Authorization: Bearer <token>`. To find the token yourself, open `config/lensbridge.json` in a text editor (Prism: right-click the instance → Folder → `config`) and copy the value after `"token":`, without the quotes.
 
 ## 10. Playing on servers
+
+An assistant using synchronized frame-by-frame capture can slow the world for everyone. Lensbridge asks the server to restore the previous tick rate after export, including when the encoder fails. Stay connected until the export ends. Ask for `world=free` to keep the server clock unchanged during a shot. Moving subjects may look sped up in the video.
 
 Lensbridge keeps to a server's rules by default, because two of its features would be unfair in multiplayer:
 

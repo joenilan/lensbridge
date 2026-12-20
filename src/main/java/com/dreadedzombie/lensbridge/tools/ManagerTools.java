@@ -121,7 +121,7 @@ public final class ManagerTools {
                     return Result.text(GSON.toJson(out));
                 }));
 
-        s.register(new Tool("tripod_update", "Edit a tripod: any of x, y, z, yaw, pitch, fov, enabled, rename (new_name), "
+        s.register(new Tool("tripod_update", "Edit a tripod: any of x, y, z, yaw, pitch, fov, enabled, rename (new_name must be unused across worlds), "
                 + "look_at [x,y,z] (re-aim), track (target object, or null to stop tracking).",
                 new Schema().req("name", "string", "").prop("x", "number", "").prop("y", "number", "").prop("z", "number", "")
                         .prop("yaw", "number", "").prop("pitch", "number", "").prop("fov", "number", "").prop("enabled", "boolean", "")
@@ -139,12 +139,9 @@ public final class ManagerTools {
                     }
                     JsonObject track = a.json().has("track") ? (a.json().get("track").isJsonNull() ? null : a.obj("track")) : t.track();
                     String name = a.str("new_name", t.name());
-                    if (!name.equals(t.name())) {
-                        Tripods.remove(t.name());
-                    }
                     Tripods.Tripod now = new Tripods.Tripod(name, pos, yaw, pitch, (float) a.num("fov", t.fov()), track,
                             a.bool("enabled", t.enabled()), t.world(), t.dim());
-                    Tripods.put(now);
+                    Tripods.update(t, now);
                     return Result.text(GSON.toJson(now.toJson()));
                 }));
 
@@ -164,7 +161,7 @@ public final class ManagerTools {
                     Tripods.Tripod now = new Tripods.Tripod(t.name(), pos, t.yaw() + (float) a.num("yaw", 0),
                             Math.max(-90, Math.min(90, t.pitch() + (float) a.num("pitch", 0))), Math.max(10, Math.min(150, fov)),
                             t.track(), t.enabled(), t.world(), t.dim());
-                    Tripods.put(now);
+                    Tripods.update(t, now);
                     return Result.text(GSON.toJson(now.toJson()));
                 }));
 
@@ -189,7 +186,7 @@ public final class ManagerTools {
                         return new Shot(p.getEyePosition(), p.getYRot(), p.getXRot(), 0, 0);
                     });
                     // moved here, so it belongs to the world and dimension the player is in now
-                    Tripods.put(new Tripods.Tripod(old.name(), v.pos(), v.yaw(), v.pitch(), v.fov(), null, old.enabled(),
+                    Tripods.update(old, new Tripods.Tripod(old.name(), v.pos(), v.yaw(), v.pitch(), v.fov(), null, old.enabled(),
                             Tripods.currentWorld(), Tripods.currentDim()));
                     return Result.text("Saved view to " + a.str("name"));
                 }));

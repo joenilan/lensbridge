@@ -44,10 +44,10 @@ final class ConnectCommand {
                         }))
                         .then(ClientCommands.literal("remove")
                                 .then(ClientCommands.literal("all").executes(ctx -> removeCameras(ctx.getSource(), null)))
-                                .then(ClientCommands.argument("name", StringArgument.word())
+                                .then(ClientCommands.argument("name", StringArgument.string())
                                         .suggests((ctx, b) -> SuggestionContext.suggest(
                                                 com.dreadedzombie.lensbridge.cinema.Tripods.here().stream()
-                                                        .map(com.dreadedzombie.lensbridge.cinema.Tripods.Tripod::name).toList(), b))
+                                                        .map(t -> cameraArgument(t.name())).toList(), b))
                                         .executes(ctx -> removeCameras(ctx.getSource(),
                                                 StringArgument.getString(ctx, "name"))))))
                 .then(ClientCommands.literal("inset")
@@ -141,6 +141,11 @@ final class ConnectCommand {
                 .append(Component.literal(" " + where).withStyle(ChatFormatting.DARK_GRAY));
     }
 
+    // The unquoted literal "all" is a bulk action, even when a camera has that name.
+    private static String cameraArgument(String name) {
+        return name.equals("all") ? "\"all\"" : com.mojang.brigadier.arguments.StringArgumentType.escapeIfRequired(name);
+    }
+
     /** /lensbridge cameras: every camera of this world and dimension with how far away it is, and how to remove one. */
     private static int cameras(FabricClientCommandSource src) {
         var all = com.dreadedzombie.lensbridge.cinema.Tripods.here();
@@ -157,7 +162,7 @@ final class ConnectCommand {
             msg.append(Component.literal("\n " + name + "  " + Math.round(Math.sqrt(t.pos().distanceToSqr(here))) + " blocks away  ")
                             .withStyle(ChatFormatting.GRAY))
                     .append(Component.literal("[remove]").withStyle(st -> st.withColor(ChatFormatting.RED)
-                            .withClickEvent(new ClickEvent.RunCommand("/lensbridge cameras remove " + name))
+                            .withClickEvent(new ClickEvent.RunCommand("/lensbridge cameras remove " + cameraArgument(name)))
                             .withHoverEvent(new HoverEvent.ShowText(Component.literal("Remove " + name)))));
         }
         msg.append(Component.literal("\nAlt+X removes the one you look at or stand next to. /lensbridge cameras remove all clears "

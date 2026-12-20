@@ -84,7 +84,10 @@ exit_camera ; restore                    # finish: player back on their own view
 Tripods belong to the world and dimension they were placed in: `tripod_list`, `tripod_all`, `tripod_thumbs`,
 `tripod_shots` and `multicam` use the current one by default (`all: true` on the two lists shows every world;
 `tripod_remove` with `group` / `all` takes `everywhere: true`). Names are global, so a name used in another world
-is taken. `tripod_set_from_view` only updates an existing tripod. Output `name` arguments are reduced to letters,
+is taken. A collision rejects the entire ring, placement or rename. Edit an existing camera with
+`tripod_update` in its world and dimension. At the title screen the default list is empty.
+Use `everywhere: true` only when the owner explicitly requests a cross-world removal.
+`tripod_set_from_view` only updates an existing tripod. Output `name` arguments are reduced to letters,
 digits, `_`, `.` and `-`.
 
 ---
@@ -169,12 +172,13 @@ stage_clear {}                                     # remove it, unfreeze (or sta
 ## 6. Video: speed is always true (unless asked)
 
 - `record`: **real time** from whatever view is live (director camera, drone, tripod). Late frames are repeated, never sped up. Set `timelapse_interval` **only** when a timelapse is wanted.
-- `capture_orbit`, `capture_path`, `capture_program` and `multicam` render **frame by frame**, so camera motion is perfectly smooth. `world` controls the world during the render:
-  - `sync` (default): the world moves at true speed.
+- `capture_orbit`, `capture_path` and `capture_program` render **frame by frame**, so camera motion is perfectly smooth. `world` controls the world during the render:
+  - `sync` (default) temporarily scales the server tick rate for all players. Confirm this is appropriate on a shared server. Stay connected while the original rate is restored. Use `free` to avoid changing the clock.
   - `sync`, `frozen` and `step` send `/tick` commands, so on a server they need the same permission as `command` (the server's AI-control rule). `free` sends none.
   - `step`: frozen, then stepped 20/fps ticks per frame, for perfectly smooth moving subjects.
   - `frozen`: everything held still.
   - `free`: a deliberate timelapse look.
+- `multicam` freezes and steps the shared world to synchronize the cameras.
 - Live moves (`camera_orbit`, `camera_rail`, `camera_follow`, `drone_fly`...) keep running in the background. Render them with `capture_program`, or film them live with `record`.
 - **Drone** for organic aerial footage: `follow` (auto aerial follow-me), `dronie`, `reveal`, `topdown`, `orbit`, `mission` (waypoints), `fpv`. **Rails and orbits** for precise, repeatable moves.
 - **Multicam** = the same action from every enabled tripod, in sync, one MP4 per angle.

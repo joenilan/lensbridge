@@ -143,13 +143,13 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] Stealth is read separately by two mixins within one frame (latch it once per frame)
 - [ ] `keepRunningUnfocused` forces `pauseOnLostFocus` off every tick
 - [ ] No fallback server if Agentlink rejects the provider
-- [ ] Camera names with spaces can't be removed by command, and a camera can be named "all"
+- [x] Quote names with spaces and the literal `"all"` for single-camera removal.
 - [ ] Camera names are still global across worlds (a name used in one world is taken in all); a server reached under two addresses counts as two worlds
 - [ ] Tools share the one director camera: `tripod_shots` (and anything else that borrows it) releases it when done, so
       a `camera_look_at` + `screenshot` running at the same time from another caller captures the player's view. The
       capture lock keeps frames from mixing; it does not give each caller its own camera (seen 2026-11-13)
 - [ ] Cameras saved before per-world cameras existed have no world and show in every world
-- [ ] With no world open, `tripod_list` still lists cameras
+- [x] With no world open, local camera lists are empty and local removal selects nothing.
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
 
 ## 0.7.2+mc26.4: Minecraft 26.4 / 26.4.1 on Fabric (2026-12-19)
@@ -176,7 +176,19 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       Each version passed twice on X11 with Mesa llvmpipe OpenGL, once without extras and once with Sodium 0.9.4, Iris 1.12.5, Dynamic FPS 3.11.11 and Complementary Reimagined r5.9.3.
       Each run entered and deleted two disposable worlds, moved and released the camera, exported a 12-frame orbit with 12 distinct decoded frames and exited normally.
       Native Vulkan and dedicated servers remain unverified.
+- [x] Reject placement, ring and rename collisions before writing. Scope edits and removals to the loaded world and dimension unless a group or bulk removal explicitly requests all worlds.
+- [x] Restore the original tick rate on the same connection after a synchronized render, including encoder failure. Shared server timing still changes during the render.
 - [ ] Publish the 26.4 / 26.4.1 Fabric release after owner approval with `--loader fabric --channel release`.
+
+### Camera and export regression checks for 26.4.x
+
+Use only an empty disposable profile. Check each game version with and without the shader stack.
+
+1. In world A, create `g_one`, `g_two` and `ring_2`. Try renaming `g_one` to `g_two`, placing a second `g_two` and creating a four-camera `ring`. Check that each fails and the saved list is unchanged, including no partial `ring_1`.
+2. Rename to a free name and nudge it. Remove `ring_2`, create the ring again and remove its group. Confirm the other cameras remain. In the command parser, quoted `"all"` must select one camera and plain `all` must select bulk removal.
+3. Leave the world. The default list should be empty. Named, group and bulk removal must leave the all-world list and saved file unchanged. Create world B, try to reuse a name from A, and check that removing a local group or all local cameras leaves A untouched. Explicit cross-world removal should still work.
+4. Set `/tick rate 31.5`. Export a synchronized orbit and check the server log for a temporary change followed by 31.5. Repeat with a test encoder that consumes the frames then exits unsuccessfully. Confirm the original rate returns and the next real export succeeds.
+5. Decode the video, delete both test worlds and verify a clean client exit.
 
 ## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
 

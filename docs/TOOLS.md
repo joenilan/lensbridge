@@ -386,7 +386,7 @@ Drone telemetry: mode, altitude above ground, speed, yaw, gimbal.
 
 ### `tripod_place`
 
-Place a named fixed camera (tripod) - at the current view, or at x/y/z aimed at look_at or tracking a target. Use several around a subject for multiple angles.
+Place a named fixed camera (tripod) - at the current view, or at x/y/z aimed at look_at or tracking a target. Use a unique name across worlds. To change an existing camera use tripod_update.
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
@@ -400,7 +400,7 @@ Place a named fixed camera (tripod) - at the current view, or at x/y/z aimed at 
 
 ### `tripod_ring`
 
-Place a ring of tripods around a subject in one go (e.g. 4 or 6 angles), all aimed at it.
+Place a ring of tripods around a subject in one go (e.g. 4 or 6 angles), all aimed at it. If any name is taken, no cameras are placed.
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
@@ -433,7 +433,7 @@ The tripods of the world and dimension the player is in, as JSON (name, group, x
 
 ### `tripod_update`
 
-Edit a tripod: any of x, y, z, yaw, pitch, fov, enabled, rename (new_name), look_at [x,y,z] (re-aim), track (target object, or null to stop tracking).
+Edit a tripod: any of x, y, z, yaw, pitch, fov, enabled, rename (new_name must be unused across worlds), look_at [x,y,z] (re-aim), track (target object, or null to stop tracking).
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
@@ -515,7 +515,7 @@ Look through a tripod (live).
 
 ### `tripod_remove`
 
-Remove a tripod by name, a whole group (name prefix before the first _ ), or all. Group and all only touch the current world and dimension unless everywhere=true.
+Remove a tripod by name, a whole group (name prefix before the first _ ), or all. Only affects the current world and dimension. Group and all can use everywhere=true to include other worlds.
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
