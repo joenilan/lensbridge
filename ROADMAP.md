@@ -154,7 +154,7 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 
 ## 0.7.2+mc26.4: Minecraft 26.4 / 26.4.1 on NeoForge beta (2026-12-19)
 
-- [x] Ported the 26.3 edition to Minecraft 26.4 and 26.4.1 on NeoForge **26.4.0.34-beta** (a beta build; the mod
+- [x] Ported the 26.3 edition to Minecraft 26.4 and 26.4.1 on NeoForge **26.4.0.34-beta** and **26.4.1.3-beta** respectively (the mod
       declares `[26.4,26.5)` and the stores list 26.4 and 26.4.1). Build: Gradle 9.8.2, ModDevGradle 2.0.148, Java 25.
 - [x] 26.4 changes: `RenderGuiEvent.Post` → `RenderHudEvent.Post`; `GuiPipeline`/`TextureResources` in CaptureNotice;
       static `test_skin.png` resource (DynamicTexture removed); `StringArgument`; serializable client-command camera-name
@@ -167,7 +167,11 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       Iris 1.12.5 and Dynamic FPS 3.11.12 loaded, Iris shaders toggled off/on through Lensbridge with Complementary
       Reimagined r5.9.3 (screenshots and MP4s verified). Not run: dedicated server/multiplayer, Agentlink-linked mode,
       Alt+ hotkeys via physical keyboard.
-- [ ] Publish (wait for a stable NeoForge 26.4 release or owner go-ahead to ship beta).
+- [x] Checked the packaged 0.7.2 NeoForge jar on 26.4 and 26.4.1 on 2026-12-20. Install NeoForge for your exact game version. We tested 26.4.0.34-beta on 26.4 and 26.4.1.3-beta on 26.4.1.
+      Each version passed twice on X11 with Mesa llvmpipe OpenGL, once without extras and once with Sodium 0.9.4, Iris 1.12.5, Dynamic FPS 3.11.12 and Complementary Reimagined r5.9.3.
+      Each run entered and deleted two disposable worlds, moved and released the camera, exported a 12-frame orbit with 12 distinct decoded frames and exited normally.
+      Native Vulkan and dedicated servers remain unverified.
+- [ ] Publish the 26.4 / 26.4.1 NeoForge beta after owner approval.
 
 ## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
 
