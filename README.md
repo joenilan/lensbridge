@@ -171,6 +171,8 @@ There are also group enable/disable controls and **Shoot enabled**. Thumbnails r
 
 Cameras belong to the world (server address or singleplayer world folder) and dimension they were placed in; the page, the hotkeys, `/lensbridge cameras` and the props show only the current one's. Cameras saved by older versions have no world on record and show everywhere. The page reloads its cards by itself when cameras change in game.
 
+Camera names are shared across worlds. Placing a camera, creating a ring or renaming a camera stops if the new name is already taken. Use `tripod_update` to edit a camera in your current world and dimension. At the title screen the local list is empty. Only an explicit `everywhere=true` can remove groups or all cameras across worlds.
+
 **Getting out of any camera mode:** press **Esc** (or Backspace) in game. It cancels an edit, lands the drone, or leaves a previewed camera, and only opens the pause menu when no camera mode is active. The panel's **Back to my view** button (or the `exit_camera` tool) does the same, and also releases a director camera that was active but hidden. `restore` (tool) or `/lensbridge restore` puts back what `scene` and `window_size` changed: world freeze, the `advance_time` gamerule, shaders, window size / fullscreen.
 
 ### In-game camera controls (for players)
@@ -232,11 +234,12 @@ camera_release {}
 
 **Speed is always true unless you ask for a timelapse.**
 - `record` captures in **real time**: frames stream straight into ffmpeg, and if a grab is late the previous frame is repeated, so a 7 s clip is exactly 7 s of game time.
-- `capture_orbit`, `capture_path`, `capture_program` and `multicam` render frame by frame, so the camera is always smooth. `world` controls the world during the render:
-  - `sync` (default): the server tick rate is scaled to the capture speed, and frames are paced when capture is faster than real time, so mobs move at their true speed.
+- `capture_orbit`, `capture_path` and `capture_program` render frame by frame, so the camera is always smooth. `world` controls the world during the render:
+  - `sync` (default) temporarily adjusts the tick rate for everyone on the server. Lensbridge requests the original rate again when the render finishes or the encoder fails. Stay connected through export. Use `free` to leave the server clock alone.
   - `step`: frozen, then stepped exactly 20/fps ticks per frame, for perfect smoothness.
   - `frozen`: everything held still.
   - `free`: the world runs at full speed = a timelapse look.
+- `multicam` freezes and steps the world to capture each camera at the same instant.
 - **Timelapse on purpose:** `record {"seconds":120,"timelapse_interval":2}` takes one frame every 2 s of game time.
 
 ---

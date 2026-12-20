@@ -114,7 +114,7 @@ public final class DroneTools {
 
         // ------------------------------------------------------------------ tripods
         s.register(new Tool("tripod_place", "Place a named fixed camera (tripod) - at the current view, or at x/y/z aimed at look_at "
-                + "or tracking a target. Use several around a subject for multiple angles.",
+                + "or tracking a target. Use a unique name across worlds. To change an existing camera use tripod_update.",
                 new Schema().prop("name", "string", "Default tripod_N").prop("x", "number", "").prop("y", "number", "").prop("z", "number", "")
                         .prop("look_at", "array", "[x,y,z] fixed aim point").prop("target", "object", "Track a subject instead (aims every frame)")
                         .prop("fov", "number", "Degrees").build(),
@@ -130,23 +130,29 @@ public final class DroneTools {
                         pitch = yp[1];
                     }
                     String name = a.str("name", Tripods.nextName());
-                    Tripods.put(new Tripods.Tripod(name, pos, yaw, pitch, (float) a.num("fov", v.fov()), a.has("target") ? a.obj("target") : null));
+                    Tripods.place(List.of(new Tripods.Tripod(name, pos, yaw, pitch, (float) a.num("fov", v.fov()),
+                            a.has("target") ? a.obj("target") : null)));
                     return Result.text("Tripod '" + name + "' placed (" + Tripods.here().size() + " in this world and dimension)");
                 }));
 
-        s.register(new Tool("tripod_ring", "Place a ring of tripods around a subject in one go (e.g. 4 or 6 angles), all aimed at it.",
+        s.register(new Tool("tripod_ring", "Place a ring of tripods around a subject in one go (e.g. 4 or 6 angles), all aimed at it. If any name is taken, no cameras are placed.",
                 new Schema().req("cx", "number", "").req("cy", "number", "").req("cz", "number", "")
                         .prop("count", "integer", "Default 4").prop("radius", "number", "Default 5").prop("height", "number", "Above the subject (default 1.5)")
                         .prop("start_angle", "number", "Degrees (default 45)").prop("fov", "number", "").prop("prefix", "string", "Name prefix (default 'ring')").build(),
                 a -> {
                     Vec3 c = new Vec3(a.num("cx"), a.num("cy"), a.num("cz"));
                     int n = a.i("count", 4);
+                    if (n < 1) {
+                        throw new IllegalArgumentException("Count must be positive.");
+                    }
+                    List<Tripods.Tripod> ring = new ArrayList<>();
                     for (int i = 0; i < n; i++) {
                         double ang = Math.toRadians(a.num("start_angle", 45) + 360.0 * i / n);
                         Vec3 p = c.add(Math.sin(ang) * a.num("radius", 5), a.num("height", 1.5), Math.cos(ang) * a.num("radius", 5));
                         float[] yp = DirectorCamera.lookAt(p, c);
-                        Tripods.put(new Tripods.Tripod(a.str("prefix", "ring") + "_" + (i + 1), p, yp[0], yp[1], (float) a.num("fov", 0), null));
+                        ring.add(new Tripods.Tripod(a.str("prefix", "ring") + "_" + (i + 1), p, yp[0], yp[1], (float) a.num("fov", 0), null));
                     }
+                    Tripods.place(ring);
                     return Result.text(n + " tripods placed around " + c);
                 }));
 
@@ -161,30 +167,21 @@ public final class DroneTools {
         }));
 
         s.register(new Tool("tripod_remove", "Remove a tripod by name, a whole group (name prefix before the first _ ), or all. "
-                + "Group and all only touch the current world and dimension unless everywhere=true.",
+                + "Only affects the current world and dimension. Group and all can use everywhere=true to include other worlds.",
                 new Schema().prop("name", "string", "").prop("group", "string", "e.g. 'sheet' removes sheet_wide, sheet_close...")
                         .prop("all", "boolean", "").prop("everywhere", "boolean", "With group/all: every world and dimension").build(), a -> {
                     boolean everywhere = a.bool("everywhere", false);
                     if (a.bool("all", false)) {
-                        if (everywhere) {
-                            Tripods.clear();
-                            return Result.text("All tripods removed, in every world");
-                        }
-                        List<Tripods.Tripod> here = Tripods.here();
-                        here.forEach(t -> Tripods.remove(t.name()));
-                        return Result.text("Removed the " + here.size() + " tripod(s) of this world and dimension");
+                        int count = Tripods.removeMatching(t -> true, everywhere);
+                        return Result.text("Removed " + count + " tripod(s)" + (everywhere ? " across all worlds" : " here"));
                     }
                     if (a.has("group")) {
-                        String g = a.str("group");
-                        int n = 0;
-                        for (Tripods.Tripod t : Tripods.list(everywhere)) {
-                            if (t.group().equals(g) && Tripods.remove(t.name())) {
-                                n++;
-                            }
-                        }
-                        return Result.text("Removed " + n + " tripod(s) in group " + g);
+                        String group = a.str("group");
+                        int count = Tripods.removeMatching(t -> t.group().equals(group), everywhere);
+                        return Result.text("Removed " + count + " tripod(s) in group " + group);
                     }
-                    return Result.text(Tripods.remove(a.str("name")) ? "removed" : "no such tripod");
+                    String name = a.str("name");
+                    return Result.text(Tripods.removeMatching(t -> t.name().equals(name), false) == 1 ? "removed" : "no such tripod here");
                 }));
 
         s.register(new Tool("tripod_view", "Look through a tripod (live).", new Schema().req("name", "string", "").build(), a -> {

@@ -168,8 +168,9 @@ public final class Tripods {
 
     /** A camera with no world/dimension (saved by an older version) counts as being everywhere. */
     private static boolean isHere(Tripod t, @Nullable String world, @Nullable String dim) {
-        return (t.world() == null || world == null || t.world().equals(world))
-                && (t.dim() == null || dim == null || t.dim().equals(dim));
+        return world != null && dim != null
+                && (t.world() == null || t.world().equals(world))
+                && (t.dim() == null || t.dim().equals(dim));
     }
 
     /** The cameras of the world and dimension the player is in now (a copy). Cameras are global on disk, not in use. */
@@ -192,6 +193,61 @@ public final class Tripods {
         return everywhere ? new ArrayList<>(all().values()) : here();
     }
 
+    private static void requireNewName(String name) {
+        if (name.isBlank() || name.chars().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("Choose a nonblank camera name without control characters.");
+        }
+        if (map().containsKey(name)) {
+            throw new IllegalArgumentException("Camera name already in use: " + name + ". Choose another or edit the existing camera.");
+        }
+    }
+
+    /** Check the whole ring before adding any camera. A collision in another world also counts. */
+    public static synchronized void place(List<Tripod> cameras) {
+        String world = currentWorld();
+        String dim = currentDim();
+        var names = new java.util.HashSet<String>();
+        for (Tripod t : cameras) {
+            if (world == null || !world.equals(t.world()) || dim == null || !dim.equals(t.dim())) {
+                throw new IllegalStateException("Join a world before placing cameras.");
+            }
+            requireNewName(t.name());
+            if (!names.add(t.name())) {
+                throw new IllegalArgumentException("Duplicate camera name: " + t.name());
+            }
+        }
+        cameras.forEach(t -> map().put(t.name(), t));
+        save();
+    }
+
+    /** A stale browser operation must never overwrite a newer camera or revive a removed one. */
+    public static synchronized void update(Tripod old, Tripod next) {
+        if (map().get(old.name()) != old || !isHere(old, currentWorld(), currentDim())) {
+            throw new IllegalStateException("Camera changed or is no longer here. Refresh the camera list.");
+        }
+        boolean rename = !old.name().equals(next.name());
+        if (rename) {
+            requireNewName(next.name());
+            map().remove(old.name());
+        }
+        map().put(next.name(), next);
+        save();
+        if (rename) {
+            deleteThumb(old.name());
+        }
+    }
+
+    /** Resolve scope and remove as one operation so a reused name cannot select another camera. */
+    public static synchronized int removeMatching(java.util.function.Predicate<Tripod> match, boolean everywhere) {
+        List<String> names = list(everywhere).stream().filter(match).map(Tripod::name).toList();
+        if (!names.isEmpty()) {
+            names.forEach(map()::remove);
+            save();
+            names.forEach(Tripods::deleteThumb);
+        }
+        return names.size();
+    }
+
     public static synchronized void put(Tripod t) {
         map().put(t.name(), t);
         save();
@@ -204,13 +260,6 @@ public final class Tripods {
             deleteThumb(name);
         }
         return r;
-    }
-
-    public static synchronized void clear() {
-        List<String> names = new ArrayList<>(map().keySet());
-        map().clear();
-        save();
-        names.forEach(Tripods::deleteThumb);
     }
 
     /** Names are reused (tripod_1 again after a removal): without this a new camera would show a removed one's picture. */

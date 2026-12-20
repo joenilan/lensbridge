@@ -39,6 +39,30 @@ public final class Rendering {
         Game.run(() -> Game.mc().player.connection.sendCommand(c));
     }
 
+    /** Keep tick commands on the original connection even if the player disconnects during export. */
+    private record TickState(net.minecraft.client.multiplayer.ClientPacketListener connection, float rate, boolean frozen) {
+        static TickState read() {
+            return Game.call(() -> {
+                var mc = Game.mc();
+                if (mc.player == null || mc.level == null) {
+                    throw new IllegalStateException("Join a world before rendering.");
+                }
+                var ticks = mc.level.tickRateManager();
+                return new TickState(mc.player.connection, ticks.tickrate(), ticks.isFrozen());
+            });
+        }
+
+        void send(String command) {
+            Game.run(() -> {
+                var player = Game.mc().player;
+                if (player == null || player.connection != connection) {
+                    throw new IllegalStateException("World disconnected during capture.");
+                }
+                connection.sendCommand(command);
+            });
+        }
+    }
+
     /** Render {@code frames} frames; {@code setup} positions the camera / clock for frame i (called off-thread). */
     public static Result render(String name, int fps, int frames, IntConsumer setup, String world, boolean hideHud, boolean gif) {
         String mode = world == null ? "sync" : world.toLowerCase(Locale.ROOT);
@@ -59,24 +83,27 @@ public final class Rendering {
     }
 
     private static Result renderInner(String name, int fps, int frames, IntConsumer setup, String world, boolean hideHud, boolean gif) {
-        VideoStream video = Capture.stream(name, fps);   // first: if the encoder can't start, nothing has been changed yet
+        TickState ticks = TickState.read();
+        VideoStream video = Capture.stream(name, fps);
         String mode = world == null ? "sync" : world.toLowerCase(Locale.ROOT);
-        double ticksPerFrame = 20.0 / fps;
+        double baseRate = mode.equals("sync") ? ticks.rate() : 20.0;
+        double ticksPerFrame = baseRate / fps;
         long stepped = 0;
         long started = System.nanoTime();
         boolean hudBefore = false;
         boolean hudRead = false;
         boolean froze = false;
         double avgFrameSeconds = -1;
-        float lastRate = 20;
+        float lastRate = ticks.rate();
+        boolean changedRate = false;
         try {
             // inside the try: if one of these fails (left the world, a timeout), the encoder is still closed and
             // whatever was already changed is put back
             hudBefore = Game.call(Game::hudHidden);
             hudRead = true;
             Game.run(() -> Game.setHudHidden(hideHud));
-            if ((mode.equals("frozen") || mode.equals("step")) && !worldFrozen()) {
-                cmd("tick freeze");
+            if ((mode.equals("frozen") || mode.equals("step")) && !ticks.frozen()) {
+                ticks.send("tick freeze");
                 froze = true;
                 Game.sleep(150);
             }
@@ -90,14 +117,14 @@ public final class Rendering {
                     if (need > stepped) {
                         int whole = (int) (need - stepped);
                         stepped = need;
-                        cmd("tick step " + whole);
+                        ticks.send("tick step " + whole);
                         Game.sleep(55L * whole);
                     }
                     forcedPartial = (float) (t - Math.floor(t));
                 }
                 if (mode.equals("sync")) {
                     // capture faster than real time: wait, so the world never gets ahead of the video (no slow motion)
-                    long due = started + (long) (i * 1e9 / fps * (20.0 / lastRate));
+                    long due = started + (long) (i * 1e9 / fps * (baseRate / lastRate));
                     long now = System.nanoTime();
                     if (due > now) {
                         Game.sleep((due - now) / 1_000_000L);
@@ -112,10 +139,11 @@ public final class Rendering {
                 }
                 // sync: game should advance 1/fps seconds of game time per captured frame
                 if (mode.equals("sync") && avgFrameSeconds > 0 && (i == 3 || i % 10 == 0)) {
-                    float rate = (float) Math.max(1.0, Math.min(20.0, ticksPerFrame / avgFrameSeconds));
+                    float rate = (float) Math.max(1.0, Math.min(baseRate, ticksPerFrame / avgFrameSeconds));
                     if (Math.abs(rate - lastRate) > 0.4) {
                         lastRate = rate;
-                        cmd(String.format(Locale.ROOT, "tick rate %.2f", rate));
+                        ticks.send("tick rate " + rate);
+                        changedRate = true;
                     }
                 }
             }
@@ -126,18 +154,17 @@ public final class Rendering {
             boolean hud = hudBefore;
             boolean restoreHud = hudRead;
             boolean unfreeze = froze;
-            boolean resetRate = mode.equals("sync") && lastRate != 20;
             try {
                 video.close();
             } finally {
                 try {
-                    if (resetRate) {
-                        cmd("tick rate 20");
+                    if (changedRate) {
+                        ticks.send("tick rate " + ticks.rate());
                     }
                 } finally {
                     try {
                         if (unfreeze) {
-                            cmd("tick unfreeze"); // leave the world as we found it
+                            ticks.send("tick unfreeze"); // leave the world as we found it
                         }
                     } finally {
                         if (restoreHud) {
@@ -211,7 +238,8 @@ public final class Rendering {
 
     private static Result recordInner(String name, int fps, double seconds, double timelapseInterval, boolean hideHud, boolean gif,
                                       java.util.function.BooleanSupplier keepGoing) {
-        VideoStream video = Capture.stream(name, fps);   // first: if the encoder can't start, nothing has been changed yet
+        TickState ticks = TickState.read();
+        VideoStream video = Capture.stream(name, fps);
         long t0 = System.nanoTime();
         int written = 0;
         int grabbed = 0;
