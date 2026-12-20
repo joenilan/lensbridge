@@ -152,6 +152,11 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [ ] With no world open, `tripod_list` still lists cameras
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
 
+## Minecraft 26.4 and 26.4.1 · 2026-12-20
+
+- [x] Published Lensbridge 0.7.2 on [Fabric Release](https://github.com/joenilan/lensbridge/tree/mc/26.4-fabric) and [NeoForge Beta](https://github.com/joenilan/lensbridge/tree/mc/26.4). One jar per loader supports both game versions.
+- [x] Checked saved camera isolation, name conflicts, synchronized export, tick-rate recovery and clean shutdown in both editions. The 1.21.11 and 26.3 builds remain separate.
+
 ## 0.7.2: the player sees every shot (2026-12-03)
 
 - [x] Owner, 2026-12-03, during the Pondlight shoot: single screenshots showed nothing at all; the window sat on the
