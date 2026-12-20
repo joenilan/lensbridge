@@ -12,6 +12,7 @@ import com.mojang.logging.LogUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -117,6 +118,7 @@ public final class Lensbridge {
         }
         try {
             server.start();
+            ClientLifecycleEvents.CLIENT_STOPPING.register(client -> server.stop());
         } catch (Exception e) {
             LOGGER.error("Lensbridge could not start on {}:{}", config.host, config.port, e);
             // remembered, so Alt+C and /lensbridge connect say this instead of pointing at whatever owns the port

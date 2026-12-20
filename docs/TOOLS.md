@@ -1,4 +1,4 @@
-# Lensbridge tool reference
+# Lensbridge tool reference for Fabric on Minecraft 26.4 and 26.4.1
 
 *Generated from a running Lensbridge by `tools/gen_tool_reference.py` (78 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 

@@ -171,7 +171,12 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       `stage_build`/`stage_shoot` + 2-angle `multicam` MP4s; images verified. Repeated with Sodium 0.9.4, Iris 1.12.5
       and Dynamic FPS 3.11.11 loaded, Iris shaders toggled off/on through Lensbridge with Complementary Reimagined
       r5.9.3 (screenshots and MP4s verified). Not run: dedicated server/multiplayer, physical Alt+ keyboard hotkeys.
-- [ ] Publish (owner go-ahead needed).
+- [x] Stop the built-in HTTP server on Fabric CLIENT_STOPPING. This fixes the post-main shutdown watchdog crash on both game versions.
+- [x] Checked the packaged 0.7.2 Fabric jar on 26.4 and 26.4.1 on 2026-12-20. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.169.4+26.4 on 26.4 and 0.170.0+26.4.1 on 26.4.1.
+      Each version passed twice on X11 with Mesa llvmpipe OpenGL, once without extras and once with Sodium 0.9.4, Iris 1.12.5, Dynamic FPS 3.11.11 and Complementary Reimagined r5.9.3.
+      Each run entered and deleted two disposable worlds, moved and released the camera, exported a 12-frame orbit with 12 distinct decoded frames and exited normally.
+      Native Vulkan and dedicated servers remain unverified.
+- [ ] Publish the 26.4 / 26.4.1 Fabric beta after owner approval.
 
 ## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
 

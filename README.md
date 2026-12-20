@@ -47,7 +47,13 @@ The rest of this file is the technical overview.
 
 ## Install
 
-1. Put `lensbridge-fabric-<version>+mc26.4.jar` in your client's `mods/` folder (MC 26.4 and 26.4.1, Fabric Loader 0.20 or newer, Fabric API for your Minecraft version, Java 25; the 1.21.11 edition is on `main`, the 26.3 edition on `mc/26.3`, and the NeoForge 26.4 beta edition on `mc/26.4`). One jar covers Minecraft 26.4 and 26.4.1. It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below). Tested with Sodium 0.9.4, Iris 1.12.5 (including Complementary Reimagined r5.9.3) and Dynamic FPS 3.11.x on 26.4.
+The **Fabric beta** supports Minecraft **26.4 and 26.4.1** with Java 25. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.169.4+26.4 on 26.4 and 0.170.0+26.4.1 on 26.4.1.
+
+We tested world changes, camera controls, video export and shutdown on software OpenGL, both with and without Sodium, Iris, Dynamic FPS and Complementary Reimagined. Native Vulkan and dedicated servers remain unverified.
+
+The two 26.4 editions live on `mc/26.4` (NeoForge) and `mc/26.4-fabric` (Fabric). Earlier NeoForge builds remain on `main` (1.21.11) and `mc/26.3` (26.3).
+
+1. Put `lensbridge-fabric-0.7.2+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json

@@ -13,19 +13,18 @@ This guide is for players. It needs no coding.
 
 ## 1. Install
 
-### Get Minecraft 26.4 with Fabric
+### Choose Minecraft 26.4 or 26.4.1 with Fabric
 
-This is the 26.4 **Fabric** edition of Lensbridge for Minecraft **26.4 and 26.4.1** (there are also NeoForge editions for 26.4 beta, 26.3 and 1.21.11; get the one that matches your game and loader). Minecraft 26.4 runs on Java 25, which the launchers install for you.
+This beta uses Java 25. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.169.4+26.4 on 26.4 and 0.170.0+26.4.1 on 26.4.1.
 
-Pick the launcher you use:
-- **Prism Launcher:** Add Instance → Minecraft **26.4** → Mod loader **Fabric** → OK. Right-click the instance → **Folder** → open `mods`.
-- **CurseForge app:** Minecraft → Create Custom Profile → **26.4**, **Fabric** → Create. On the profile, **⋯** → **Open Folder** → `mods`.
-- **Modrinth App:** **+** → **26.4**, **Fabric** → Create. Instance → **⋯** → **Open folder** → `mods`.
-- **Official launcher:** install Fabric Loader 0.20 or newer for Minecraft 26.4 from fabricmc.net, start the Fabric profile once, then open `.minecraft/mods` (`%APPDATA%\.minecraft\mods` on Windows, `~/Library/Application Support/minecraft/mods` on macOS, `~/.minecraft/mods` on Linux).
+- In **Prism Launcher**, **CurseForge** or **Modrinth App**, create a profile with the game version you play and select **Fabric**. Open the profile folder and find `mods`.
+- In the **official launcher**, run the Fabric installer for your game version, start that profile once, then close the game and open its `mods` folder.
 
 ### Add Lensbridge
-- Put `lensbridge-fabric-<version>+mc26.4.jar` **and Fabric API for Minecraft 26.4** in that `mods` folder (don't unzip them). One Lensbridge jar covers Minecraft 26.4 and 26.4.1.
-- Lensbridge only runs on **your** computer (the client). Servers don't need it, and it works on any server.
+
+Put `lensbridge-fabric-0.7.2+mc26.4.jar` in `mods` alongside Fabric API. Remove older Lensbridge jars from that profile and leave the new jar zipped. One Fabric file covers both versions. Servers can install Lensbridge to set permissions.
+
+We verified this beta on OpenGL. Native Vulkan remains unverified. The Fabric bridge now closes when Minecraft quits.
 
 ### Install ffmpeg (for video)
 Stills work without it; videos need it.
