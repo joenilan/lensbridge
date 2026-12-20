@@ -178,7 +178,7 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       Native Vulkan and dedicated servers remain unverified.
 - [x] Reject placement, ring and rename collisions before writing. Scope edits and removals to the loaded world and dimension unless a group or bulk removal explicitly requests all worlds.
 - [x] Restore the original tick rate on the same connection after a synchronized render, including encoder failure. Shared server timing still changes during the render.
-- [ ] Publish the 26.4 / 26.4.1 Fabric release after owner approval with `--loader fabric --channel release`.
+- [x] Published the [26.4 / 26.4.1 Fabric release](https://apps.zombie.digital/lensbridge) on 2026-12-20. Submitted the same file to Modrinth and CurseForge.
 
 ### Camera and export regression checks for 26.4.x
 
