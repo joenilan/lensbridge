@@ -49,7 +49,7 @@ The rest of this file is the technical overview.
 
 The **NeoForge beta** supports Minecraft **26.4 and 26.4.1** with Java 25. Install NeoForge for your exact game version. We tested 26.4.0.34-beta on 26.4 and 26.4.1.3-beta on 26.4.1.
 
-We tested world changes, camera controls, video export and shutdown on software OpenGL, both with and without Sodium, Iris, Dynamic FPS and Complementary Reimagined. Native Vulkan and dedicated servers remain unverified.
+We tested world changes, camera controls, video export and shutdown on software OpenGL, both with and without Sodium, Iris, Dynamic FPS and Complementary Reimagined. We haven’t tested dedicated servers.
 
 The two 26.4 editions live on `mc/26.4` (NeoForge) and `mc/26.4-fabric` (Fabric). Earlier NeoForge builds remain on `main` (1.21.11) and `mc/26.3` (26.3).
 

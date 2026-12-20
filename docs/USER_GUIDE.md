@@ -15,7 +15,7 @@ This guide is for players. It needs no coding.
 
 ### Choose Minecraft 26.4 or 26.4.1 with NeoForge
 
-This beta uses Java 25. Install NeoForge for your exact game version. We tested 26.4.0.34-beta on 26.4 and 26.4.1.3-beta on 26.4.1.
+The NeoForge beta uses Java 25. Install NeoForge for your exact game version. We tested 26.4.0.34-beta on 26.4 and 26.4.1.3-beta on 26.4.1.
 
 - In **Prism Launcher**, **CurseForge** or **Modrinth App**, create a profile with the game version you play and select **NeoForge**. Open the profile folder and find `mods`.
 - In the **official launcher**, run the NeoForge installer for your game version, start that profile once, then close the game and open its `mods` folder.
@@ -23,8 +23,6 @@ This beta uses Java 25. Install NeoForge for your exact game version. We tested 
 ### Add Lensbridge
 
 Put `lensbridge-0.7.2+mc26.4.jar` in `mods`. Remove older Lensbridge jars from that profile and leave the new jar zipped. One NeoForge file covers both versions. Servers can install Lensbridge to set permissions.
-
-We verified this beta on OpenGL. Native Vulkan remains unverified.
 
 ### Install ffmpeg (for video)
 Stills work without it; videos need it.
