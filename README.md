@@ -47,9 +47,9 @@ The rest of this file is the technical overview.
 
 ## Install
 
-The **Fabric beta** supports Minecraft **26.4 and 26.4.1** with Java 25. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.169.4+26.4 on 26.4 and 0.170.0+26.4.1 on 26.4.1.
+The **Fabric release** supports Minecraft **26.4 and 26.4.1** with Java 25. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.169.4+26.4 on 26.4 and 0.170.0+26.4.1 on 26.4.1.
 
-We tested world changes, camera controls, video export and shutdown on software OpenGL, both with and without Sodium, Iris, Dynamic FPS and Complementary Reimagined. Native Vulkan and dedicated servers remain unverified.
+We tested world changes, camera controls, video export and shutdown on software OpenGL, both with and without Sodium, Iris, Dynamic FPS and Complementary Reimagined. We haven’t tested dedicated servers.
 
 The two 26.4 editions live on `mc/26.4` (NeoForge) and `mc/26.4-fabric` (Fabric). Earlier NeoForge builds remain on `main` (1.21.11) and `mc/26.3` (26.3).
 

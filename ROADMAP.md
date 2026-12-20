@@ -176,7 +176,7 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
       Each version passed twice on X11 with Mesa llvmpipe OpenGL, once without extras and once with Sodium 0.9.4, Iris 1.12.5, Dynamic FPS 3.11.11 and Complementary Reimagined r5.9.3.
       Each run entered and deleted two disposable worlds, moved and released the camera, exported a 12-frame orbit with 12 distinct decoded frames and exited normally.
       Native Vulkan and dedicated servers remain unverified.
-- [ ] Publish the 26.4 / 26.4.1 Fabric beta after owner approval.
+- [ ] Publish the 26.4 / 26.4.1 Fabric release after owner approval with `--loader fabric --channel release`.
 
 ## 0.7.2+mc26.3: the player sees every shot (main's 0.7.1 and 0.7.2, carried 2026-12-03)
 
