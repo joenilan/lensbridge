@@ -6,7 +6,7 @@
 
 ## Choose your Minecraft edition
 
-Lensbridge 0.7.2 supports **Minecraft 26.4 and 26.4.1** with Java 25. [Download one jar for your loader](https://apps.zombie.digital/lensbridge). Each jar works on both game versions.
+Lensbridge 0.7.3 supports **Minecraft 26.4 and 26.4.1** with Java 25. [Download one jar for your loader](https://apps.zombie.digital/lensbridge). Each jar works on both game versions.
 
 | Edition | Requirements | Guide |
 | --- | --- | --- |
