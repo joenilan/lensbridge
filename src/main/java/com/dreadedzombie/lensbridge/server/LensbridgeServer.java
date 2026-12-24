@@ -69,13 +69,13 @@ public final class LensbridgeServer {
             .defineEnum("serverAgentLevel", Level.READ);
     public static final ModConfigSpec SPEC = B.build();
 
-    public static final PermissionNode<Boolean> CAMERAS_NODE = new PermissionNode<>(MODID, "free_cameras",
-            PermissionTypes.BOOLEAN, (player, uuid, ctx) -> allowed(CAMERAS.get(), player, true));
-    public static final PermissionNode<Boolean> CONTROL_NODE = new PermissionNode<>(MODID, "ai_control",
-            PermissionTypes.BOOLEAN, (player, uuid, ctx) -> allowed(CONTROL.get(), player, false));
-    public static final PermissionNode<String> AGENT_NODE = new PermissionNode<>(MODID, "server_agent",
-            PermissionTypes.STRING, (player, uuid, ctx) -> allowed(SERVER_AGENT.get(), player, false)
-                    ? SERVER_AGENT_LEVEL.get().name().toLowerCase(java.util.Locale.ROOT) : "none");
+    public static final PermissionNode<Boolean> CAMERAS_NODE = new PermissionNode<Boolean>(MODID, "free_cameras",
+            PermissionTypes.BOOLEAN, new NodeDefault(player -> allowed(CAMERAS.get(), player, true)));
+    public static final PermissionNode<Boolean> CONTROL_NODE = new PermissionNode<Boolean>(MODID, "ai_control",
+            PermissionTypes.BOOLEAN, new NodeDefault(player -> allowed(CONTROL.get(), player, false)));
+    public static final PermissionNode<String> AGENT_NODE = new PermissionNode<String>(MODID, "server_agent",
+            PermissionTypes.STRING, new NodeDefault(player -> allowed(SERVER_AGENT.get(), player, false)
+                    ? SERVER_AGENT_LEVEL.get().name().toLowerCase(java.util.Locale.ROOT) : "none"));
 
     /** Last rule sent to each player, so changes (op/deop, gamemode, permission edits) are pushed within seconds. */
     private static final Map<UUID, Integer> SENT = new HashMap<>();

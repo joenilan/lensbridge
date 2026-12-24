@@ -47,13 +47,13 @@ The rest of this file is the technical overview.
 
 ## Install
 
-The **NeoForge beta** supports Minecraft **26.4 and 26.4.1** with Java 25. Install NeoForge for your exact game version. We tested 26.4.0.34-beta on 26.4 and 26.4.1.3-beta on 26.4.1.
+The **NeoForge beta** supports Minecraft **26.4 and 26.4.1** with Java 25. Install NeoForge for your exact game version. We tested 26.4.0.34-beta on 26.4 and 26.4.1.5-beta on 26.4.1. On NeoForge 26.4.1.4-beta or newer, use Lensbridge 0.7.3: a server with 0.7.2 crashes when a player joins.
 
-We tested world changes, camera controls, video export and shutdown on software OpenGL, both with and without Sodium, Iris, Dynamic FPS and Complementary Reimagined. We haven’t tested dedicated servers.
+We tested world changes, camera controls, video export and shutdown on software OpenGL, both with and without Sodium, Iris, Dynamic FPS and Complementary Reimagined. Those checks used 0.7.2. For 0.7.3 we checked joining a dedicated server and its permissions.
 
 The two 26.4 editions live on `mc/26.4` (NeoForge) and `mc/26.4-fabric` (Fabric). Earlier NeoForge builds remain on `main` (1.21.11) and `mc/26.3` (26.3).
 
-1. Put `lensbridge-0.7.2+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
+1. Put `lensbridge-0.7.3+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json

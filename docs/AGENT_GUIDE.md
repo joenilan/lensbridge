@@ -6,7 +6,7 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ## 0. Connect
 
-This guide covers the Lensbridge 0.7.2 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This guide covers the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

@@ -152,6 +152,13 @@ dimension. Still not run: the panic key (needs a real key press), and the camera
 - [x] With no world open, local camera lists are empty and local removal selects nothing.
 - [ ] `restore` does not put back time of day or weather; a freeze made by `stage_build` is undone by `stage_clear`, not `restore`
 
+## 0.7.3+mc26.4: permission checks on newer NeoForge betas (2026-12-23)
+
+- [x] NeoForge 26.4.1.4-beta changed the first argument of `PermissionResolver.resolve`. On that build and newer, a server
+      with 0.7.2 threw `AbstractMethodError` and crashed as soon as a player joined. `server/NodeDefault` answers both forms.
+- [x] Dedicated servers on 26.4.0.34-beta and 26.4.1.5-beta gave the right answers for an operator and an ordinary player.
+      On 26.4.1.5-beta a real client joined and stayed connected while its operator status changed.
+
 ## 0.7.2+mc26.4: Minecraft 26.4 / 26.4.1 on NeoForge beta (2026-12-19)
 
 - [x] Ported the 26.3 edition to Minecraft 26.4 and 26.4.1 on NeoForge **26.4.0.34-beta** and **26.4.1.3-beta** respectively (the mod
