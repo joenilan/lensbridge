@@ -53,7 +53,7 @@ We tested world changes, camera controls, video export and shutdown on software 
 
 The two 26.4 editions live on `mc/26.4` (NeoForge) and `mc/26.4-fabric` (Fabric). Earlier NeoForge builds remain on `main` (1.21.11) and `mc/26.3` (26.3).
 
-1. Put `lensbridge-fabric-0.7.2+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
+1. Put `lensbridge-fabric-0.7.3+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json
