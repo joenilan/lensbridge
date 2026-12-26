@@ -37,11 +37,16 @@ public final class Game {
 
     /** Run on the client thread and wait for the result (throws on timeout / error). */
     public static <T> T call(Supplier<T> task) {
+        return call(task, 10);
+    }
+
+    /** World creation can block the client thread during initial chunk generation. */
+    public static <T> T call(Supplier<T> task, long timeoutSeconds) {
         if (mc().isSameThread()) {
             return task.get();
         }
         try {
-            return mc().submit(task).get(10, TimeUnit.SECONDS);
+            return mc().submit(task).get(timeoutSeconds, TimeUnit.SECONDS);
         } catch (Exception e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             throw new RuntimeException(cause.getMessage() == null ? cause.toString() : cause.getMessage(), cause);

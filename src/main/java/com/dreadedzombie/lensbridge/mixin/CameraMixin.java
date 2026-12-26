@@ -2,12 +2,12 @@ package com.dreadedzombie.lensbridge.mixin;
 
 import com.dreadedzombie.lensbridge.DirectorCamera;
 import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -53,13 +53,14 @@ public abstract class CameraMixin {
         }
     }
 
-    // Camera.update computes this.fov and passes it to setupPerspective before alignWithEntity runs.
-    @Inject(method = "update", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/Camera;setupPerspective(FFFFF)V", shift = At.Shift.BEFORE))
-    private void lensbridge$fov(DeltaTracker deltaTracker, CallbackInfo ci) {
-        if (DirectorCamera.shown() && DirectorCamera.fov > 0) {
-            this.fov = DirectorCamera.fov;
-        }
+    // At the call site the old field value is already on the stack. Set both the
+    // perspective argument and the field used for subsequent culling calculations.
+    @ModifyArg(method = "update", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Camera;setupPerspective(FFFFF)V"), index = 2)
+    private float lensbridge$fov(float original) {
+        if (DirectorCamera.restoringPlayerView || !DirectorCamera.shown() || DirectorCamera.fov <= 0) return original;
+        this.fov = DirectorCamera.fov;
+        return this.fov;
     }
 
     @Inject(method = "isDetached", at = @At("HEAD"), cancellable = true)

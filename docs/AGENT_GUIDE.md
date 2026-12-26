@@ -41,6 +41,10 @@ The optional source tool `python3 tools/bee_flight.py flight.zip` generates a da
 2. Run `function lb_flight:start` once. Export a synchronized film covering the full path before running it again. At 24 fps, 80 ticks take 96 frames at 1× or 192 frames at ½×.
 3. Inspect consecutive close-up frames and check the final position. The actor remains at the end. Leave and delete the disposable world when done.
 
+For coordinated flights use `python3 tools/bee_flight.py duet.zip --cast tools/garden_duet.json` instead of the single-bee pack. The file maps 1–8 unique names to `keys` and an optional nonnegative integer `delay` in world ticks. Use lowercase letters, digits and underscores, starting with a letter (24 characters maximum). The last key plus its delay must be at most 1200 ticks. Both pack variants use the same namespace. Install only one at a time.
+
+In a fresh, frozen test set, summon one NoAI, NoGravity bee per name. Use `Tags:["lb_flight.sun"]` for Sun and `Tags:["lb_flight.honey"]` for Honey. For the sample film the adult bees use scales 1.65 for Sun and 1.4 for Honey. Place each at its first key before running `function lb_flight:start` so the client starts at the correct position. The function positions all actors at tick zero. Honey waits eight ticks while Sun moves. Both reach their last key at tick 80. A missing actor is skipped. Check every tag and position before filming and after export. Let one schedule finish before restarting.
+
 ### Timing an MP4
 
 For `director` with `action: "export"`, the default `speed: 1` advances 20 simulation ticks per video second. Use `0.25`, `0.5`, `2`, `4` or `0` (hold) to retime the world independently of the camera. These require private singleplayer with control and `/tick` permission. Time advances even from a frozen start. On exit the original freeze setting is restored. No world state is rewound. For LAN, remote servers or worlds without permission, explicitly choose `speed: -1` (Live) only when real-time advancement during a slow render is acceptable.
@@ -51,14 +55,14 @@ Stage scripted action against game ticks in a frozen disposable world. Export th
 
 With camera permission, call `director` with `action: "subjects"`. Pick the intended loaded subject from the returned array and retain its `entity`, `uuid` and `anchor` together. Use the following sequence with the same `subject` object.
 
-1. Set `mode` to `aim` (keyed positions) or `follow` (world-space displacement from the anchor). Optional `autofocus` defaults to true.
+1. Set `mode` to `aim` (keyed positions) or `follow` (world-space displacement from the anchor). Optional `autofocus` defaults to true. Set `subject.framing` to `left`, `center` (default) or `right` for the horizontal placement in the chosen crop. Set `subject.avoid` to true to shorten the camera distance near colliding blocks every frame. The default is off. Check the full route including glides. A requested distance over 64 blocks or a remaining distance under 0.2 blocks stops this mode. Objects without collision, other entities and the edges of large subjects can still obscure the view.
 2. Send `action: "move"` with `subject`, `style` (`hold`, `push`, `arc`, `orbit`, `rise`), `seconds`, `radius` and `bearing`. Use the returned `keys` and update the subject's `anchor` with the returned anchor. The default `fit: true` samples solid-block clearance and may reduce `radius`. Read back the actual radius. Check the path again after edits or subject movement.
 3. Pass both `keys` and `subject` to `frame`, `play` or `export`. Use `hide_player: false` for a requested shot of the local player. An unavailable subject ends tracking. Recheck identity before attaching a new subject.
 4. When authorized for live playback, `play` with `record: true` returns a take ID. After playback ends, send `action: "take"` with that ID in `take`. Use the result's `keys` without a subject to reproduce the sampled camera move. Only the most recent requested recording is retained. Stopping early invalidates that recording. This does not save or replay world state.
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.5 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.6 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

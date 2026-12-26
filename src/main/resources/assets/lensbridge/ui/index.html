@@ -129,6 +129,7 @@
 #studio .tabs button,#studio .modes button {flex:1;padding:7px 3px}
 #studio .tabs button[aria-pressed=true],#studio #castPanel button[aria-pressed=true] {background:#3c2d25;color:var(--hot);border-color:#a66949}
 #studio #castPanel {flex:1;padding:12px 14px 16px;overflow:auto;scrollbar-width:thin;min-height:0}
+#studio #castPanel small[hidden]{display:none}
 #studio #castPanel small {display:block;font-size:11px;margin-top:7px;line-height:1.45}
 #studio #castPanel label {display:block;margin:9px 0;font-size:12px}
 #studio .castTitle {display:flex;align-items:center;justify-content:space-between}
@@ -307,6 +308,14 @@
           </div>
           <small id="trackingHint">Select a nearby subject to aim the camera.</small>
           <label><input type="checkbox" id="autoFocus" checked> Autofocus</label>
+          <label><input type="checkbox" id="avoidBlocks"> Avoid obstacles</label>
+          <small id="clearHint" hidden>Moves the camera closer near solid blocks. Keep within 64 blocks.</small>
+          <h3>Subject position</h3>
+          <div class="modes" id="composition">
+            <button data-place="left" aria-pressed="false">Left</button>
+            <button data-place="center" aria-pressed="true">Center</button>
+            <button data-place="right" aria-pressed="false">Right</button>
+          </div>
           <h3>Camera move</h3>
           <div class="presets">
             <button data-style="hold" aria-pressed="false"><svg viewBox="0 0 36 24"><circle cx="18" cy="12" r="6"/><path d="M18 2v5m0 10v5M8 12h5m10 0h5"/></svg>Hold</button>
@@ -557,6 +566,9 @@ load().catch(e => console.error(e));
     for(const m of ['aim','follow'])el(m).setAttribute('aria-pressed',String(mode===m));
     el('who').value=subject?.uuid||'';
     el('autoFocus').checked=subject?.autofocus??true;
+    el('avoidBlocks').checked=!!subject?.avoid;
+    el('clearHint').hidden=!subject?.avoid;
+    for(const b of el('composition').children)b.setAttribute('aria-pressed',String(b.dataset.place===(subject?.framing||'center')));
     el('trackingHint').textContent=!subject?(cast.length?'Choose a subject within 64 blocks.':'No subjects found. Refresh after moving closer.'):
       mode==='aim'?'Pan and tilt from your existing camera positions.':'Move the whole path with the subject, keeping the same offset.';
     el('tracking').hidden=!subject;
@@ -596,7 +608,7 @@ load().catch(e => console.error(e));
   el('who').onchange=e=>{
     checkpoint();
     const chosen=cast.find(x=>x.uuid===e.target.value);
-    subject=chosen?{...chosen,mode:subject?.mode||'aim',autofocus:subject?.autofocus??true}:null;
+    subject=chosen?{...chosen,mode:subject?.mode||'aim',autofocus:subject?.autofocus??true,avoid:!!subject?.avoid,framing:subject?.framing||'center'}:null;
     subjectsMenu();changed(selected);
   };
   for(const mode of ['aim','follow'])el(mode).onclick=()=>{
@@ -605,6 +617,13 @@ load().catch(e => console.error(e));
   };
   el('autoFocus').onchange=e=>{
     checkpoint();subject={...subject,autofocus:e.target.checked};changed(selected);
+  };
+  el('avoidBlocks').onchange=e=>{
+    checkpoint();subject={...subject,avoid:e.target.checked};changed(selected);
+  };
+  for(const b of el('composition').children)b.onclick=()=>{
+    if(!subject||subject.framing===b.dataset.place)return;
+    checkpoint();subject={...subject,framing:b.dataset.place};changed(selected);
   };
   const presets=[...document.querySelectorAll('#castPanel [data-style]')];
   for(const button of presets)button.onclick=()=>{
