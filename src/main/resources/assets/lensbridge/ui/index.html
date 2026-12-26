@@ -244,6 +244,42 @@
 #passAt{flex:1;width:50px;accent-color:var(--cool)}
 #passValue{font:12px monospace;color:var(--cool)}
 #passBar{position:absolute;bottom:2px;height:12px;pointer-events:none;border-inline:1px solid #c3b9ff;background:linear-gradient(90deg,#a9a0e61a,#b4a4ff80,#a9a0e61a);font:10px/12px monospace;text-align:center;color:white;overflow:hidden}
+#gradeDesk {margin:auto;border:1px solid #444a52;color:inherit;background:var(--chrome);width:min(1220px,96vw);max-width:96vw;max-height:95dvh;padding:0;border-radius:12px;scrollbar-width:thin}
+#gradeDesk::backdrop {background:#07090ce6}
+#studio #gradeDesk>.bar {position:sticky;top:0;z-index:1;border-color:#383c42;flex-wrap:wrap}
+.colourGrid {display:grid;grid-template-columns:minmax(0,1fr) 292px}
+.lightbox {background:#0f1114;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#gradeStage {position:relative;margin:auto;max-width:100%;line-height:0}
+#graded {display:block;max-width:100%;max-height:58dvh}
+#studio #wipe {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+#gradeStage:focus-within {outline:1px solid var(--cool)}
+#seam {position:absolute;top:0;height:100%;background:white;width:2px;box-shadow:0 0 4px #1119;pointer-events:none}
+#seam b {position:absolute;top:50%;transform:translate(-50%,-50%);background:white;color:#14191d;font-size:17px;line-height:30px;border-radius:50%;width:30px;text-align:center}
+#stocks {display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:14px}
+#studio #stocks button {padding:0 0 7px;overflow:hidden;font-size:11px}
+#stocks canvas {display:block;width:100%;margin-bottom:6px}
+.wheels {padding:14px 20px 20px;border-left:1px solid var(--edge)}
+#studio .wheels .bar {padding:0;min-height:35px;border:0}
+#luma {display:block;width:100%;background:linear-gradient(90deg,#0c0d11,#41464d);margin:12px 0 18px}
+#dials label {display:block;margin:12px 0;font-size:12px}
+#dials output {float:right}
+#dials input {display:block;width:100%;margin:6px 0;accent-color:var(--hot);cursor:pointer}
+#studio #gradeDesk .lightbox .bar {flex-wrap:wrap}
+#studio #gradeDesk .lightbox button[aria-pressed=true] {color:var(--hot);border-color:var(--hot)}
+@media(max-width:850px){
+  .colourGrid {grid-template-columns:minmax(0,1fr)}
+  #stocks {grid-template-columns:repeat(3,1fr);padding:8px}
+  #studio #gradeDesk .bar {gap:5px;padding-inline:8px}
+  #gradeDesk .lightbox {display:contents}
+  #gradeDesk>.bar {height:50px}
+  #gradeStage {position:sticky;top:50px;background:#111417;z-index:1}
+  #studio #gradeDesk>.bar {z-index:2}
+  #graded {max-height:32dvh}
+  #lookTitle {display:none}
+  #luma {height:40px}
+  #gradeTime {display:none}
+  .wheels {padding:6px 14px 14px}
+}
 </style>
 </head>
 <body>
@@ -353,6 +389,31 @@
       <input type="file" id="filmFile" accept=".json" hidden><button id="clearFilm">New film</button>
     </div>
   </div>
+  <dialog id="gradeDesk" aria-labelledby="gradeTitle">
+    <div class="bar">
+      <strong id="gradeTitle">Colour lab</strong><output id="lookTitle"></output><span class="spacer"></span>
+      <button id="cancelGrade">Cancel</button><button class="hot" id="applyGrade">Apply</button>
+    </div>
+    <div class="colourGrid">
+      <div class="lightbox">
+        <div id="gradeStage">
+          <canvas id="graded" aria-label="Comparison of the captured frame with the adjusted shot"></canvas>
+          <input id="wipe" type="range" min="0" max="100" value="38" aria-label="Original frame visible in percent">
+          <div id="seam"><b>‹ ›</b></div>
+        </div>
+        <div class="bar"><button id="before">Original</button><button id="compare">Split</button><button id="after">Graded</button>
+          <span class="spacer"></span><output id="gradeTime"></output>
+        </div>
+        <div id="stocks"></div>
+      </div>
+      <div class="wheels">
+        <div class="bar"><strong>Light &amp; colour</strong><span class="spacer"></span><button id="clearGrade">Reset</button></div>
+        <canvas id="luma" width="512" height="104" aria-label="Luminance histogram of graded image"></canvas>
+        <div id="dials"></div>
+        <small>Drag across the frame to compare. This quick proof uses the monitor JPEG. Apply to render the shot at source quality. Play in game stays ungraded.</small>
+      </div>
+    </div>
+  </dialog>
   <div class="panes">
     <div class="bin">
       <div class="bar tabs">
@@ -418,7 +479,7 @@
     </div>
     <div class="monitor">
       <div class="bar"><strong>Monitor</strong><span id="tracking" hidden></span><span class="spacer"></span><select id="aspect" aria-label="Aspect ratio"><option>16:9</option><option>2.39:1</option><option>4:3</option><option>1:1</option><option>9:16</option><option>native</option></select>
-        <button id="thirds" aria-pressed="false">Thirds</button><button id="safe" aria-pressed="false">Safe area</button>
+        <button id="colour" title="Grade this shot">Colour</button><button id="thirds" aria-pressed="false">Thirds</button><button id="safe" aria-pressed="false">Safe area</button>
       </div>
       <div id="matte">
         <div id="blank">Add your current view or select a camera to begin.</div>
@@ -802,7 +863,128 @@ load().catch(e => console.error(e));
 
   let keys=[], selected=0, cursor=0, busy=false, playing=false, storeKey='', history=[], video='', drag=null;
   let bank='', started=0;
-  const shot = () => ({keys,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value,speed:+el('speed').value});
+  // Shot colour. Keep film clips and undo snapshots independent of the open proof.
+  const knobs={exposure:'Exposure · EV',contrast:'Contrast',warmth:'Warmth',saturation:'Saturation',
+               split:'Split tone',fade:'Fade',vignette:'Vignette'};
+  const stocks={
+    Original:{},
+    Honey:{exposure:.35,contrast:16,warmth:62,saturation:18,split:24,fade:16,vignette:60},
+    Lagoon:{exposure:.25,contrast:23,warmth:-21,saturation:12,split:89,fade:19,vignette:46},
+    Dusk:{exposure:-.3,contrast:9,warmth:-86,saturation:-22,split:9,fade:14,vignette:76},
+    Petal:{exposure:.55,contrast:-5,warmth:26,saturation:18,split:-48,fade:45,vignette:24},
+    Silver:{exposure:.4,contrast:42,saturation:-100,fade:13,vignette:85}
+  };
+  function bounds(k){
+    return k==='exposure'?[-2,2,.05]:[k==='fade'||k==='vignette'?0:-100,100,1];
+  }
+  function readGrade(g={}){
+    if(!g||typeof g!=='object'||Array.isArray(g))throw Error('Invalid grade');
+    const out={};
+    for(const [k,v] of Object.entries(g)){
+      const [min,max]=bounds(k);
+      if(!Object.hasOwn(knobs,k)||!Number.isFinite(v)||v<min||v>max)throw Error('Invalid grade setting');
+      if(v)out[k]=v;
+    }
+    return out;
+  }
+  function lookName(g){
+    return Object.keys(stocks).find(name=>Object.keys(knobs).every(k=>(g[k]||0)===(stocks[name][k]||0)))||'Custom';
+  }
+  // Same display RGB transfer as ColorGrade.apply. Always start with untouched pixels.
+  function tintFrame({data:p,width:w,height:h},g){
+    const {exposure=0,contrast=0,warmth=0,saturation=0,split=0,fade=0,vignette=0}=g;
+    const gain=2**(exposure/2.2),slope=1+contrast*.007,color=gain*slope;
+    const sat=1+saturation*.01,lift=fade*.4,scale=1-fade*.002;
+    const img=new ImageData(w,h),dst=img.data;
+    for(let y=0,i=0;y<h;y++){
+      const dy=(y+.5)/h-.5;
+      for(let x=0;x<w;x++,i+=4){
+        const r=p[i],green=p[i+1],b=p[i+2],l=.2126*r+.7152*green+.0722*b;
+        const pivot=(l*gain-112)*slope+112,tone=clamp((pivot-116)/110,-1,1)*split;
+        const temp=warmth*.32+tone*.34,dx=(x+.5)/w-.5,edge=2*(dx*dx+dy*dy);
+        const falloff=1-vignette*.008*edge*edge,mid=(pivot*scale+lift)*falloff,chroma=sat*scale*falloff;
+        dst[i]=Math.round(mid+chroma*((r-l)*color+temp));
+        dst[i+1]=Math.round(mid+chroma*((green-l)*color+.07*warmth+.10*Math.abs(tone)*Math.sign(split)));
+        dst[i+2]=Math.round(mid+chroma*((b-l)*color-temp));
+        dst[i+3]=p[i+3];
+      }
+    }
+    return img;
+  }
+  const desk=el('gradeDesk'),wipe=el('wipe'),proof=el('graded').getContext('2d');
+  let grade={},trial,original,adjusted;
+  function splitView(value){
+    wipe.value=value;
+    const x=Math.round(original.width*value/100);
+    proof.putImageData(adjusted,0,0);
+    if(x)proof.putImageData(original,0,0,0,0,x,original.height);
+    el('seam').hidden=value===0||value===100;
+    el('seam').style.left=value+'%';
+    for(const id of ['before','after','compare'])
+      el(id).setAttribute('aria-pressed',id===(value===100?'before':value===0?'after':'compare'));
+  }
+  wipe.oninput=()=>splitView(+wipe.value);
+  el('before').onclick=()=>splitView(100);
+  el('after').onclick=()=>splitView(0);
+  el('compare').onclick=()=>splitView(50);
+  function proofGrade(g){
+    trial=readGrade(g);
+    const name=lookName(trial);
+    el('lookTitle').value=name;
+    for(const b of el('stocks').children)b.setAttribute('aria-pressed',b.dataset.look===name);
+    for(const k in knobs){
+      const v=trial[k]||0;
+      el('dial-'+k).value=v;
+      el('value-'+k).value=(v>0?'+':'')+v;
+    }
+    adjusted=tintFrame(original,trial);
+    splitView(+wipe.value===100?0:+wipe.value);
+    const bins=new Uint32Array(256),p=adjusted.data,c=el('luma').getContext('2d');
+    for(let i=0;i<p.length;i+=4)bins[Math.round(.2126*p[i]+.7152*p[i+1]+.0722*p[i+2])]++;
+    const max=Math.sqrt(Math.max(...bins));
+    c.clearRect(0,0,512,104);
+    bins.forEach((n,i)=>{
+      c.fillStyle=i===0||i===255?'#ff9a65':'#8fdfcf';
+      c.fillRect(2*i,104,2,-100*Math.sqrt(n)/max);
+    });
+  }
+  for(const [k,label] of Object.entries(knobs)){
+    const [min,max,step]=bounds(k),row=document.createElement('label');
+    row.htmlFor='dial-'+k;
+    row.innerHTML=label+'<output id="value-'+k+'"></output><input type="range" id="dial-'+k+'" min="'+min+'" max="'+max+'" step="'+step+'">';
+    el('dials').append(row);
+    el('dial-'+k).oninput=e=>proofGrade({...trial,[k]:+e.target.value});
+  }
+  el('colour').onclick=()=>task('Preparing colour proof…',async()=>{
+    await checkWorld();
+    const still=new Image();
+    still.src='data:image/jpeg;base64,'+await send('frame',{...trackedShot(),grade:{},time:cursor});
+    await still.decode();
+    proof.canvas.width=still.width;proof.canvas.height=still.height;
+    proof.drawImage(still,0,0);
+    original=proof.getImageData(0,0,still.width,still.height);
+    el('stocks').replaceChildren();
+    for(const [name,g] of Object.entries(stocks)){
+      const button=document.createElement('button'),thumb=document.createElement('canvas');
+      thumb.width=180;thumb.height=100;
+      const c=thumb.getContext('2d'),scale=Math.max(180/still.width,100/still.height);
+      c.drawImage(still,(180-still.width*scale)/2,(100-still.height*scale)/2,still.width*scale,still.height*scale);
+      c.putImageData(tintFrame(c.getImageData(0,0,180,100),g),0,0);
+      button.dataset.look=name;button.append(thumb,name);
+      button.onclick=()=>proofGrade(g);
+      el('stocks').append(button);
+    }
+    el('gradeTime').value=el('clock').value;
+    wipe.value=38;proofGrade(grade);desk.showModal();desk.scrollTop=0;
+  });
+  el('clearGrade').onclick=()=>proofGrade({});
+  el('cancelGrade').onclick=()=>desk.close();
+  desk.onclose=()=>{original=adjusted=null;};
+  el('applyGrade').onclick=()=>{
+    desk.close();checkpoint();grade=trial;save();draw();preview();
+  };
+
+  const shot = () => ({keys,grade,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value,speed:+el('speed').value});
   // Entity IDs are local to a world session. Only drafts and undo retain the binding.
   let cast=[],subject=null,style='arc',recording='',take=null;
   const filmsSelf=s=>s?.self||s?.partner?.self;
@@ -945,7 +1127,7 @@ load().catch(e => console.error(e));
   const rate=()=>+el('fps').value;
   const filmOptions=()=>({fps:rate(),aspect:el('aspect').value,speed:+el('speed').value,aperture:+el('aperture').value});
   function filmData(portable=false){
-    const shots=portable?reel.map(({name,keys,frames,transition})=>({name,keys,frames,transition})):reel;
+    const shots=portable?reel.map(({name,keys,frames,transition,grade})=>({name,keys,frames,transition,grade})):reel;
     return {...filmOptions(),shots,...(!portable&&shots.some(s=>filmsSelf(s.subject))?{hide_player:false}:{})};
   }
   const filmKey=()=>storeKey+'.film';
@@ -968,7 +1150,7 @@ load().catch(e => console.error(e));
       const t=s.transition;
       if(t!==undefined&&(!i||!['dissolve','black','white','glide'].includes(t?.type)||
         !Number.isInteger(t.frames)||t.frames<2||t.frames>s.frames))throw Error('Invalid transition into shot '+(i+1));
-      return {...(t?{transition:{type:t.type,frames:t.frames}}:{}),name:String(s.name||'Shot '+pad(i+1)).slice(0,38),frames:s.frames,keys:readKeys(s.keys),
+      return {...(t?{transition:{type:t.type,frames:t.frames}}:{}),name:String(s.name||'Shot '+pad(i+1)).slice(0,38),frames:s.frames,keys:readKeys(s.keys),grade:readGrade(s.grade),
         ...(local&&s.subject?{subject:s.subject}:{})};
     });
     if(result.reduce((n,s)=>n+s.frames,0)>7200)throw Error('The film exceeds 7200 frames.');
@@ -1166,7 +1348,7 @@ load().catch(e => console.error(e));
       await filmFrame();
     });
   }
-  const copyCurrent=()=>structuredClone({keys,subject:subject||undefined});
+  const copyCurrent=()=>structuredClone({keys,grade,subject:subject||undefined});
   function addCurrent(){
     if(!keys.length||busy||playing||rolling||filmBusy)return;
     if(!filmOn)filmMode(true);
@@ -1198,7 +1380,7 @@ load().catch(e => console.error(e));
   };
   el('swapShot').onclick=()=>filmEdit(i=>replaceReel(reel.with(i,{...reel[i],...copyCurrent()}),i));
   el('editShot').onclick=()=>{
-    const s=reel[activeShot()];checkpoint();keys=structuredClone(s.keys);subject=structuredClone(s.subject||null);
+    const s=reel[activeShot()];checkpoint();grade=readGrade(s.grade);keys=structuredClone(s.keys);subject=structuredClone(s.subject||null);
     subjectsMenu();subjectPanel(!!subject);save();select(0);filmMode(false);
   };
   el('copyShot').onclick=()=>filmEdit(i=>replaceReel(reel.toSpliced(i+1,0,{...reel[i],name:(reel[i].name+' copy').slice(0,38)}),i+1));
@@ -1230,7 +1412,7 @@ load().catch(e => console.error(e));
   });
   el('saveFilm').onclick=()=>{
     download(new Blob([JSON.stringify(filmData(true))],{type:'application/json'}),'lensbridge-film.json');
-    if(reel.some(s=>s.subject))tell('Saved camera keys only. Use recorded paths to keep live motion.');
+    if(reel.some(s=>s.subject))tell('Saved keys and grades. Use recorded paths to keep live motion.');
   };
   el('openFilm').onclick=()=>el('filmFile').click();
   el('filmFile').onchange=e=>{
@@ -1279,6 +1461,7 @@ load().catch(e => console.error(e));
   }
   function restore(json,local=true){
     const doc=JSON.parse(json),list=readKeys(doc.keys),values=readOptions(doc);
+    grade=readGrade(doc.grade);
     for(const id of options)el(id).value=values[id];
     subject=local?doc.subject||null:null;
     subjectsMenu();
@@ -1304,7 +1487,7 @@ load().catch(e => console.error(e));
     el('recordPath').disabled=locked||keys.length<2;
     for(const id of ['who','scan','useTake','camTab','castTab'])el(id).disabled=locked;
     for(const id of ['add','open','reset','releaseCam','refresh','live',...options]) el(id).disabled=locked;
-    for(const id of ['copyKey','drop','prev','next','save','preview']) el(id).disabled=locked||!keys.length;
+    for(const id of ['copyKey','drop','prev','next','save','preview','colour']) el(id).disabled=locked||!keys.length;
     el('undo').disabled=locked||!history.length;
     el('params').disabled=locked||!keys.length;
     el('render').disabled=locked||keys.length<2;
@@ -1324,6 +1507,7 @@ load().catch(e => console.error(e));
     bar.textContent=pairLabel(subject);
   }
   function draw(scale=span()){
+    el('colour').textContent=Object.keys(grade).length?'Colour · '+lookName(grade):'Colour';
     drawHandoff(subject?.passAt??.5,scale);
     updateSubject();
     const key=keys[selected];
@@ -1551,7 +1735,7 @@ load().catch(e => console.error(e));
   });
   el('save').onclick=()=>{
     download(new Blob([JSON.stringify(shot())],{type:'application/json'}),'lensbridge-shot.json');
-    if(subject)tell('Saved keys only. Use a recorded path to keep live motion.');
+    if(subject)tell('Saved keys and grade. Use a recorded path to keep live motion.');
   };
   el('open').onclick=()=>el('import').click();
   el('import').onchange=async e=>{
@@ -1563,11 +1747,11 @@ load().catch(e => console.error(e));
       restore(await file.text(),false);history.push(previous);save();draw();await frame();
     });
   };
-  el('reset').onclick=()=>{checkpoint();subject=null;subjectsMenu();keys=[];changed(0);tell('');};
+  el('reset').onclick=()=>{checkpoint();grade={};subject=null;subjectsMenu();keys=[];changed(0);tell('');};
   el('directorMode').onclick=()=>{
     el('manager').hidden=true;el('studio').hidden=false;
     filmOn=false;reel=[];filmUndo=[];head=0;el('studio').classList.remove('editingFilm');
-    subject=null;cast=[];take=null;subjectPanel(false);subjectsMenu();
+    grade={};subject=null;cast=[];take=null;subjectPanel(false);subjectsMenu();
     keys=[];history=[];storeKey='';bank='';setScene(null,false);select(0);replayOpen(false);
     task('Opening Director Mode…',async()=>{
       await checkWorld();await load();cameras();

@@ -35,6 +35,7 @@ public final class DirectorSequence implements CameraProgram {
     }
     private final List<Clip> clips = new ArrayList<>();
     private final @Nullable SubjectTrack subject;
+    private final ColorGrade grade;
     private @Nullable DirectorTake take;
     private double lensX, lensY;
 
@@ -43,6 +44,11 @@ public final class DirectorSequence implements CameraProgram {
     }
 
     public DirectorSequence(JsonArray input, @Nullable SubjectTrack subject) {
+        this(input, subject, ColorGrade.CLEAR);
+    }
+
+    public DirectorSequence(JsonArray input, @Nullable SubjectTrack subject, ColorGrade grade) {
+        this.grade = grade;
         this.subject = subject;
         if (input.isEmpty() || input.size() > 128) {
             throw new IllegalArgumentException("Use 1 to 128 keys");
@@ -80,6 +86,7 @@ public final class DirectorSequence implements CameraProgram {
 
     public DirectorSequence(JsonArray shots, int fps, double aspect) {
         subject = null;
+        grade = ColorGrade.CLEAR;
         if (shots.isEmpty() || shots.size() > 24 || fps < 1 || fps > 60) {
             throw new IllegalArgumentException("Use 1–24 shots and 1–60 fps");
         }
@@ -92,7 +99,7 @@ public final class DirectorSequence implements CameraProgram {
             }
             if (!doc.has("keys") || doc.has("shots")) throw new IllegalArgumentException("Each shot needs a key list");
             SubjectTrack track = doc.has("subject") ? new SubjectTrack(doc.getAsJsonObject("subject"), aspect) : null;
-            var move = new DirectorSequence(doc.getAsJsonArray("keys"), track);
+            var move = new DirectorSequence(doc.getAsJsonArray("keys"), track, ColorGrade.read(doc));
             String type = "cut";
             int span = 0;
             if (doc.has("transition")) {
@@ -118,6 +125,14 @@ public final class DirectorSequence implements CameraProgram {
 
     public @Nullable Transition transition(double time) {
         return clips.isEmpty() ? null : clip(time).transition(time);
+    }
+
+    public ColorGrade grade(double time) {
+        if (clips.isEmpty()) return grade;
+        var clip = clip(time);
+        var edit = clip.transition(time);
+        if (edit == null || !edit.type.equals("glide")) return clip.move.grade;
+        return clip(edit.previousTime).move.grade.towards(clip.move.grade, CameraProgram.ease(edit.progress));
     }
 
     public boolean filmsSelf() {

@@ -63,7 +63,9 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **Two-subject tracking** keeps two actors in view or hands the camera from one to the other. Choose A and B under **Subjects**. The [two-shot and handoff controls](docs/USER_GUIDE.md#film-two-subjects) work with camera moves, films and scene replay.
 
-This branch builds **0.8.0-dev.9**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+**[Colour lab](docs/USER_GUIDE.md#grade-a-shot)** lets you compare five looks against the original, tune seven controls and save a grade with each shot. Director Mode applies the colour to the monitor and MP4, including transitions.
+
+This branch builds **0.8.0-dev.10**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 

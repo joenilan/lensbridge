@@ -1,4 +1,4 @@
-# Lensbridge 0.8.0-dev.9 tool reference for the Fabric preview on Minecraft 26.4 and 26.4.1
+# Lensbridge 0.8.0-dev.10 tool reference for the Fabric preview on Minecraft 26.4 and 26.4.1
 
 *Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
@@ -224,7 +224,8 @@ Director Mode. Read the visible pose, monitor a frame, play in game, stop playba
 | `bearing` | number |  | Starting yaw from subject to camera, default 0 (+Z) |
 | `record` | boolean |  | Play and sample the live camera into editable keys. Returns a take ID. |
 | `take` | string |  | ID returned by play with record. Retrieve after playback with action take. Camera only, no world replay. |
-| `shots` | array |  | Film edit instead of keys: 1–24 objects with keys, integer frames, optional name and subject. After shot one, optional transition {type: dissolve/black/white/glide, frames: 2..shot length}. Omit for cuts. Frame and export composite at one fps and clock. Live play only animates glide. At most 7200 frames and 300 seconds. Use for frame, play or export. |
+| `grade` | object |  | Shot colour for frame and export. For films put grade inside each shot. All numeric, default 0. exposure -2..2 stops, contrast/warmth/saturation/split -100..100, fade/vignette 0..100. Positive split gives teal shadows and gold highlights. Live play stays ungraded. |
+| `shots` | array |  | Film edit instead of keys: 1–24 objects with keys, integer frames, optional name, subject and grade. After shot one, optional transition {type: dissolve/black/white/glide, frames: 2..shot length}. Omit for cuts. Frame and export composite at one fps and clock. Live play only animates glide. At most 7200 frames and 300 seconds. Use for frame, play or export. |
 | `keys` | array |  | 1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut) |
 | `time` | number |  | Playhead in seconds for frame |
 | `aspect` | string |  | native / 16:9 / 2.39:1 / 4:3 / 1:1 / 9:16 |

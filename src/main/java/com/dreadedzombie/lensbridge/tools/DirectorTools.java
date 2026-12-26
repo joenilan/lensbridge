@@ -14,6 +14,7 @@ import com.dreadedzombie.lensbridge.mcp.BridgeServer;
 import com.dreadedzombie.lensbridge.mcp.Tool;
 import com.dreadedzombie.lensbridge.mcp.Tool.Args;
 import com.dreadedzombie.lensbridge.mcp.Tool.Result;
+import com.dreadedzombie.lensbridge.cinema.ColorGrade;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
@@ -48,7 +49,8 @@ final class DirectorTools {
                         .prop("bearing","number","Starting yaw from subject to camera, default 0 (+Z)")
                         .prop("record","boolean","Play and sample the live camera into editable keys. Returns a take ID.")
                         .prop("take","string","ID returned by play with record. Retrieve after playback with action take. Camera only, no world replay.")
-                        .prop("shots","array","Film edit instead of keys: 1–24 objects with keys, integer frames, optional name and subject. After shot one, optional transition {type: dissolve|black|white|glide, frames: 2..shot length}. Omit for cuts. Frame and export composite at one fps and clock. Live play only animates glide. At most 7200 frames and 300 seconds. Use for frame, play or export.")
+                        .prop("grade","object","Shot colour for frame and export. For films put grade inside each shot. All numeric, default 0. exposure -2..2 stops, contrast/warmth/saturation/split -100..100, fade/vignette 0..100. Positive split gives teal shadows and gold highlights. Live play stays ungraded.")
+                        .prop("shots","array","Film edit instead of keys: 1–24 objects with keys, integer frames, optional name, subject and grade. After shot one, optional transition {type: dissolve|black|white|glide, frames: 2..shot length}. Omit for cuts. Frame and export composite at one fps and clock. Live play only animates glide. At most 7200 frames and 300 seconds. Use for frame, play or export.")
                         .prop("keys","array","1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut)")
                         .prop("time","number","Playhead in seconds for frame")
                         .prop("aspect","string","native | 16:9 | 2.39:1 | 4:3 | 1:1 | 9:16")
@@ -141,10 +143,11 @@ final class DirectorTools {
         DirectorSequence sequence = Game.call(() -> {
             if (Game.mc().level != level) throw new IllegalStateException("World changed");
             if (film) {
+                if (a.has("grade")) throw new IllegalArgumentException("Put grade inside each film shot");
                 if (a.num("fps",24) != fps) throw new IllegalArgumentException("Use a whole frame rate");
                 return new DirectorSequence(a.arr("shots"), fps, aspect);
             }
-            return new DirectorSequence(a.arr("keys"), a.has("subject") ? new SubjectTrack(a.obj("subject"), aspect) : null);
+            return new DirectorSequence(a.arr("keys"), a.has("subject") ? new SubjectTrack(a.obj("subject"), aspect) : null, ColorGrade.read(a.json()));
         });
         if (action.equals("play")) {
             if (sequence.duration() == 0) throw new IllegalArgumentException("Add a second key for playback");
@@ -274,8 +277,22 @@ final class DirectorTools {
         }
     }
 
-    /** Sample the aperture around the optical axis, converging on the focus point. */
+    // Grade after lens integration and cropping, before blending the two sides of a transition.
     private static NativeImage view(DirectorSequence sequence, double time, double radius, double aspect,
+                                    net.minecraft.client.multiplayer.ClientLevel level) {
+        NativeImage image = captureView(sequence, time, radius, aspect, level);
+        try {
+            var grade = sequence.grade(time);
+            if (!grade.equals(ColorGrade.CLEAR)) grade.apply(image.getPixelBytes(), image.getWidth(), image.getHeight());
+            return image;
+        } catch (RuntimeException | Error e) {
+            image.close();
+            throw e;
+        }
+    }
+
+    /** Sample the aperture around the optical axis, converging on the focus point. */
+    private static NativeImage captureView(DirectorSequence sequence, double time, double radius, double aspect,
                                     net.minecraft.client.multiplayer.ClientLevel level) {
         int count = radius == 0 ? 1 : 8;
         int width = 0, height = 0, originalWidth = 0, originalHeight = 0;

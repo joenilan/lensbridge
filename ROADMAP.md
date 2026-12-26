@@ -2,6 +2,14 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.10 · Colour lab
+
+- [x] Grade individual shots with exposure, contrast, warmth, saturation, split tone, fade and vignette. Compare on a single monitor frame with a wipe, histogram and five starting looks.
+- [x] Save colour with shot lists, drafts and films. Grade each side of a dissolve before blending. Ease colour with the lens during glides.
+- [x] Keep normal game rendering and the player's settings unchanged.
+
+On 2026-12-26 the Java 25 builds and checks passed on both loaders, including grade validation, pixel tests and 240 transition cases per loader. Browser and Java transforms matched on 304,024 identical input pixels for each of six looks including Original. Fabric 26.4 made four 96-frame exports from one take. NeoForge 26.4 exported a four-shot film and a handoff, and passed desktop and narrow browser editing, undo and file round trips. Fabric 26.4.1 exported 48 frames at 12 fps with Sodium, Iris, Dynamic FPS and Complementary Reimagined r5.9.3. The seven replay exports consumed zero extra world or particle ticks. Tested on offline development clients using software OpenGL. Disposable worlds removed. Staging logged the existing missing villager trade tags. No installed-jar, physical GPU, Vulkan, dedicated-server or NeoForge 26.4.1 check for this slice.
+
 ## 0.8.0-dev.9 · Two-subject tracking
 
 - [x] Center a two-shot and widen the vertical field of view to fit both actors after crop and roll.
@@ -49,7 +57,7 @@ The two-bee edit reached both endpoints after 80 world and particle ticks on Neo
 - [x] Provide a source tool for staging one bee on a timed path with natural wing animation.
 - [x] Add horizontal thirds and continuous block avoidance for tracked shots in dev.6.
 - [ ] Extend the actor replay introduced in dev.7 to additional world events.
-- [ ] Add motion blur, graded colour, exposure, letterboxing and richer focus pulls.
+- [ ] Add motion blur, letterboxing and richer focus pulls.
 - [ ] Extend the multi-bee choreography to other actors, actions, weather and lighting.
 - [ ] Mix synchronized game audio, ambience, narration and supplied music with waveform tracks in the editor.
 
