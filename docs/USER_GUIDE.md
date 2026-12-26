@@ -167,6 +167,23 @@ A scene holds visible mobs, dropped items and projectiles, including actors outs
 
 Limits are 0.5–30 seconds, 2–720 frames, 24 distinct actors and 12,000 total poses. For a busy set, move away from extra actors or use a shorter take.
 
+### Change the speed of the action
+
+With **Use replay** enabled, use **Timing** to control the recorded actors independently of the camera. **As recorded** preserves the original rate and the in point. The other settings fit the action to the full duration of the shot or film. Start with at least four output frames for a moving curve.
+
+| Timing | What happens |
+|---|---|
+| Freeze frame | Choose a source frame. The actors hold that pose for the entire camera move. |
+| Hold & release | Ease into the chosen **Pivot**, hold it, then accelerate toward the end of the take. |
+| Slow pass | Move through a small range around the pivot over the middle of the edit. |
+| Boomerang | Go from the start to **Turn at**, then return to the start. |
+
+Move **Middle** to change the fraction of the edit spent holding or passing slowly. **Reverse** swaps the direction of the action. Drag the graph to preview a moment. Horizontal distance is edit time, height is the recorded frame and the highlighted band is the middle section. The readout shows both frame numbers. The monitor updates when you release the control.
+
+Try a seven-second orbit at 24 fps with a 96-frame replay. Choose **Hold & release**, enter 51 for the pivot and leave **Middle** at 40%. The bees in the garden example hold frame 51 from edit frame 50 through 117. You can move the camera all the way around them. Select **As recorded** to return to ordinary replay and **Fit shot**.
+
+Timing covers the whole film across cuts and transitions. Changing the edit length scales the curve. Rebuild the filmstrip after changes to see the new samples. These settings stay with the current replay session and are omitted from saved camera files. Slow motion can repeat recorded poses. Recording at a higher frame rate gives you more samples. Time remapping has the same scope as replay, so background effects can still vary.
+
 ### Set the world speed
 
 **Sync · 1×** gives you normal motion in private singleplayer with permission to use `/tick`. For example, four seconds at 24 fps produces 96 frames. The world and particles advance 80 ticks. Each frame uses the matching camera time and interpolated pose. Extra rendering time and the eight samples of a wide lens add no simulation ticks.

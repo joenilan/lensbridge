@@ -2,6 +2,15 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.8 · Time remapping
+
+- [x] Separate the recorded cast clock from the camera path. Map output frames to source poses with holds, reverse segments and easing.
+- [x] Add Freeze frame, Hold & release, Slow pass and Boomerang. Scrub the timing graph and compare the edit frame with the recorded frame.
+- [x] Sample replay filmstrips at the actual film position, including transitions and repeated cameras.
+- [x] Check 18,000 time samples across 1–60 fps, edge cases and invalid maps in `tools/TimeMapCheck.java` with compiled classes and Gson on the classpath.
+
+On a private Fabric 26.4 garden set, a four-second take captured 192 poses of two bees in 80 world ticks. A seven-second camera sweep and a four-second fixed view used zero further simulation ticks. The fixed-camera checks at edit frames 50, 84 and 117 matched the reference pose at source frame 51. NeoForge 26.4 exported a tracked slow pass and a reversal through a nine-frame dissolve. Both loaders passed desktop and phone-width editor checks. Fabric 26.4.1 with Sodium, Iris, Dynamic FPS and Complementary Reimagined r5.9.3 exported a 96-frame orbit at 16 fps. All runs used offline software OpenGL. Recordings remain session-only and cover the actors listed in dev.7.
+
 ## 0.8.0-dev.7 · Scene replay
 
 - [x] Record nearby mobs, item drops and projectiles into one bounded, session-only take in private singleplayer. Hold simulation while refilming from new angles.

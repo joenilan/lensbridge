@@ -59,7 +59,9 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **Replay** lets you film a crossing once, then shoot it from the front, overhead or with a moving camera. Record nearby mobs, dropped items and projectiles in private singleplayer with `/tick` permission. Recording advances the world. Scrubbing and exporting use the recorded poses against current scenery, with the simulation held still. [How to record and refilm a scene](docs/USER_GUIDE.md#record-and-refilm-a-scene).
 
-This branch builds **0.8.0-dev.7**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+**Time remapping** lets you circle a frozen subject, slow the action through a crossing, or bring the cast back through the same shot. Select a [timing curve](docs/USER_GUIDE.md#change-the-speed-of-the-action) under Replay and scrub the graph to compare the edit and source frames. Camera keys keep their own timing.
+
+This branch builds **0.8.0-dev.8**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 

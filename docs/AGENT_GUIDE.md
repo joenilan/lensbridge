@@ -15,6 +15,24 @@ Only record when authorized to advance the private world. Require camera and con
 - Reuse a recorded mob's live binding for tracking while it remains available. Use detached keys for vanished actors. Mobs, item drops and projectiles are visual samples only. Players, particles, terrain changes and audio are excluded. The server stays at its current state. Live `play` does not accept a replay.
 - Discard your own take with `director {"action":"discard_scene","replay":"<id>"}` when finished. Reloading resources or leaving the world expires it. Never treat a replay ID as portable.
 
+### Time mapping for replay
+
+On `frame` or `export` with a valid `replay` ID, omit `inFrame` and `reverse` when using `timeMap`. Keep the same output `fps` on monitor and export requests. For example, add these fields to a seven-second shot with 96 recorded frames.
+
+```json
+{
+  "fps": 24,
+  "timeMap": [
+    {"at": 0, "source": 0, "ease": "out"},
+    {"at": 50, "source": 51},
+    {"at": 117, "source": 51, "ease": "in"},
+    {"at": 167, "source": 95}
+  ]
+}
+```
+
+Supply 1–64 points. Use whole, zero-based output frames for `at`, starting at zero and strictly increasing within the 7,200-frame and 300-second limits. Each `source` is a whole recorded frame. A single point freezes the take. Equal source values hold the pose, and descending values reverse the action. Each outgoing segment uses `linear` by default or accepts `in`, `out` or `smooth`. Sampling rounds to the nearest output frame, then the nearest recorded pose, and holds the last point. Camera time keeps moving forward, including both sides of a dissolve. To change the output duration, change the keys or shot lengths and adjust the map accordingly.
+
 ### Camera views and exports
 
 Use `director` with `action: "view"` to inspect the visible pose. Only use a player angle when explicitly requested. Compose with independent world coordinates or saved tripod poses. Release active free cameras before requesting a frame. A small request for a stationary scene looks like this.
@@ -73,7 +91,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.7 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.8 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.
