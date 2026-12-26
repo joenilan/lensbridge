@@ -320,6 +320,7 @@
     <strong>Scene replay</strong>
     <div id="sceneSetup">
       <label>Seconds <input id="sceneSeconds" type="number" value="4" min=".5" max="30" step=".5"></label>
+      <label><input type="checkbox" id="highRate"> 60 fps for motion blur</label>
       <button id="sceneRecord">● Record scene</button>
     </div>
     <div id="sceneDetails" hidden>
@@ -329,6 +330,10 @@
       <label><span id="sourceLabel">In frame</span> <input type="number" id="sceneInFrame" min="0" value="0" step="1"></label>
       <input id="sceneIn" type="range" min="0" max="1" value="0" aria-label="Source in frame">
       <label id="reverseLabel"><input type="checkbox" id="sceneReverse"> Reverse</label>
+      <label>Shutter <select id="shutter" title="Motion blur uses the recorded poses during each exposure">
+        <option value="0">Off</option><option value="90">90°</option><option value="180">180°</option>
+        <option value="270">270°</option><option value="360">360°</option>
+      </select></label><output id="shutterNote"></output>
       <button id="sceneMatch" title="Retime this camera move to the remaining source frames">Fit shot</button>
       <button id="sceneDiscard" title="Remove this scene from memory">Discard</button>
     </div>
@@ -437,7 +442,11 @@
               <button data-pair="a_to_b" aria-pressed="false" title="Hand off from A to B">A → B</button>
               <button data-pair="b_to_a" aria-pressed="false" title="Hand off from B to A">B → A</button>
             </div>
-            <label id="passControl" hidden>Handoff <input id="passAt" type="range" min="20" max="80" step="1" value="50"><output id="passValue"></output></label>
+            <div class="modes" role="group" aria-label="Rack focus">
+              <button data-pair="rack_a_to_b" aria-pressed="false">Focus A → B</button>
+              <button data-pair="rack_b_to_a" aria-pressed="false">Focus B → A</button>
+            </div>
+            <label id="passControl" hidden><span id="passLabel">Handoff</span> <input id="passAt" type="range" min="20" max="80" step="1" value="50"><output id="passValue"></output></label>
             <small id="pairHint"></small>
           </div>
           <div class="modes">
@@ -505,13 +514,14 @@
         </fieldset>
         <h3>Sequence</h3>
         <label>Aperture<select id="aperture"><option value="0">Pinhole</option><option value=".015">Narrow</option><option value=".05">Medium</option><option value=".12">Wide</option></select></label>
-        <small id="lensNote" hidden>Eight views per frame. Sync holds the simulation across all eight.</small>
+        <label id="lensQuality">Lens samples<select id="lensSamples"><option value="8">8 · Quick</option><option value="32">32 · Fine</option></select></label>
+        <small id="lensNote" hidden>Fine smooths double edges at 4× the render cost. Replay shares lens samples with motion blur.</small>
         <label>World speed · MP4<select id="speed" title="Sync requires private singleplayer with /tick permission. Live leaves the world running at capture speed.">
           <option value="1">Sync · 1×</option><option value="0.5">Slow · ½×</option><option value="0.25">Slow · ¼×</option>
           <option value="2">Fast · 2×</option><option value="4">Fast · 4×</option>
           <option value="0">Hold still</option><option value="-1">Live · no sync</option>
         </select></label>
-        <label>Frame rate<select id="fps"><option>24</option><option>25</option><option>30</option><option>48</option><option>60</option></select></label>
+        <label>Frame rate<select id="fps"><option>24</option><option>20</option><option>25</option><option>30</option><option>48</option><option>60</option></select></label>
         <small id="speedNote" style="display:block;margin:8px 0"></small>
         <button id="releaseCam">Back to my view</button>
       </div>
@@ -685,7 +695,7 @@ load().catch(e => console.error(e));
     yaw:['Yaw',-1e7,1e7], pitch:['Pitch',-90,90], roll:['Roll',-180,180],
     fov:['Field of view °',10,150], focus:['Focus (blocks)',.2,512]
   };
-  const options = ['aspect','aperture','fps','speed'];
+  const options = ['aspect','aperture','fps','speed','lensSamples'];
   const duration = () => keys.at(-1)?.time || 0;
   const span = () => Math.max(5, Math.min(300,Math.floor(duration()/5+1)*5));
   const pad = n => String(n).padStart(2,'0');
@@ -770,7 +780,7 @@ load().catch(e => console.error(e));
   el('timeSeek').onchange=()=>filmOn?goFilm(head):preview();
   const send = (action,extra={}) => {
     if(usingReplay && (action==='frame'||action==='export')){
-      extra={...extra,...replaySettings()};
+      extra={...extra,...replaySettings(),shutter:+el('shutter').value};
     }
     return api('director',{action,...extra});
   };
@@ -784,7 +794,11 @@ load().catch(e => console.error(e));
     el('sceneMatch').disabled=!keys.length||!usingReplay;
     el('sceneUse').checked=usingReplay;
     el('sceneReverse').disabled=el('sceneIn').disabled=!usingReplay;
-    el('sceneInFrame').disabled=!usingReplay;
+    el('sceneInFrame').disabled=el('shutter').disabled=!usingReplay;
+    const angle=usingReplay?+el('shutter').value:0;
+    el('shutterNote').hidden=!angle;
+    el('shutterNote').value=angle?(1000*angle/360/rate()).toFixed(1)+' ms · '+(+el('aperture').value?+el('lensSamples').value:4)+' views'+
+      (scene.fps*angle<=360*rate()&&!mapped()?' · Few poses, try 60 fps recording or a wider shutter':''):'';
     el('sceneHint').textContent=scene?'Mobs, items and projectiles · Current scenery · Cleared on world exit':
       'Records nearby mobs, items and projectiles. Advances the private world at 1×, even when frozen.';
     if(scene){
@@ -815,7 +829,7 @@ load().catch(e => console.error(e));
     controls();
   }
   function setScene(info,enabled){
-    scene=info?.id?info:null;el('timing').value='normal';el('timeSpan').value=40;
+    el('shutter').value='0';scene=info?.id?info:null;el('timing').value='normal';el('timeSpan').value=40;
     usingReplay=!!scene&&enabled;
     el('sceneIn').value=0;el('sceneReverse').checked=false;
     strips.clear();
@@ -831,7 +845,9 @@ load().catch(e => console.error(e));
   }
   el('sceneButton').onclick=()=>replayOpen(el('replayPanel').hidden);
   el('sceneRecord').onclick=()=>replayAction('Recording the scene…',async()=>{
-    const info=JSON.parse(await send('record_scene',{seconds:+el('sceneSeconds').value,fps:rate()}));
+    const fps=el('highRate').checked?60:rate(),seconds=+el('sceneSeconds').value;
+    if(Math.round(fps*seconds)>720)throw Error('Use at most '+Math.floor(720/fps*10)/10+' seconds at '+fps+' fps.');
+    const info=JSON.parse(await send('record_scene',{seconds,fps}));
     setScene(info,true);
   });
   el('sceneDiscard').onclick=()=>replayAction('Clearing replay…',async()=>{
@@ -840,6 +856,11 @@ load().catch(e => console.error(e));
   el('sceneUse').onchange=e=>{
     const enabled=e.target.checked;
     replayAction('Changing source…',()=>{usingReplay=enabled;});
+  };
+  el('shutter').onchange=()=>{
+    strips.clear();
+    if(filmOn)job('Sampling exposure…',async()=>{filmDraw();await filmFrame();});
+    else preview();
   };
   el('sceneReverse').onchange=e=>replayAction('Changing direction…',()=>{
     if(!mapped())el('sceneIn').value=e.target.checked?scene.frames-1:0;
@@ -858,7 +879,7 @@ load().catch(e => console.error(e));
     if(![...el('fps').options].some(o=>+o.value===scene.fps))throw Error('Choose a supported frame rate when recording to use Fit shot.');
     const next=keys.length===1?[keys[0],{...keys[0],time:seconds}]:keys.map(k=>({...k,time:round(k.time/duration()*seconds)}));
     if(next.some((k,i)=>i&&k.time-next[i-1].time<.01))throw Error('Too many close keys. Choose a longer range.');
-    checkpoint();keys=next;selected=0;el('fps').value=scene.fps;save();
+    checkpoint();keys=next;selected=0;if(!+el('shutter').value)el('fps').value=scene.fps;save();
   });
 
   let keys=[], selected=0, cursor=0, busy=false, playing=false, storeKey='', history=[], video='', drag=null;
@@ -984,11 +1005,12 @@ load().catch(e => console.error(e));
     desk.close();checkpoint();grade=trial;save();draw();preview();
   };
 
-  const shot = () => ({keys,grade,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value,speed:+el('speed').value});
+  const shot = () => ({keys,grade,aspect:el('aspect').value,lensSamples:+el('lensSamples').value,aperture:+el('aperture').value,fps:+el('fps').value,speed:+el('speed').value});
   // Entity IDs are local to a world session. Only drafts and undo retain the binding.
   let cast=[],subject=null,style='arc',recording='',take=null;
   const filmsSelf=s=>s?.self||s?.partner?.self;
-  const pairLabel=s=>s?.pairMode==='a_to_b'?'A → B':s?.pairMode==='b_to_a'?'B → A':'Two-shot';
+  const rackMode=s=>s?.pairMode?.startsWith('rack_');
+  const pairLabel=s=>rackMode(s)?(s.pairMode==='rack_a_to_b'?'Focus A → B':'Focus B → A'):s?.pairMode==='a_to_b'?'A → B':s?.pairMode==='b_to_a'?'B → A':'Two-shot';
   const castName=s=>s?.partner?s.name+' + '+s.partner.name:s?.name;
   const trackedShot=()=>subject?{...shot(),subject,...(filmsSelf(subject)?{hide_player:false}:{})}:shot();
   function updateSubject(){
@@ -996,15 +1018,19 @@ load().catch(e => console.error(e));
     for(const m of ['aim','follow'])el(m).setAttribute('aria-pressed',String(mode===m));
     el('who').value=subject?.uuid||'';
     const paired=!!subject?.partner, pairMode=subject?.pairMode||'both';
-    const both=paired&&pairMode==='both';
+    const both=paired&&pairMode==='both',rack=paired&&rackMode(subject);
     el('partner').value=subject?.partner?.uuid||'';
     el('pairBox').hidden=!paired;
     el('passControl').hidden=!paired||both;
-    el('composition').hidden=el('placeTitle').hidden=both;
+    el('composition').hidden=el('placeTitle').hidden=both||rack;
+    el('passLabel').textContent=rack?'Pull at':'Handoff';
+    el('autoFocus').disabled=!!rack;
     el('passAt').value=Math.round(100*(subject?.passAt??.5));
     el('passValue').value=el('passAt').value+'%';
     for(const b of el('pairBox').querySelectorAll('[data-pair]'))b.setAttribute('aria-pressed',String(b.dataset.pair===pairMode));
-    el('pairHint').textContent=both?'Centers the pair and widens the field of view as they separate.':
+    el('pairHint').textContent=rack?(+el('aperture').value?
+      'Frames both. Put one actor closer to the lens. The shaded band marks the focus pull.':
+      'Pinhole keeps everything sharp. Open Aperture to see the focus pull.'):both?'Centers the pair and widens the field of view as they separate.':
       'Choose when the camera changes subjects. The shaded band marks the blend.';
     el('autoFocus').checked=subject?.autofocus??true;
     el('avoidBlocks').checked=!!subject?.avoid;
@@ -1068,7 +1094,12 @@ load().catch(e => console.error(e));
   };
   for(const b of el('pairBox').querySelectorAll('[data-pair]'))b.onclick=()=>{
     if(!subject?.partner||subject.pairMode===b.dataset.pair)return;
-    checkpoint();subject={...subject,pairMode:b.dataset.pair};changed(selected);
+    checkpoint();subject={...subject,pairMode:b.dataset.pair};
+    if(rackMode(subject)){
+      subject.autofocus=true;
+      if(!+el('aperture').value)el('aperture').value='.05';
+    }
+    changed(selected);
   };
   el('passAt').oninput=e=>{
     el('passValue').value=e.target.value+'%';
@@ -1125,7 +1156,7 @@ load().catch(e => console.error(e));
   const first=i=>reel.slice(0,i).reduce((n,s)=>n+s.frames,0);
   const activeShot=()=>reel.findIndex((s,i)=>head<first(i)+s.frames);
   const rate=()=>+el('fps').value;
-  const filmOptions=()=>({fps:rate(),aspect:el('aspect').value,speed:+el('speed').value,aperture:+el('aperture').value});
+  const filmOptions=()=>({fps:rate(),aspect:el('aspect').value,speed:+el('speed').value,lensSamples:+el('lensSamples').value,aperture:+el('aperture').value});
   function filmData(portable=false){
     const shots=portable?reel.map(({name,keys,frames,transition,grade})=>({name,keys,frames,transition,grade})):reel;
     return {...filmOptions(),shots,...(!portable&&shots.some(s=>filmsSelf(s.subject))?{hide_player:false}:{})};
@@ -1452,6 +1483,7 @@ load().catch(e => console.error(e));
   function readOptions(doc){
     const result={};
     doc.speed ??= 1;
+    doc.lensSamples ??= 8;
     for(const id of options){
       const o=[...el(id).options].find(o=>id==='aspect'?o.value===doc[id]:+o.value===doc[id]);
       if(!o)throw Error('Invalid '+id);
@@ -1518,6 +1550,7 @@ load().catch(e => console.error(e));
     el('ease').disabled=selected===keys.length-1;
     el('length').value=duration().toFixed(2)+' s';
     el('keyNo').value=pad(key?selected+1:0)+' / '+pad(keys.length);
+    el('lensQuality').style.display=+el('aperture').value?'':'none';
     el('lensNote').hidden=!+el('aperture').value;
     const speed=+el('speed').value, rate=+el('fps').value, frames=Math.round(duration()*rate);
     el('speedNote').textContent=speed<0?'Live can speed up motion on slow renders.':
@@ -1631,7 +1664,7 @@ load().catch(e => console.error(e));
   el('at').onchange=e=>{checkpoint();moveKey(+e.target.value);changed(selected);};
   el('ease').onchange=e=>{checkpoint();keys[selected].ease=e.target.value;save();draw();};
   for(const id of options){
-    el(id).onchange=()=>{save();draw();if(id!=='fps'&&id!=='speed')preview();};
+    el(id).onchange=()=>{save();draw();if(id!=='speed'&&(id!=='fps'||usingReplay))preview();};
   }
   for(const [id,overlay] of [['thirds','lines'],['safe','inset']]){
     el(id).onclick=()=>{

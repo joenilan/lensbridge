@@ -65,7 +65,9 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **[Colour lab](docs/USER_GUIDE.md#grade-a-shot)** lets you compare five looks against the original, tune seven controls and save a grade with each shot. Director Mode applies the colour to the monitor and MP4, including transitions.
 
-This branch builds **0.8.0-dev.10**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+**[Pull focus and expose motion](docs/USER_GUIDE.md#pull-focus-and-expose-motion)** keeps two actors framed as focus moves from one to the other. Record a scene at 60 fps to combine several wing positions in one frame. Inspect a still in the browser before rendering the film.
+
+This branch builds **0.8.0-dev.11**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 

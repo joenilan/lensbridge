@@ -15,6 +15,7 @@ import com.dreadedzombie.lensbridge.mcp.Tool;
 import com.dreadedzombie.lensbridge.mcp.Tool.Args;
 import com.dreadedzombie.lensbridge.mcp.Tool.Result;
 import com.dreadedzombie.lensbridge.cinema.ColorGrade;
+import com.dreadedzombie.lensbridge.cinema.Exposure;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
@@ -41,7 +42,7 @@ final class DirectorTools {
                         .prop("timeMap","array","With replay on frame/export, replace inFrame and reverse with 1–64 {at,source,ease?} points. Output frames at fps start at 0 and strictly increase. Source frame numbers may hold or reverse. Outgoing ease: linear (default), in, out, smooth. Holds last point across the film.")
                         .prop("inFrame","integer","First source frame for replay, default 0 or the last frame if reverse")
                         .prop("reverse","boolean","Read the replay backwards as camera time advances")
-                        .prop("subject","object","Optional partner {entity,uuid} from subjects. pairMode both widens to fit both, a_to_b or b_to_a hands tracking across at passAt (0.2–0.8 of the shot, default 0.5). Both subjects must stay available. From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself.")
+                        .prop("subject","object","Optional partner {entity,uuid} from subjects. pairMode both widens to fit both, a_to_b or b_to_a hands tracking across at passAt (0.2–0.8 of the shot, default 0.5). rack_a_to_b or rack_b_to_a keeps both framed and pulls focus at passAt. Use autofocus and a nonzero aperture. Both subjects must stay available. From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself.")
                         .prop("style","string","Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor.")
                         .prop("seconds","number","Move or record_scene duration in seconds, 0.5–30, default 4. Recording advances the world at 1x, up to 720 frames and 24 actors within 32 blocks.")
                         .prop("radius","number","Move distance 1–32 blocks, default 5")
@@ -54,7 +55,9 @@ final class DirectorTools {
                         .prop("keys","array","1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut)")
                         .prop("time","number","Playhead in seconds for frame")
                         .prop("aspect","string","native | 16:9 | 2.39:1 | 4:3 | 1:1 | 9:16")
-                        .prop("aperture","number","Lens radius in blocks, 0–0.25. Nonzero uses eight views per frame. Best for still scenes.")
+                        .prop("shutter","number","Replay only, frame/export. 0–360 degrees, default 0. Four time samples per frame or lensSamples joint samples with aperture. Opens at the output timestamp. Use a high recording fps for moving actors.")
+                        .prop("lensSamples","integer","Views per open aperture, 8 (default) or 32 for smoother defocus. Ignored at pinhole.")
+                        .prop("aperture","number","Lens radius in blocks, 0–0.25. Use replay or frozen scenes for multi-view stills.")
                         .prop("speed","number","Export world speed relative to the camera: 1 (default), 0.25, 0.5, 2, 4 or 0 (hold). Private singleplayer with /tick only. -1 = Live, no clock control.")
                         .prop("fps","integer","1–60 for export, maximum 7200 frames")
                         .prop("name","string","Export file prefix").build(), DirectorTools::call));
@@ -127,6 +130,13 @@ final class DirectorTools {
             return Game.mc().level;
         });
         int fps = a.i("fps",24);
+        if (a.has("shutter") && (!a.json().get("shutter").isJsonPrimitive() || !a.json().get("shutter").getAsJsonPrimitive().isNumber()))
+            throw new IllegalArgumentException("Use a numeric shutter angle.");
+        int lensSamples = a.i("lensSamples", 8);
+        if (a.num("lensSamples", 8) != lensSamples) throw new IllegalArgumentException("Choose 8 or 32 lens samples.");
+        var exposure = new Exposure(radius, a.num("shutter",0), fps, lensSamples);
+        if (exposure.shutter() > 0 && !a.has("replay"))
+            throw new IllegalArgumentException("Enable scene replay to use motion blur.");
         boolean film = a.has("shots");
         if (film && (a.has("keys") || a.has("subject") || a.bool("record", false))) {
             throw new IllegalArgumentException("Put keys and optional tracking inside each shot. Record individual moves before editing.");
@@ -195,7 +205,7 @@ final class DirectorTools {
                         Integer start = a.has("inFrame") ? a.i("inFrame", 0) : null;
                         SceneReplay.begin(sequence, a.str("replay"), start, reverse,
                                 exporting ? (frames-1.0)/fps : a.num("time", 0), !exporting,
-                                a.has("timeMap") ? a.arr("timeMap") : null, fps);
+                                a.has("timeMap") ? a.arr("timeMap") : null, fps, exposure.shutter() > 0);
                     }
                     DirectorCamera.play(sequence);
                     DirectorCamera.manualTime = 0.0;
@@ -204,7 +214,7 @@ final class DirectorTools {
                 if (!exporting) {
                     try (var hold = replay ? new ExportClock(level, sequence, fps, 0) : null) {
                         if (hold != null) hold.start();
-                        try (NativeImage image = image(sequence, a.num("time",0), radius, aspect, level)) {
+                        try (NativeImage image = image(sequence, a.num("time",0), exposure, aspect, level)) {
                             return monitor(image);
                         }
                     }
@@ -213,12 +223,12 @@ final class DirectorTools {
                         + Capture.stamp() + "_" + UUID.randomUUID().toString().substring(0,8) + ".mp4");
                 try (var clock = new ExportClock(level, sequence, fps, replay ? 0 : a.num("speed", 1))) {
                     clock.start();
-                    try (NativeImage first = image(sequence, 0, radius, aspect, level);
+                    try (NativeImage first = image(sequence, 0, exposure, aspect, level);
                          VideoStream stream = new VideoStream(video, first.getWidth(), first.getHeight(), fps)) {
                         stream.write(first);
                         for (int i=1; i<frames; i++) {
                             clock.seek(i);
-                            try (NativeImage frame = image(sequence, (double)i/fps, radius, aspect, level)) {
+                            try (NativeImage frame = image(sequence, (double)i/fps, exposure, aspect, level)) {
                                 stream.write(frame);
                             }
                         }
@@ -245,18 +255,16 @@ final class DirectorTools {
         }
     }
 
-    private static NativeImage image(DirectorSequence sequence, double time, double radius, double aspect,
+    private static NativeImage image(DirectorSequence sequence, double time, Exposure exposure, double aspect,
                                      net.minecraft.client.multiplayer.ClientLevel level) {
         if (!Double.isFinite(time)) throw new IllegalArgumentException("Invalid playhead");
-        // The two views of a dissolve must see exactly the same replay frame.
-        Game.run(() -> SceneReplay.seek(sequence, time));
         var edit = sequence.transition(time);
-        if (edit == null || edit.type().equals("glide")) return view(sequence, time, radius, aspect, level);
+        if (edit == null || edit.type().equals("glide")) return view(sequence, time, time, exposure, aspect, level);
         // Both camera samples use the same world tick and partial. Only the outer export loop seeks.
         boolean dissolve = edit.type().equals("dissolve");
         double pose = !dissolve && edit.progress() < .5 ? edit.previousTime() : time;
-        NativeImage out = view(sequence, pose, radius, aspect, level);
-        try (NativeImage from = dissolve ? view(sequence, edit.previousTime(), radius, aspect, level) : null) {
+        NativeImage out = view(sequence, pose, time, exposure, aspect, level);
+        try (NativeImage from = dissolve ? view(sequence, edit.previousTime(), time, exposure, aspect, level) : null) {
             if (from != null && (from.getWidth() != out.getWidth() || from.getHeight() != out.getHeight()))
                 throw new IllegalStateException("Window changed during transition");
             double mix = dissolve ? 1 - edit.progress() : 1 - Math.abs(2 * edit.progress() - 1);
@@ -278,9 +286,9 @@ final class DirectorTools {
     }
 
     // Grade after lens integration and cropping, before blending the two sides of a transition.
-    private static NativeImage view(DirectorSequence sequence, double time, double radius, double aspect,
+    private static NativeImage view(DirectorSequence sequence, double time, double sceneTime, Exposure exposure, double aspect,
                                     net.minecraft.client.multiplayer.ClientLevel level) {
-        NativeImage image = captureView(sequence, time, radius, aspect, level);
+        NativeImage image = captureView(sequence, time, sceneTime, exposure, aspect, level);
         try {
             var grade = sequence.grade(time);
             if (!grade.equals(ColorGrade.CLEAR)) grade.apply(image.getPixelBytes(), image.getWidth(), image.getHeight());
@@ -292,20 +300,25 @@ final class DirectorTools {
     }
 
     /** Sample the aperture around the optical axis, converging on the focus point. */
-    private static NativeImage captureView(DirectorSequence sequence, double time, double radius, double aspect,
+    private static NativeImage captureView(DirectorSequence sequence, double time, double sceneTime, Exposure exposure, double aspect,
                                     net.minecraft.client.multiplayer.ClientLevel level) {
-        int count = radius == 0 ? 1 : 8;
+        int count = exposure.samples();
         int width = 0, height = 0, originalWidth = 0, originalHeight = 0;
         int[] sums = null;
         for (int sample=0; sample<count; sample++) {
-            double turn = sample * 2.39996323;
-            double r = radius * Math.sqrt((sample+.5)/count);
+            int ray = exposure.ray(sample);
+            double turn = ray * 2.39996323;
+            double r = exposure.radius() * Math.sqrt((ray+.5)/count);
+            // Both sides of a dissolve share the same pose times. Hold the outgoing camera.
+            double moment = sequence.exposureTime(sceneTime, exposure.offset(sample));
+            double cameraTime = time == sceneTime ? moment : time;
             Game.run(() -> {
                 if (Game.mc().level != level || DirectorCamera.program != sequence) {
                     throw new IllegalStateException("Camera, world or subject changed");
                 }
+                SceneReplay.seek(sequence, moment);
                 sequence.sampleLens(r * Math.cos(turn), r * Math.sin(turn));
-                DirectorCamera.manualTime = time;
+                DirectorCamera.manualTime = cameraTime;
             });
             try (NativeImage source = Capture.grabImage(sample == 0 ? 3 : 2)) {
                 if (DirectorCamera.program != sequence) throw new IllegalStateException("Camera interrupted or subject lost. Check range and obstacles. For a two-shot, move back to fit both subjects.");
@@ -341,9 +354,9 @@ final class DirectorTools {
                     int p = (y+(h-height)/2)*w + (w-width)/2;
                     for (int x=0; x<width; x++) {
                         int c = pixels[p++];
-                        sums[offset++] += c & 255;
-                        sums[offset++] += (c >>> 8) & 255;
-                        sums[offset++] += (c >>> 16) & 255;
+                        sums[offset++] += exposure.light(c & 255);
+                        sums[offset++] += exposure.light((c >>> 8) & 255);
+                        sums[offset++] += exposure.light((c >>> 16) & 255);
                     }
                 }
             }
@@ -351,7 +364,7 @@ final class DirectorTools {
         NativeImage out = new NativeImage(width,height,false);
         var bytes = out.getPixelBytes();
         for (int p=0; p<sums.length; p+=3) {
-            bytes.put((byte)(sums[p]/count)).put((byte)(sums[p+1]/count)).put((byte)(sums[p+2]/count)).put((byte)255);
+            bytes.put(exposure.resolve(sums[p])).put(exposure.resolve(sums[p+1])).put(exposure.resolve(sums[p+2])).put((byte)255);
         }
         return out;
     }

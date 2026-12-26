@@ -162,15 +162,19 @@ public final class SceneReplay {
     }
 
     static void begin(DirectorSequence sequence, String id, @Nullable Integer start, boolean backwards,
-                      double lastTime, boolean preview, @Nullable JsonArray timeMap, int outputFps) {
+                      double lastTime, boolean preview, @Nullable JsonArray timeMap, int outputFps, boolean shutter) {
         var take = require(id);
         int first = start == null ? (backwards ? take.frames.size() - 1 : 0) : start;
-        DoubleToIntFunction timing = timeMap == null
-                ? new ReplayRange(take.frames.size(), take.fps, first, backwards, preview)::index
-                : new ReplayTimeMap(timeMap, take.frames.size(), outputFps);
-        timing.applyAsInt(lastTime);
-        take.timing = timing;
-        take.cursor = timing.applyAsInt(0);
+        if (timeMap == null) {
+            // Validate every output frame start. A partial final exposure may hold the last pose.
+            new ReplayRange(take.frames.size(), take.fps, first, backwards, preview).index(lastTime);
+            take.timing = new ReplayRange(take.frames.size(), take.fps, first, backwards, true)::index;
+        } else {
+            var map = new ReplayTimeMap(timeMap, take.frames.size(), outputFps);
+            map.source(lastTime, shutter);
+            take.timing = t -> map.source(t, shutter);
+        }
+        take.cursor = take.timing.applyAsInt(0);
         owner = sequence;
     }
 

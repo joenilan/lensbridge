@@ -6,6 +6,20 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ## Director Mode in the 0.8 preview
 
+### Rack focus and replay shutter
+
+Bind two living actors from `subjects` as for a two-shot. Set `subject.pairMode` to `rack_a_to_b` or `rack_b_to_a` and keep autofocus enabled. The midpoint is `subject.passAt` (0.2–0.8, default 0.5). A smooth 36% window interpolates reciprocal depth between the two actors projected onto the camera axis. Pair framing is independent of focus. Set a nonzero `aperture` to see the pull. The camera take records the resulting focus distances.
+
+For replay blur, capture with `director {"action":"record_scene","seconds":2.4,"fps":60}`. Add the following fields to a shot or film request with the returned replay ID. Use the same output rate for `frame` and `export`.
+
+```json
+{"fps":20,"aperture":0.05,"lensSamples":8,"shutter":360}
+```
+
+- `shutter` is 0–360 degrees, default 0. Positive angles require replay. Each exposure opens at the output timestamp for `shutter / (360 × fps)` seconds. A pinhole uses four evenly spaced midpoint samples. An open aperture uses 8 or 32 joint samples over time and lens area. Shutter samples accumulate in linear light before grading. A dissolve renders both sides using identical pose times.
+- Each ray stays on its side of film and key cuts. A final partial exposure holds the last available pose. The start of every exported frame must still fit the replay. Time maps evaluate fractional output positions during the exposure, rounded to existing source poses. Ordinary replay steps at the recording rate, including in reverse.
+- The shutter integrates recorded states and camera motion. It never generates missing wing poses or advances the world. Check the source rate, shutter angle and output rate together. A 60 fps recording at 20 fps with a 360° shutter samples three source poses per frame. Fast movement can still show discrete outlines. Start with Quick, then preview a Fine frame if the defocus is too coarse.
+
 ### Shot colour
 
 For a Director Mode `frame` or `export`, add an optional `grade` beside `keys`. In a film, put it inside each graded shot. The following example samples Lagoon at the first key.
@@ -56,7 +70,7 @@ Use `director` with `action: "view"` to inspect the visible pose. Only use a pla
 ]}
 ```
 
-Adjust coordinates and angles for the actual scene. The response includes an inline JPEG. No preview file is written. Use `export` on the same keys with `fps` and `name` for an MP4. A nonzero aperture samples eight views, so prefer still scenes. `play` takes over the game view until the last key or `stop`. Live playback and monitor requests leave the clock alone. Ask before taking over a player's view.
+Adjust coordinates and angles for the actual scene. The response includes an inline JPEG. No preview file is written. Use `export` on the same keys with `fps` and `name` for an MP4. A nonzero aperture uses 8 or 32 lens views. Prefer replay or a frozen scene. `play` takes over the game view until the last key or `stop`. Live playback and monitor requests leave the clock alone. Ask before taking over a player's view.
 
 The `props` tool accepts `rig` and `skin` for session-wide support and finish. Parked drones accept optional pitch and bank after yaw. Include `director` in the crew for behind-the-scenes monitor frames. Cameras near the lens are hidden to avoid shooting through a prop.
 
@@ -113,7 +127,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.10 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.11 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

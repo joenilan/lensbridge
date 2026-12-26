@@ -50,8 +50,13 @@ public final class ReplayTimeMap implements DoubleToIntFunction {
     }
 
     @Override public int applyAsInt(double time) {
+        return source(time, false);
+    }
+
+    /** Shutter rays move continuously between output frames while poses remain discrete. */
+    public int source(double time, boolean subframe) {
         if (!Double.isFinite(time) || time < 0 || time > 300) throw new IllegalArgumentException("Invalid replay time");
-        long frame = Math.round(time*fps);
+        double frame = subframe ? time*fps : Math.round(time*fps);
         Point left = points[0];
         for (int i = 1; i < points.length; i++) {
             Point right = points[i];
