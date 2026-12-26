@@ -2,6 +2,7 @@ package com.dreadedzombie.lensbridge.cinema;
 
 import com.dreadedzombie.lensbridge.DirectorCamera;
 import com.dreadedzombie.lensbridge.Game;
+import com.dreadedzombie.lensbridge.tools.SceneReplay;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -20,6 +21,9 @@ import org.jspecify.annotations.Nullable;
 public final class SubjectTrack {
     private final ClientLevel level;
     private final LivingEntity entity;
+    private final @Nullable LivingEntity partner;
+    private final PairRig.Mode pairMode;
+    private final double passAt;
     private final Vec3 anchor;
     private final boolean follow;
     private final boolean autofocus;
@@ -66,6 +70,17 @@ public final class SubjectTrack {
         return cast;
     }
 
+    private static LivingEntity resolve(ClientLevel level, JsonObject spec) {
+        if (!spec.has("entity") || !spec.has("uuid"))
+            throw new IllegalArgumentException("Choose a subject in this world first");
+        Entity chosen = level.getEntity(spec.get("entity").getAsInt());
+        if (!(chosen instanceof LivingEntity living) || !chosen.getUUID().toString().equals(spec.get("uuid").getAsString())
+                || !available(chosen)) {
+            throw new IllegalStateException("Subject unavailable. Refresh the subject list and choose again.");
+        }
+        return living;
+    }
+
     public SubjectTrack(JsonObject spec) { this(spec, 0); }
 
     public SubjectTrack(JsonObject spec, double aspect) {
@@ -78,15 +93,17 @@ public final class SubjectTrack {
             default -> throw new IllegalArgumentException("Use left, center or right framing");
         };
         level = Game.mc().level;
-        if (level == null || !spec.has("entity") || !spec.has("uuid")) {
-            throw new IllegalArgumentException("Choose a subject in this world first");
-        }
-        Entity chosen = level.getEntity(spec.get("entity").getAsInt());
-        if (!(chosen instanceof LivingEntity living) || !chosen.getUUID().toString().equals(spec.get("uuid").getAsString())
-                || !available(chosen)) {
-            throw new IllegalStateException("Subject unavailable. Refresh the subject list and choose again.");
-        }
-        entity = living;
+        if (level == null) throw new IllegalStateException("Join a world first");
+        entity = resolve(level, spec);
+        if (spec.has("partner") && !spec.get("partner").isJsonObject())
+            throw new IllegalArgumentException("Use a second subject from the subject list");
+        partner = spec.has("partner") ? resolve(level, spec.getAsJsonObject("partner")) : null;
+        if (partner == entity) throw new IllegalArgumentException("Choose two different subjects");
+        if (partner == null && (spec.has("pairMode") || spec.has("passAt")))
+            throw new IllegalArgumentException("Choose a second subject first");
+        pairMode = PairRig.Mode.parse(spec.has("pairMode") ? spec.get("pairMode").getAsString() : "both");
+        passAt = spec.has("passAt") ? spec.get("passAt").getAsDouble() : .5;
+        if (!(passAt >= .2 && passAt <= .8)) throw new IllegalArgumentException("Set passAt from 0.2 to 0.8");
         String mode = spec.has("mode") ? spec.get("mode").getAsString() : "aim";
         if (!mode.equals("aim") && !mode.equals("follow")) throw new IllegalArgumentException("Use aim or follow");
         follow = mode.equals("follow");
@@ -100,12 +117,20 @@ public final class SubjectTrack {
         } else anchor = center(entity, 1);
     }
 
-    public boolean self() { return entity == Game.mc().player; }
+    public boolean self() { return entity == Game.mc().player || (partner != null && partner == Game.mc().player); }
 
-    public DirectorSequence.@Nullable Frame track(DirectorSequence.Frame base, float pt) {
-        if (Game.mc().level != level || level.getEntity(entity.getId()) != entity || !available(entity)) return null;
-        Vec3 aim = com.dreadedzombie.lensbridge.tools.SceneReplay.center(entity, center(entity, pt));
-        if (aim == null) return null;
+    private PairRig.@Nullable Actor actor(LivingEntity member, float pt) {
+        if (level.getEntity(member.getId()) != member || !available(member)) return null;
+        return SceneReplay.actor(member, center(member, pt));
+    }
+
+    public DirectorSequence.@Nullable Frame track(DirectorSequence.Frame base, float pt, double progress) {
+        if (Game.mc().level != level) return null;
+        var first = actor(entity, pt);
+        var second = partner == null ? null : actor(partner, pt);
+        if (first == null || (partner != null && second == null)) return null;
+        Vec3 aim = second == null ? first.center() :
+                first.center().lerp(second.center(), pairMode.weight(progress, passAt));
         Shot shot = base.shot();
         Vec3 pos = follow ? shot.pos().add(aim.subtract(anchor)) : shot.pos();
         double d = pos.distanceTo(aim);
@@ -118,7 +143,12 @@ public final class SubjectTrack {
         }
         float[] angles = DirectorCamera.lookAt(pos, aim);
         Shot view = new Shot(pos, angles[0], angles[1], shot.roll(), shot.fov());
-        if (framing != 0) {
+        if (second != null && pairMode == PairRig.Mode.BOTH) {
+            var window = Game.mc().getWindow();
+            double nativeAspect = (double)window.getWidth() / Math.max(1, window.getHeight());
+            view = PairRig.fit(view, first, second, nativeAspect, aspect);
+            if (view == null) return null;
+        } else if (framing != 0) {
             var window = Game.mc().getWindow();
             double nativeAspect = (double)window.getWidth() / Math.max(1, window.getHeight());
             view = TrackingRig.frame(view, framing, aspect == 0 ? nativeAspect : Math.min(aspect, nativeAspect));
@@ -141,6 +171,7 @@ public final class SubjectTrack {
             default -> throw new IllegalArgumentException("Unknown move");
         };
         Vec3 aim = center(entity, 1);
+        if (partner != null) aim = aim.lerp(center(partner, 1), pairMode.weight(0, passAt));
         JsonArray keys = path(style, intervals, aim, seconds, radius, bearing);
         if (fit) {
             double safe = clearance(new DirectorSequence(keys), aim, radius, intervals);

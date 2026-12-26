@@ -2,6 +2,15 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.9 · Two-subject tracking
+
+- [x] Center a two-shot and widen the vertical field of view to fit both actors after crop and roll.
+- [x] Hand off Aim, Follow and autofocus in either direction with a shot-relative midpoint. Support single-key film holds and independent replay timing.
+- [x] Keep pair selections in local drafts, undo and film clips. Show the handoff interval on the camera timeline.
+- [x] Add `tools/PairCheck.java` for 7,560 projected compositions and 5,005 handoff samples on the development runtime classpath.
+
+Private software OpenGL checks on Fabric and NeoForge 26.4 compared both directions against solo frames, checked a frozen crossing and a one-key film hold, and exercised landscape and portrait framing. Fabric exported three views of one recording. NeoForge exported an arc and a three-shot sequence with dissolves. Fabric 26.4.1 exported a second arc with Iris and Complementary Reimagined r5.9.3. The six exports advanced the simulation by zero ticks. The private browser checks included film editing on NeoForge and handoff controls on Fabric with shaders. These checks cover two staged bees. Actor overlap, obstructions and details outside body bounds still need visual review.
+
 ## 0.8.0-dev.8 · Time remapping
 
 - [x] Separate the recorded cast clock from the camera path. Map output frames to source poses with holds, reverse segments and easing.
@@ -27,7 +36,7 @@ Private offline checks used Mesa llvmpipe OpenGL. A four-second garden take spen
 - [x] Fix Fabric camera projection so the selected field of view reaches the projection matrix. Leave camera restoration on the player’s own lens.
 - [x] Coordinate up to eight tagged bees from one data pack with separate paths and start delays.
 - [x] Give private test world creation its minute-long wait during initial generation. Keep the default ten-second wait for other game calls.
-- [ ] Add automatic lead room and multi-subject framing, then extend the set tools to other creatures, actions and lighting.
+- [ ] Add automatic lead room and extend the set tools to other creatures, actions and lighting. Two-subject framing landed in dev.9.
 
 On 2026-12-26, offline Fabric and NeoForge 26.4 both passed direction, undo, draft and mobile controls. On both, landmark matching put the frame center at 33.3% and 66.7% after reframing, and changing the field of view from 72 to 32 degrees gave 2.534× magnification. Matched Fabric shots with and without avoidance each exported 96 frames and advanced the world and particles by 80 ticks. The post obscured the subject at F56 only with avoidance off.
 
@@ -39,7 +48,7 @@ The two-bee edit reached both endpoints after 80 world and particle ticks on Neo
 - [x] Build thumbnails from real camera samples, show cut positions and drag shot lengths and transition handles. Keep edits portable and undoable.
 - [x] Provide a source tool for staging one bee on a timed path with natural wing animation.
 - [x] Add horizontal thirds and continuous block avoidance for tracked shots in dev.6.
-- [ ] Record and rewind world action for repeat takes from other angles.
+- [ ] Extend the actor replay introduced in dev.7 to additional world events.
 - [ ] Add motion blur, graded colour, exposure, letterboxing and richer focus pulls.
 - [ ] Extend the multi-bee choreography to other actors, actions, weather and lighting.
 - [ ] Mix synchronized game audio, ambience, narration and supplied music with waveform tracks in the editor.

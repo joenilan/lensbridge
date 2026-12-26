@@ -232,6 +232,18 @@
 #mapReadout{min-width:108px}
 #sceneDetails select{max-width:148px}
 @media(max-width:950px){#timePanel{gap:8px}#studio #timeGraph{flex-basis:100%;order:-1}#timeSpan{width:84px}}
+#studio .castPick{display:flex;align-items:center;gap:8px}
+#studio .castPick b{font:600 12px monospace;color:var(--cool)}
+#studio .castPick select{flex:1;width:0;text-overflow:ellipsis}
+#studio #partner{margin-bottom:8px}
+#studio #pairBox{margin-bottom:12px;border-block:1px solid #304641;padding:10px 0}
+#studio #pairBox[hidden],#studio #passControl[hidden],#studio #composition[hidden],#studio #placeTitle[hidden]{display:none}
+#studio #pairBox .modes button{font-size:11px;white-space:nowrap}
+#studio #pairBox [data-pair="both"]{flex:1.6}
+#studio #castPanel #passControl:not([hidden]){display:flex;align-items:center;gap:6px;margin:10px 0 4px}
+#passAt{flex:1;width:50px;accent-color:var(--cool)}
+#passValue{font:12px monospace;color:var(--cool)}
+#passBar{position:absolute;bottom:2px;height:12px;pointer-events:none;border-inline:1px solid #c3b9ff;background:linear-gradient(90deg,#a9a0e61a,#b4a4ff80,#a9a0e61a);font:10px/12px monospace;text-align:center;color:white;overflow:hidden}
 </style>
 </head>
 <body>
@@ -355,8 +367,18 @@
       </div>
       <div id="castPanel" hidden>
         <div class="castTitle"><strong>Track a subject</strong><button id="scan" title="Scan within 64 blocks" aria-label="Refresh subjects">↻</button></div>
-        <select id="who" aria-label="Subject"><option value="">Manual camera</option></select>
+        <div class="castPick"><b>A</b><select id="who" aria-label="Subject"><option value="">Manual camera</option></select></div>
         <fieldset id="rigControls" disabled>
+          <div class="castPick"><b>B</b><select id="partner" aria-label="Second subject"><option value="">Solo</option></select></div>
+          <div id="pairBox" hidden>
+            <div class="modes" role="group" aria-label="Pair tracking">
+              <button data-pair="both" aria-pressed="true">Two-shot</button>
+              <button data-pair="a_to_b" aria-pressed="false" title="Hand off from A to B">A → B</button>
+              <button data-pair="b_to_a" aria-pressed="false" title="Hand off from B to A">B → A</button>
+            </div>
+            <label id="passControl" hidden>Handoff <input id="passAt" type="range" min="20" max="80" step="1" value="50"><output id="passValue"></output></label>
+            <small id="pairHint"></small>
+          </div>
           <div class="modes">
             <button id="aim" aria-pressed="true">Aim</button>
             <button id="follow" aria-pressed="false">Follow</button>
@@ -365,7 +387,7 @@
           <label><input type="checkbox" id="autoFocus" checked> Autofocus</label>
           <label><input type="checkbox" id="avoidBlocks"> Avoid obstacles</label>
           <small id="clearHint" hidden>Moves the camera closer near solid blocks. Keep within 64 blocks.</small>
-          <h3>Subject position</h3>
+          <h3 id="placeTitle">Subject position</h3>
           <div class="modes" id="composition">
             <button data-place="left" aria-pressed="false">Left</button>
             <button data-place="center" aria-pressed="true">Center</button>
@@ -441,7 +463,7 @@
       <button id="undo">↶ Undo</button><button id="drop">Remove</button><button id="copyKey">Duplicate</button>
       <button class="hot" id="add">＋ Add current view</button>
     </div>
-    <div id="track"><div id="ruler"></div><div id="moves"></div><div id="needle"></div></div>
+    <div id="track"><div id="ruler"></div><div id="moves"></div><div id="passBar" hidden></div><div id="needle"></div></div>
     <div class="bar foot"><small id="saveState"></small><span class="spacer"></span>
       <button id="save">Save shot list</button><button id="open">Open</button><input id="import" type="file" accept=".json" hidden>
       <button id="reset">New</button>
@@ -783,11 +805,25 @@ load().catch(e => console.error(e));
   const shot = () => ({keys,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value,speed:+el('speed').value});
   // Entity IDs are local to a world session. Only drafts and undo retain the binding.
   let cast=[],subject=null,style='arc',recording='',take=null;
-  const trackedShot=()=>subject?{...shot(),subject,...(subject.self?{hide_player:false}:{})}:shot();
+  const filmsSelf=s=>s?.self||s?.partner?.self;
+  const pairLabel=s=>s?.pairMode==='a_to_b'?'A → B':s?.pairMode==='b_to_a'?'B → A':'Two-shot';
+  const castName=s=>s?.partner?s.name+' + '+s.partner.name:s?.name;
+  const trackedShot=()=>subject?{...shot(),subject,...(filmsSelf(subject)?{hide_player:false}:{})}:shot();
   function updateSubject(){
     const mode=subject?.mode||'aim';
     for(const m of ['aim','follow'])el(m).setAttribute('aria-pressed',String(mode===m));
     el('who').value=subject?.uuid||'';
+    const paired=!!subject?.partner, pairMode=subject?.pairMode||'both';
+    const both=paired&&pairMode==='both';
+    el('partner').value=subject?.partner?.uuid||'';
+    el('pairBox').hidden=!paired;
+    el('passControl').hidden=!paired||both;
+    el('composition').hidden=el('placeTitle').hidden=both;
+    el('passAt').value=Math.round(100*(subject?.passAt??.5));
+    el('passValue').value=el('passAt').value+'%';
+    for(const b of el('pairBox').querySelectorAll('[data-pair]'))b.setAttribute('aria-pressed',String(b.dataset.pair===pairMode));
+    el('pairHint').textContent=both?'Centers the pair and widens the field of view as they separate.':
+      'Choose when the camera changes subjects. The shaded band marks the blend.';
     el('autoFocus').checked=subject?.autofocus??true;
     el('avoidBlocks').checked=!!subject?.avoid;
     el('clearHint').hidden=!subject?.avoid;
@@ -795,7 +831,7 @@ load().catch(e => console.error(e));
     el('trackingHint').textContent=!subject?(cast.length?'Choose a subject within 64 blocks.':'No subjects found. Refresh after moving closer.'):
       mode==='aim'?'Pan and tilt from your existing camera positions.':'Move the whole path with the subject, keeping the same offset.';
     el('tracking').hidden=!subject;
-    el('tracking').textContent=subject?(mode==='aim'?'◎ Aim':'◎ Follow')+' · '+subject.name:'';
+    el('tracking').textContent=subject?(mode==='aim'?'◎ Aim':'◎ Follow')+' · '+(paired?pairLabel(subject)+' · ':'')+castName(subject):'';
     el('k-yaw').disabled=el('k-pitch').disabled=!!subject;
     el('k-focus').disabled=!!subject?.autofocus;
     el('ease').title=subject?'Tracking controls yaw and pitch. Change the transition to adjust camera movement.':'';
@@ -813,6 +849,10 @@ load().catch(e => console.error(e));
     if(subject&&!cast.some(e=>e.uuid===subject.uuid)){
       el('who').add(new Option(subject.name+' · unavailable',subject.uuid));
     }
+    el('partner').replaceChildren(new Option('Solo',''));
+    for(const e of cast)if(e.uuid!==subject?.uuid)el('partner').add(new Option(e.name+' · '+e.distance+' blocks · #'+e.entity,e.uuid));
+    const second=subject?.partner;
+    if(second&&!cast.some(e=>e.uuid===second.uuid))el('partner').add(new Option(second.name+' · unavailable',second.uuid));
     updateSubject();
   }
   async function scan(){
@@ -820,6 +860,8 @@ load().catch(e => console.error(e));
     cast=JSON.parse(await send('subjects'));
     const found=cast.find(e=>e.uuid===subject?.uuid);
     if(found)subject={...subject,entity:found.entity,self:found.self,name:found.name};
+    const second=cast.find(e=>e.uuid===subject?.partner?.uuid);
+    if(second)subject={...subject,partner:second};
     subjectsMenu();
   }
   el('castTab').onclick=()=>{
@@ -833,6 +875,28 @@ load().catch(e => console.error(e));
     const chosen=cast.find(x=>x.uuid===e.target.value);
     subject=chosen?{...chosen,mode:subject?.mode||'aim',autofocus:subject?.autofocus??true,avoid:!!subject?.avoid,framing:subject?.framing||'center'}:null;
     subjectsMenu();changed(selected);
+  };
+  el('partner').onchange=e=>{
+    if(!subject)return;
+    const second=cast.find(x=>x.uuid===e.target.value);
+    checkpoint();
+    const {partner,pairMode,passAt,...solo}=subject;
+    subject=second?{...solo,partner:second,pairMode:pairMode||'both',passAt:passAt??.5}:solo;
+    changed(selected);
+  };
+  for(const b of el('pairBox').querySelectorAll('[data-pair]'))b.onclick=()=>{
+    if(!subject?.partner||subject.pairMode===b.dataset.pair)return;
+    checkpoint();subject={...subject,pairMode:b.dataset.pair};changed(selected);
+  };
+  el('passAt').oninput=e=>{
+    el('passValue').value=e.target.value+'%';
+    drawHandoff(+e.target.value/100);
+  };
+  el('passAt').onchange=e=>{
+    if(!subject?.partner)return;
+    const passAt=+e.target.value/100;
+    checkpoint();subject={...subject,passAt};save();
+    cursor=duration()*passAt;draw();preview();
   };
   for(const mode of ['aim','follow'])el(mode).onclick=()=>{
     if(!subject||subject.mode===mode)return;
@@ -882,7 +946,7 @@ load().catch(e => console.error(e));
   const filmOptions=()=>({fps:rate(),aspect:el('aspect').value,speed:+el('speed').value,aperture:+el('aperture').value});
   function filmData(portable=false){
     const shots=portable?reel.map(({name,keys,frames,transition})=>({name,keys,frames,transition})):reel;
-    return {...filmOptions(),shots,...(!portable&&shots.some(s=>s.subject?.self)?{hide_player:false}:{})};
+    return {...filmOptions(),shots,...(!portable&&shots.some(s=>filmsSelf(s.subject))?{hide_player:false}:{})};
   }
   const filmKey=()=>storeKey+'.film';
   function filmSave(){
@@ -967,7 +1031,7 @@ load().catch(e => console.error(e));
       speed<0?'Live · world keeps running':Math.ceil(n*20*speed/rate())+' world ticks · one continuous export';
     el('reelList').innerHTML=reel.map((c,i)=>
       '<button data-clip="'+i+'" style="--tint:'+tint[i%4]+'"><output>'+pad(i+1)+'</output><span><b>'+esc(c.name)+'</b><small>'+
-      c.frames+' f · '+(c.frames/rate()).toFixed(2)+' s · '+(c.subject?esc(c.subject.mode):c.keys.length===1?'Still':c.keys.length+' keys')+
+      c.frames+' f · '+(c.frames/rate()).toFixed(2)+' s · '+(c.subject?esc(c.subject.partner?pairLabel(c.subject):c.subject.mode):c.keys.length===1?'Still':c.keys.length+' keys')+
       '</small></span><small>F'+first(i)+'</small></button>').join('');
     drawStrip();
     if(!s){el('filmImage').hidden=true;el('filmEmpty').hidden=false;}
@@ -1004,7 +1068,7 @@ load().catch(e => console.error(e));
         const jpeg=await send('frame',usingReplay?
           {...filmData(),time:(first(i)+Math.round((s.frames-1)*fraction))/rate()}:
           {keys:s.keys,...(s.subject?{subject:s.subject}:{}),aspect:el('aspect').value,
-          hide_player:!s.subject?.self,time:s.keys.at(-1).time*fraction});
+          hide_player:!filmsSelf(s.subject),time:s.keys.at(-1).time*fraction});
         const img=new Image();img.src='data:image/jpeg;base64,'+jpeg;await img.decode();
         const canvas=document.createElement('canvas');canvas.width=192;canvas.height=108;
         const scale=Math.max(192/img.width,108/img.height),w=img.width*scale,h=img.height*scale;
@@ -1108,7 +1172,7 @@ load().catch(e => console.error(e));
     if(!filmOn)filmMode(true);
     return filmEdit(()=>{
       const i=reel.length;
-      const name=(subject?.name?subject.name+' · ':'')+'Shot '+pad(i+1);
+      const name=(subject?.partner?pairLabel(subject)+' · ':subject?.name?subject.name+' · ':'')+'Shot '+pad(i+1);
       const frames=Math.max(1,Math.round((duration()||2)*rate()));
       replaceReel([...reel,{...copyCurrent(),name:name.slice(0,38),frames}],i);
     });
@@ -1251,7 +1315,16 @@ load().catch(e => console.error(e));
     replayControls(locked);
     if(playing)el('working').textContent=recording?'● Recording camera path in Minecraft':'Playing in Minecraft';
   }
+  function drawHandoff(at=subject?.passAt??.5,scale=span()){
+    const bar=el('passBar');
+    bar.hidden=!subject?.partner||subject.pairMode==='both'||!duration();
+    if(bar.hidden)return;
+    bar.style.left=100*duration()*(at-.18)/scale+'%';
+    bar.style.width=36*duration()/scale+'%';
+    bar.textContent=pairLabel(subject);
+  }
   function draw(scale=span()){
+    drawHandoff(subject?.passAt??.5,scale);
     updateSubject();
     const key=keys[selected];
     for(const id in fields) el('k-'+id).value=key?+key[id].toFixed(4):'';

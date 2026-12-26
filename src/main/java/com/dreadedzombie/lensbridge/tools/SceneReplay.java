@@ -6,6 +6,7 @@ import com.dreadedzombie.lensbridge.Game;
 import com.dreadedzombie.lensbridge.Policy;
 import com.dreadedzombie.lensbridge.api.LensbridgeClient;
 import com.dreadedzombie.lensbridge.cinema.DirectorSequence;
+import com.dreadedzombie.lensbridge.cinema.PairRig;
 import com.dreadedzombie.lensbridge.cinema.Props;
 import com.dreadedzombie.lensbridge.cinema.ReplayRange;
 import com.dreadedzombie.lensbridge.cinema.ReplayTimeMap;
@@ -193,10 +194,12 @@ public final class SceneReplay {
         return active() && saved.cast.contains(entity.getUUID());
     }
 
-    public static @Nullable Vec3 center(Entity entity, Vec3 live) {
-        if (!active()) return live;
+    public static PairRig.@Nullable Actor actor(Entity entity, Vec3 live) {
+        if (!active()) return new PairRig.Actor(live, entity.getBbWidth(), entity.getBbHeight());
         var pose = saved.frames.get(saved.cursor).get(entity.getUUID());
-        return pose == null ? null : new Vec3(pose.x, pose.y + pose.boundingBoxHeight * .56, pose.z);
+        return pose == null ? null : new PairRig.Actor(
+                new Vec3(pose.x, pose.y + pose.boundingBoxHeight * .56, pose.z),
+                pose.boundingBoxWidth, pose.boundingBoxHeight);
     }
 
     public static void append(LevelRenderState state) {

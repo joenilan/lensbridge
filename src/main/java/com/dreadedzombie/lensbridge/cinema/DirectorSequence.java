@@ -158,14 +158,20 @@ public final class DirectorSequence implements CameraProgram {
         if (!clips.isEmpty()) {
             var clip = clip(t);
             clip.move.sampleLens(lensX, lensY);
-            Shot current = clip.move.eval(clip.local(t), partialTick, null);
+            // Even a single-key hold has a duration once it is in a film.
+            double progress = Math.clamp((t-clip.start)/(clip.end-clip.start), 0, 1);
+            Shot current = clip.move.evaluateMove(clip.local(t), partialTick, progress);
             var edit = clip.transition(t);
             if (current == null || edit == null || !edit.type.equals("glide")) return current;
             Shot before = eval(edit.previousTime, partialTick, null);
             return before == null ? null : glide(before, current, edit.progress);
         }
+        return evaluateMove(t, partialTick, duration() == 0 ? 0 : Math.clamp(t/duration(), 0, 1));
+    }
+
+    private @Nullable Shot evaluateMove(double t, float partialTick, double progress) {
         Frame base = at(t);
-        Frame frame = subject == null ? base : subject.track(base, partialTick);
+        Frame frame = subject == null ? base : subject.track(base, partialTick, progress);
         if (frame == null) return null;
         if (take != null) take.sample(t, frame);
         Shot shot = frame.shot;

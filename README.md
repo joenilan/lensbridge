@@ -61,7 +61,9 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **Time remapping** lets you circle a frozen subject, slow the action through a crossing, or bring the cast back through the same shot. Select a [timing curve](docs/USER_GUIDE.md#change-the-speed-of-the-action) under Replay and scrub the graph to compare the edit and source frames. Camera keys keep their own timing.
 
-This branch builds **0.8.0-dev.8**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+**Two-subject tracking** keeps two actors in view or hands the camera from one to the other. Choose A and B under **Subjects**. The [two-shot and handoff controls](docs/USER_GUIDE.md#film-two-subjects) work with camera moves, films and scene replay.
+
+This branch builds **0.8.0-dev.9**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 
