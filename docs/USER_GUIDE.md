@@ -120,7 +120,7 @@ In the development build, open **Alt+C → Director Mode** while you are in a wo
 2. Move and add another view. If you were flying the drone, choose **Back to my view** before previewing. Each new key adds two seconds by default. Drag a diamond or type the time. The first key stays at zero.
 3. Select a key to set how the camera moves **from it to the next key**. Smooth eases both ends. Spline curves through nearby positions. Linear keeps a steady pace. Ease in and Ease out change one end. Cut holds until the next key. Duplicate a key to hold a shot longer.
 4. Click the timeline to see a frame at that time. **Thirds** and **Safe area** are guides and stay out of the export. **Play in game** plays the camera move from the start in the Minecraft window. The browser monitor is a still. Playback returns to your view automatically.
-5. For a focus pull, duplicate a key, set the focus in blocks to a different subject distance, then pick a wider aperture. The monitor and MP4 combine eight views per frame. Start with a still scene. Movement during sampling can leave ghost images. Pinhole skips this step. Live playback shows the move without the crop or focus effect.
+5. For a focus pull, duplicate a key, set the focus in blocks to a different subject distance, then pick a wider aperture. The monitor and MP4 combine 8 or 32 lens views per frame. Start with a still scene. Movement during sampling can leave ghost images. Pinhole skips this step. Live playback shows the move without the crop or focus effect.
 6. Choose the aspect, **World speed · MP4** and frame rate, then **Export MP4**. This crops the centre of the current game image, with even pixel dimensions. It needs ffmpeg and saves in the capture folder under `videos`. Use **Save video** to download a copy. Alt+Backspace in game cancels a capture.
 
 The editor saves a local draft per world and dimension in this browser. **Save shot list** keeps a portable JSON file with coordinates, camera settings, grade and timing. Use **Open** to restore it. **New** clears the timeline and **Undo** restores edits within the session. You can use up to 128 keys, five minutes and 7,200 exported frames. Export uses the current world. It does not record or rewind events.
@@ -132,7 +132,7 @@ The editor saves a local draft per world and dimension in this browser. **Save s
 3. Select a shot in the list or timeline. Rename it, set its **Frames**, then use **Earlier** or **Later** to change the order. Changing the length plays the entire move faster or slower. **Copy**, **Remove** and **Undo** also work on shots.
 4. To change a camera move, choose **Edit a copy**. This loads a copy into the shot editor, replacing the current working keys. Edit them, return to **Film**, select the slot and choose **Replace with current shot**. This preserves the slot’s name and length.
 5. Drag the playhead or step one frame at a time. Frame numbers start at zero. If the first shot has 28 frames, F27 is its last frame and F28 begins the next shot. The monitor samples the camera against the current scene. Scrubbing does not rewind the world.
-6. **Play in game** runs the edit from the start in the live world. **Export film** writes a single MP4. Frame rate, aperture, crop and world speed come from the shot editor. Changing fps keeps the assigned frame counts, so the film duration changes. Sync uses one continuous world clock across cuts.
+6. **Play in game** runs the edit from the start in the live world. **Export film** writes a single MP4. Frame rate, aperture, lens samples, crop and world speed come from the shot editor. Changing fps keeps the assigned frame counts, so the film duration changes. Sync uses one continuous world clock across cuts.
 
 The film draft is saved separately in this browser for the current world and dimension. **Save film** writes a portable file. **Open film** loads it and restores the shared export settings. Subject identities stay in the local draft. To keep tracked movement in a portable edit, record the camera path first and add the recorded keys. Otherwise, reselect a subject on the destination world. Use **New film** to clear the list.
 
@@ -157,7 +157,7 @@ Use **Director Mode → Replay** to catch a short action once and try different 
 
 1. Place yourself within 32 blocks of the action. Release any active camera. Choose a frame rate, open **Replay**, set the duration and click **Record scene**. Four seconds at 24 fps gives 96 frames numbered 0 through 95. The recording can take longer than four seconds to finish.
 2. Add a camera move or select a recorded mob under **Subjects**. With **Use replay** on, drag **In frame** or enter a frame number. The monitor shows the start of the move at that point. Scrub the camera timeline to advance through the action. **Reverse** starts at the opposite end and runs the actors backwards while the camera moves forwards.
-3. Choose **Fit shot** to retime the current move to the remaining source frames at the recording rate. For example, starting at frame 51 leaves 45 frames. The monitor holds the end pose if you scrub too far. To export, fit the shot or shorten the film to stay inside the recording.
+3. Choose **Fit shot** to retime the current move to the remaining source frames at the recording rate, or at the current output fps when shutter blur is enabled. For example, starting at frame 51 leaves 45 frames. The monitor holds the end pose if you scrub too far. To export, fit the shot or shorten the film to stay inside the recording.
 4. Use **Export MP4**. Change angles and export again, or add shots to **Film**. The whole film shares one replay timeline across cuts and dissolves. The world holds still during each preview and export, then returns to its previous running or frozen state. It can advance normally **between** captures. Disable **Use replay** to switch back to live action and in-game playback.
 5. Export before leaving. Lensbridge keeps one recording in memory. **Discard**, leaving the world or reloading resources clears it. Shot and film files store the camera edit only.
 
@@ -210,6 +210,18 @@ Avoidance is optional for Aim and Follow. Keep the camera within 64 blocks of th
 A take records the camera only. The game world, entities and their actions keep running. Choose Sync for a tracked MP4 to keep moving subjects on the video timeline. A recorded path can be used even after the subject leaves, though the action in the scene will differ.
 
 The browser draft remembers the local subject binding. Portable JSON keeps keys and colour settings and omits local subject identities. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
+
+### Pull focus and expose motion
+
+To direct attention without moving the camera between actors, place one actor nearer the lens than the other. Put both in view and leave space between their silhouettes.
+
+1. In **Subjects**, pick A and B. Choose **Focus A → B** or **Focus B → A**. Both remain framed. The editor enables autofocus and opens a pinhole lens to **Medium**.
+2. Set **Pull at** to the midpoint of the change, between 20% and 80% of the shot. The shaded band spans 36% of its length. The camera can keep moving, even if the recording holds a single pose. Actors at the same depth will look equally sharp.
+3. Under **Sequence**, start with **Medium** and **8 · Quick**. Wide apertures can give distant edges multiple outlines. Select **32 · Fine** for smoother defocus at four times as many views. Narrow the aperture to reduce the spread. **Pinhole** keeps both actors sharp. Verify a frame before a long export.
+
+For wing motion, open **Replay** and check **60 fps for motion blur** before recording. Record up to 12 seconds at this rate. Set the output frame rate to **20**, enable **Use replay** and choose a **Shutter** angle. **180°** exposes half a frame interval. **360°** exposes all 50 ms at 20 fps, which covers three poses at 60 fps. The readout shows the exposure and number of views. Use **Off** for the ordinary single instant. **Fit shot** preserves the output rate while the shutter is enabled.
+
+The shutter samples existing poses. Slow recordings or short exposures may give only one pose. A fast wing can show several distinct edges. A frozen pose still allows blur from a moving camera. The effect does not animate the scenery. The shutter setting follows the current replay session and resets on reopening the editor. Lens sample count travels with saved shots and films. Both effects are visible in the monitor and export. In-game playback shows the camera path.
 
 ### Grade a shot
 

@@ -2,6 +2,14 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.11 · Rack focus and replay shutter
+
+- [x] Hold a two-shot while pulling focus in either direction. Interpolate optical power on the shot clock.
+- [x] Expose a fraction of a frame with the replay shutter. Respect cuts, holds, reverse playback and the recorded pose rate. Combine time and aperture sampling in one pass.
+- [x] Offer independent 60 fps recording, 20 fps output and 8 or 32 lens samples.
+
+On 2026-12-26 both Java 25 builds passed the camera and render checks, including 1,001 focus positions and 14,040 shutter rays per loader. Fabric 26.4 exported four matched passes at 20 fps. NeoForge 26.4 checked the editor and exported a 32-view reverse pull with a replay hold after a staging rerun. Fabric 26.4.1 with Sodium, Iris, Dynamic FPS and Complementary Reimagined r5.9.3 checked combined lens and shutter frames and a dissolve, then exported a shutter clip at 12 fps. All six replay exports used zero extra simulation ticks. Offline software OpenGL on disposable worlds, removed after testing. Staging still logged missing villager trade tags. No installed-jar, physical GPU, Vulkan, dedicated-server or NeoForge 26.4.1 run for this slice.
+
 ## 0.8.0-dev.10 · Colour lab
 
 - [x] Grade individual shots with exposure, contrast, warmth, saturation, split tone, fade and vignette. Compare on a single monitor frame with a wipe, histogram and five starting looks.
@@ -57,7 +65,7 @@ The two-bee edit reached both endpoints after 80 world and particle ticks on Neo
 - [x] Provide a source tool for staging one bee on a timed path with natural wing animation.
 - [x] Add horizontal thirds and continuous block avoidance for tracked shots in dev.6.
 - [ ] Extend the actor replay introduced in dev.7 to additional world events.
-- [ ] Add motion blur, letterboxing and richer focus pulls.
+- [ ] Add letterboxing.
 - [ ] Extend the multi-bee choreography to other actors, actions, weather and lighting.
 - [ ] Mix synchronized game audio, ambience, narration and supplied music with waveform tracks in the editor.
 

@@ -127,6 +127,28 @@ public final class DirectorSequence implements CameraProgram {
         return clips.isEmpty() ? null : clip(time).transition(time);
     }
 
+    /** No ray may see through a cut, including one inside a retimed film clip. */
+    public double exposureTime(double start, double offset) {
+        if (offset == 0) return start;
+        double limit = 300;
+        if (clips.isEmpty()) {
+            limit = Math.min(limit, nextCut(start));
+        } else {
+            var c = clip(start);
+            limit = c.end;
+            double localCut = c.move.nextCut(c.local(start));
+            if (Double.isFinite(localCut))
+                limit = c.start + (c.end-c.start)*(localCut/c.move.duration());
+        }
+        return Math.max(start, Math.min(start+offset, limit-1e-9));
+    }
+
+    private double nextCut(double start) {
+        for (int i=1; i<keys.size(); i++)
+            if (keys.get(i).time > start && keys.get(i-1).ease.equals("cut")) return keys.get(i).time;
+        return Double.POSITIVE_INFINITY;
+    }
+
     public ColorGrade grade(double time) {
         if (clips.isEmpty()) return grade;
         var clip = clip(time);

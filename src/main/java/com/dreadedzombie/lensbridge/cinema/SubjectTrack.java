@@ -23,6 +23,7 @@ public final class SubjectTrack {
     private final LivingEntity entity;
     private final @Nullable LivingEntity partner;
     private final PairRig.Mode pairMode;
+    private final boolean rack;
     private final double passAt;
     private final Vec3 anchor;
     private final boolean follow;
@@ -101,13 +102,16 @@ public final class SubjectTrack {
         if (partner == entity) throw new IllegalArgumentException("Choose two different subjects");
         if (partner == null && (spec.has("pairMode") || spec.has("passAt")))
             throw new IllegalArgumentException("Choose a second subject first");
-        pairMode = PairRig.Mode.parse(spec.has("pairMode") ? spec.get("pairMode").getAsString() : "both");
+        String pairing = spec.has("pairMode") ? spec.get("pairMode").getAsString() : "both";
+        rack = pairing.equals("rack_a_to_b") || pairing.equals("rack_b_to_a");
+        pairMode = PairRig.Mode.parse(rack ? pairing.substring(5) : pairing);
         passAt = spec.has("passAt") ? spec.get("passAt").getAsDouble() : .5;
         if (!(passAt >= .2 && passAt <= .8)) throw new IllegalArgumentException("Set passAt from 0.2 to 0.8");
         String mode = spec.has("mode") ? spec.get("mode").getAsString() : "aim";
         if (!mode.equals("aim") && !mode.equals("follow")) throw new IllegalArgumentException("Use aim or follow");
         follow = mode.equals("follow");
         autofocus = !spec.has("autofocus") || spec.get("autofocus").getAsBoolean();
+        if (rack && !autofocus) throw new IllegalArgumentException("Rack focus needs autofocus.");
         if (follow && !spec.has("anchor")) throw new IllegalArgumentException("Follow needs the original subject anchor");
         if (spec.has("anchor")) {
             var a = spec.getAsJsonArray("anchor");
@@ -130,7 +134,7 @@ public final class SubjectTrack {
         var second = partner == null ? null : actor(partner, pt);
         if (first == null || (partner != null && second == null)) return null;
         Vec3 aim = second == null ? first.center() :
-                first.center().lerp(second.center(), pairMode.weight(progress, passAt));
+                first.center().lerp(second.center(), rack ? .5 : pairMode.weight(progress, passAt));
         Shot shot = base.shot();
         Vec3 pos = follow ? shot.pos().add(aim.subtract(anchor)) : shot.pos();
         double d = pos.distanceTo(aim);
@@ -143,11 +147,12 @@ public final class SubjectTrack {
         }
         float[] angles = DirectorCamera.lookAt(pos, aim);
         Shot view = new Shot(pos, angles[0], angles[1], shot.roll(), shot.fov());
-        if (second != null && pairMode == PairRig.Mode.BOTH) {
+        if (second != null && (rack || pairMode == PairRig.Mode.BOTH)) {
             var window = Game.mc().getWindow();
             double nativeAspect = (double)window.getWidth() / Math.max(1, window.getHeight());
             view = PairRig.fit(view, first, second, nativeAspect, aspect);
             if (view == null) return null;
+            if (rack) d = Exposure.focus(view, first.center(), second.center(), pairMode.weight(progress, passAt));
         } else if (framing != 0) {
             var window = Game.mc().getWindow();
             double nativeAspect = (double)window.getWidth() / Math.max(1, window.getHeight());
