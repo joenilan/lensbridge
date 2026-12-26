@@ -211,9 +211,23 @@ A take records the camera only. The game world, entities and their actions keep 
 
 The browser draft remembers the local subject binding. Portable JSON keeps keys and colour settings and omits local subject identities. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
 
+### Stage world effects
+
+Open **Sky & FX → Effects** in a private singleplayer Overworld. Set the depth in blocks after adding an effect and use **Place ahead of first key** to center it on the first camera key’s line of sight. This uses the stored camera direction before live tracking. For a film it uses the opening shot. Adjust X, Base Y and Z for precise placement. Each effect stays in the same part of the world when you move the camera.
+
+- **Pollen** drifts down. **Embers** rise and cool. **Fireflies** wander and pulse.
+- **Mist** forms shallow patches. **Shafts** paint slanted beams. Both use translucent geometry. Beams do not cast light, trace paths from the sun or create shadows.
+- **Radius** spreads the sources around the center. **Height** controls vertical extent. Allow extra space for drift and glow. Keep the entire effect behind the subject to leave its face clear. Solid walls and opaque actors hide geometry behind them. Transparent materials and shader packs can change the result.
+- **Strength** controls opacity. **Speed** scales motion, with zero holding the pattern still. **Seed** chooses a repeatable arrangement.
+- Set **Start %** and **End %** across the whole shot or film. The gold bar shows that interval. Interior boundaries fade in or out. Try shafts and pollen from 0–63%, then fireflies from 38–100%.
+
+Scrub to preview. **Bypass** hides all effects for comparison until you show them again or close the editor. **Apply** keeps the stack even if the preview is bypassed. Remove a selected effect to delete it. **Cancel** discards pending edits to both tabs. Shot and film files keep up to eight effects, including their world coordinates.
+
+Effects run on film time during previews and exports. A held replay frame can have moving fireflies. Slowing a replay does not slow effects, so set their speed separately. Live playback skips effects. These are visual cues only, with no entities, world lighting changes or gameplay particles added.
+
 ### Direct the sky
 
-In a private singleplayer Overworld, set up a camera move, then open **Sky**. For a sunset behind your subject, face west and select **Amber hour**. For a sunrise, face east and try **First light**. **Passing rain** moves from a clear sky through a shower and back. **Blue hour** fades into night.
+In a private singleplayer Overworld, set up a camera move, then open **Sky & FX**. For a sunset behind your subject, face west and select **Amber hour**. For a sunrise, face east and try **First light**. **Passing rain** moves from a clear sky through a shower and back. **Blue hour** fades into night.
 
 1. Select a diamond to see a rendered still. Set the time of day, precipitation, mist and skylight at that key. Lanterns and other block lights keep their own brightness.
 2. Scrub and choose **Add key** to start from the current mix. The first key sits at zero. **Smooth** eases into the next key, **Linear** keeps a steady rate and **Hold** switches on the next key. To cross a full day, add intermediate keys less than twelve hours apart.

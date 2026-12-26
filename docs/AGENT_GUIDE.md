@@ -6,6 +6,18 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ## Director Mode in the 0.8 preview
 
+### World effects
+
+Use the optional top-level `effects` field on `director` with `frame` or `export` in a private singleplayer Overworld. Control permission is required. Supply `keys` or `shots` as usual. The optional sky track is independent. Omit both to use the normal scene.
+
+```json
+{"effects":[{"kind":"pollen","x":-3,"y":7,"z":-2,"radius":2,"height":3,"to":0.63},{"kind":"fireflies","x":-3,"y":7,"z":-2,"from":0.38,"seed":31}]}
+```
+
+Supply 1–8 objects. Require `kind` (pollen, fireflies, embers, mist or shafts) and a world-space base `x,y,z`. Radius and height default to 3 blocks each (0.1–16). Strength defaults to 1 (0–1), rate to 1 (0–4), integer seed to 1 (0–65535). The normalized window defaults to `from: 0` and `to: 1` with start strictly before end. Each interior edge fades over 8% of the film or half the interval, whichever is shorter.
+
+The renderer evaluates absolute output time per lens sample, including both sides of dissolves. Cues neither advance nor read the gameplay particle clock. Use rate zero to hold the pattern. Allow for radius, drift and sprite size when staging behind a subject. Compare a reference frame with effects omitted. Mist and shafts are depth-tested sprites with no physical light transport.
+
 ### Atmosphere
 
 For `director` with `action` set to `frame` or `export`, add a top-level `atmosphere` array alongside `keys` or `shots`. Requires control in a private singleplayer Overworld. Omit the field to use the current environment. Never issue time or weather commands to approximate this effect.
@@ -139,7 +151,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.12 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.13 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

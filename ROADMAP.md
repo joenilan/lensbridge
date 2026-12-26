@@ -2,6 +2,14 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.13 · World effects
+
+- [x] Stage pollen, fireflies, embers, mist and shafts in world space. Evaluate each layer on output time, independently of actor replay or gameplay ticks.
+- [x] Add placement, timing, preview bypass, film and shot persistence, undo and a shared Sky & FX panel.
+- [x] Test occlusion with an opaque wall and a bee between the camera and the effects.
+
+On 2026-12-26 both Java 25 builds and 9,150 effect sampling checks per loader passed. A first Fabric capture crashed on the particle atlas lookup. Corrected it to use the atlas ID. Later Fabric 26.4 captures confirmed occlusion and three matched camera passes. NeoForge 26.4 tested the browser and two replay exports, including a hold. Fabric 26.4.1 tested the shader stack with Complementary Reimagined r5.9.3. The six final exports logged zero simulation ticks. Offline development clients used private Xvfb and software OpenGL. No installed-jar, hardware GPU, Vulkan, dedicated-server or NeoForge 26.4.1 check for this feature.
+
 ## 0.8.0-dev.12 · Atmosphere
 
 - [x] Animate Overworld daylight, precipitation, mist and skylight across the full output timeline, including cuts, dissolves and replay holds.
