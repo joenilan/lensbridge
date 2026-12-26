@@ -40,12 +40,98 @@
   .card.editing { outline:2px solid var(--accent); }
   #log { position:fixed; bottom:10px; right:10px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 12px; color:var(--dim); max-width:60vw; font-size:12px; display:none; }
   @media (max-width:640px) { #grid { grid-template-columns:1fr; padding:10px; } .fields { grid-template-columns:repeat(3, 1fr); } }
+#studio {
+  --edge:#35383d; --chrome:#1c1f23; --muted:#abb2bc; --hot:#ff9a65; --cool:#8fdfcf;
+  background:#101215; color:#edf0f3; font-size:13px; min-height:100dvh;
+}
+#studio:not([hidden]) {display:grid;grid-template-rows:auto minmax(430px,1fr) auto;height:100dvh;min-height:696px}
+#studio .bar {min-height:46px;display:flex;align-items:center;gap:8px;padding:7px 14px;background:var(--chrome);border-bottom:1px solid var(--edge)}
+#studio .top {min-height:59px;padding-inline:18px;font-size:15px;gap:12px}
+#studio svg {color:var(--hot);margin-left:6px}
+#studio .sub {color:var(--muted);padding-left:12px;border-left:1px solid #46494f}
+#studio .spacer {flex:1}
+#studio button,#studio select,#studio input[type=number] {border:1px solid #3a3f44;background:#282c31;border-radius:5px;color:inherit;font:500 12px system-ui;padding:6px 10px;min-width:0}
+#studio button:disabled {opacity:.45;cursor:default}
+#studio button:not(:disabled):hover,#studio button[aria-pressed=true] {color:var(--hot);border-color:var(--hot)}
+#studio button.hot,#studio button.hot:hover,#directorMode {background:#ff9a65;color:#25130c;border-color:#ff9a65;font-weight:650}
+#studio button.hot:hover {filter:brightness(1.13)}
+#studio input[type=checkbox] {accent-color:var(--hot);vertical-align:middle}
+#studio .panes {display:grid;grid-template-columns:clamp(195px,18vw,320px) minmax(0,1fr) clamp(268px,21vw,320px);gap:1px;background:var(--edge);min-height:0}
+#studio .panes>div {display:flex;flex-direction:column;min-height:0;background:#191b1f}
+#studio .settings,#studio .sources {min-height:0;flex:1;overflow:auto;padding:14px;scrollbar-width:thin}
+#studio .bar strong {font-size:13px;font-weight:600}
+#studio .sources button {display:block;width:100%;text-align:left;padding:0;overflow:hidden;margin-bottom:14px}
+#studio .sources img,#studio .noShot {display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#101215}
+#studio .noShot {display:grid;place-items:center;color:var(--muted)}
+#studio .sources span {display:flex;align-items:center;padding:9px 10px;gap:9px}
+#studio .sources b {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#studio small,#studio .settings label,#studio .bin label {color:var(--muted);font-size:12px}
+#studio output,#studio .sources i,#studio input[type=number] {font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#studio output,#studio .sources i,#feedback {color:var(--cool)}
+#feedback {font-size:12px;max-width:38vw;overflow-wrap:anywhere}
+#studio #matte {background:#090a0c;position:relative;flex:1;min-height:0;display:grid;place-items:center}
+#blank {padding:20px;text-align:center;color:#adb3bb}
+#screen {position:absolute}
+#still {width:100%;height:100%;display:block}
+#lines,#inset {position:absolute;inset:0;pointer-events:none}
+#lines {background:linear-gradient(to right,#fffa 1px,transparent 1px) 0 0/33.333% 100%,linear-gradient(#fffa 1px,transparent 1px) 0 0/100% 33.333%}
+#inset {inset:8%;border:1px dashed #fffc;box-shadow:0 0 0 1px #0004}
+#working {position:absolute;bottom:12px;padding:6px 12px;background:#101215e6;color:white;border-radius:4px}
+#studio .transport {border-top:1px solid var(--edge);gap:5px}
+#studio #clock {font-size:14px;color:var(--hot)}
+#studio .settings {padding:12px 16px}
+#studio fieldset {border:0;margin:0;padding:0;min-width:0}
+#studio .settings label {display:flex;align-items:center;justify-content:space-between;gap:5px;margin:4px 0 8px}
+#studio .settings input,#studio .settings select {width:48%;background:#101215;color:#edf0f3}
+#studio input:disabled,#studio select:disabled {opacity:.55}
+#studio h3 {margin:14px 0 9px;padding-top:13px;border-top:1px solid var(--edge);text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);font-size:10px}
+#studio .axes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#studio .axes label {display:grid;margin:0;min-width:0;grid-template-columns:100%}
+#studio .axes input {width:100%;padding:7px 5px;appearance:textfield}
+#studio .axes input::-webkit-inner-spin-button {appearance:none}
+#studio .timeline {border-top:1px solid var(--edge);background:#15171a}
+#track {position:relative;margin:0 34px;height:101px;user-select:none;touch-action:none;cursor:crosshair}
+#ruler {position:absolute;inset:0 0 auto;height:34px;background:linear-gradient(90deg,#444951 1px,transparent 1px) 0 bottom/2% 6px repeat-x}
+#ruler span {position:absolute;transform:translateX(-50%);top:6px;font:11px monospace;color:#abb2bc}
+#moves {position:absolute;inset:35px 0 16px;background:#21242a;border-block:1px solid var(--edge)}
+#moves span {position:absolute;top:0;bottom:0;display:grid;place-items:center;overflow:hidden;background:#25413e;color:#afe4d9;border:1px solid #40655f;font-size:11px}
+#studio #moves button {position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);padding:0;width:15px;height:15px;border-radius:2px;border:2px solid #232628;background:#b4f0df;cursor:ew-resize}
+#studio #moves .selected {background:var(--hot);outline:1px solid var(--hot)}
+#needle {position:absolute;top:24px;bottom:7px;width:1px;background:var(--hot);pointer-events:none}
+#needle::before {content:'';position:absolute;left:-5px;top:-5px;width:11px;height:11px;background:var(--hot);clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+#studio .foot {border-top:1px solid var(--edge);min-height:38px;padding-block:4px}
+#studio .foot button {padding-block:4px}
+#log {z-index:10}
+@media(max-width:950px){
+  #studio:not([hidden]) {display:flex;flex-direction:column;height:auto}
+  #studio .panes {grid-template-columns:1fr}
+  #studio .monitor {order:-1;height:max(370px,65vw)}
+  #studio .bar {flex-wrap:wrap}
+  #studio .sources {flex:auto}
+  #sources {display:flex;gap:14px}
+  #studio .sources button {width:175px;flex-shrink:0;margin:0}
+  #studio .settings {max-height:320px;flex:auto}
+  #studio .timeline {order:-1}
+  #studio .top {order:-2}
+  #studio .sub {display:none}
+}
+#manager select {background:#242830;color:var(--text);font:inherit;padding:6px;border-radius:6px;border:1px solid #444a54}
+#manager label {color:var(--dim)}
+@media(max-width:950px){
+  #studio .panes {grid-template-columns:minmax(0,1fr)}
+  #studio .panes>div {min-width:0}
+  #studio .bar {padding-inline:9px;gap:5px}
+  #studio .transport button {padding-inline:6px}
+  #studio .timeline .bar strong {margin-right:3px}
+}
 </style>
 </head>
 <body>
+<div id="manager">
 <header>
   <h1>Lensbridge · Cameras</h1>
   <span id="status">connecting...</span>
+  <button id="directorMode">Director Mode</button>
   <button onclick="load()">Reload</button>
   <button onclick="thumbsVisible()">Refresh thumbnails</button>
   <button class="primary" onclick="shootEnabled()">Shoot enabled</button>
@@ -53,12 +139,78 @@
   <button onclick="copyConnect()" title="Copies the command that connects Claude Code to Lensbridge (includes your secret key)">Copy connect command</button>
   <button onclick="window.open('/docs/user-guide', '_blank')">Help</button>
   <button id="showcams" onclick="toggleCams()" title="Show your cameras as props in your own view (Alt+P). Your shots stay clean.">Show cameras in world</button>
+  <label>Support <select id="rig"><option value="tripod">Tripod</option><option value="dolly">Dolly</option><option value="jib">Jib</option></select></label>
+  <label>Finish <select id="skin"><option value="studio">Studio</option><option value="polar">Polar</option><option value="field">Field</option></select></label>
 </header>
 <div id="editbar"><span>✋ Controlling <b id="edname"></b> in game: WASD / Space / Shift to move, Sprint for speed, mouse to look, scroll to zoom.
   Press <b>Enter</b> in game to save, <b>Esc</b> or <b>Backspace</b> to cancel, or use these buttons:</span>
   <button class="primary" onclick="finishEdit(true)">Save view</button><button onclick="finishEdit(false)">Cancel</button></div>
 <div id="groups"></div>
 <div id="grid"></div>
+</div>
+<section id="studio" hidden aria-label="Director Mode">
+  <div class="bar top">
+    <button id="back" title="Return to Cameras">‹ Cameras</button>
+    <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">
+      <circle cx="16" cy="16" r="14"/><path d="M6 6l15 0L11 24M30 16L22 29 12 11M6 26L2 15 9 4m-7 12L10 3l10 18M26 26H11l10-18M26 6l4 10-6 11M4 11h19m5 10H9"/>
+    </svg>
+    <b>Lensbridge</b><span class="sub">Director Mode</span><span class="spacer"></span>
+    <span id="feedback" role="status"></span><button id="download" hidden>Save video</button>
+    <button id="render" class="hot">Export MP4 ↗</button>
+  </div>
+  <div class="panes">
+    <div class="bin">
+      <div class="bar"><strong>Cameras</strong><span class="spacer"></span><button id="refresh" title="Refresh tripod thumbnails">↻ Refresh</button></div>
+      <div class="sources"><div id="sources"></div></div>
+      <div class="bar"><label><input type="checkbox" id="live"> Auto refresh</label><span class="spacer"></span><small>5 s</small></div>
+    </div>
+    <div class="monitor">
+      <div class="bar"><strong>Monitor</strong><span class="spacer"></span><select id="aspect" aria-label="Aspect ratio"><option>16:9</option><option>2.39:1</option><option>4:3</option><option>1:1</option><option>9:16</option><option>native</option></select>
+        <button id="thirds" aria-pressed="false">Thirds</button><button id="safe" aria-pressed="false">Safe area</button>
+      </div>
+      <div id="matte">
+        <div id="blank">Add your current view or select a camera to begin.</div>
+        <div id="screen" hidden><img id="still" alt="Frame from the timeline"><div id="lines" hidden></div><div id="inset" hidden></div></div>
+        <span id="working" hidden></span>
+      </div>
+      <div class="bar transport">
+        <output id="clock"></output><span class="spacer"></span>
+        <button id="prev" aria-label="Previous key" title="Previous key">❮</button>
+        <button id="play">▶ Play in game</button><button id="next" aria-label="Next key" title="Next key">❯</button>
+        <span class="spacer"></span><button id="preview">View frame</button>
+      </div>
+    </div>
+    <div class="inspect">
+      <div class="bar"><strong>Keyframe</strong><span class="spacer"></span><output id="keyNo"></output></div>
+      <div class="settings">
+        <fieldset id="params">
+          <label>Time (seconds)<input type="number" id="at" min="0" max="300" step=".01"></label>
+          <label>Transition<select id="ease"><option value="smooth">Smooth</option><option value="spline">Spline</option><option value="linear">Linear</option><option value="in">Ease in</option><option value="out">Ease out</option><option value="cut">Cut</option></select></label>
+          <h3>Position</h3><div class="axes" id="position"></div>
+          <h3>Rotation · °</h3><div class="axes" id="rotation"></div>
+          <h3>Lens</h3><div id="optics"></div>
+        </fieldset>
+        <h3>Sequence</h3>
+        <label>Aperture<select id="aperture"><option value="0">Pinhole</option><option value=".015">Narrow</option><option value=".05">Medium</option><option value=".12">Wide</option></select></label>
+        <small id="lensNote" hidden>Eight samples per frame. Moving subjects can ghost. Focus applies to stills and exports.</small>
+        <label>Frame rate<select id="fps"><option>24</option><option>25</option><option>30</option><option>48</option><option>60</option></select></label>
+        <button id="releaseCam">Back to my view</button>
+      </div>
+    </div>
+  </div>
+  <div class="timeline">
+    <div class="bar">
+      <strong>Timeline</strong><output id="length"></output><span class="spacer"></span>
+      <button id="undo">↶ Undo</button><button id="drop">Remove</button><button id="copyKey">Duplicate</button>
+      <button class="hot" id="add">＋ Add current view</button>
+    </div>
+    <div id="track"><div id="ruler"></div><div id="moves"></div><div id="needle"></div></div>
+    <div class="bar foot"><small id="saveState"></small><span class="spacer"></span>
+      <button id="save">Save shot list</button><button id="open">Open</button><input id="import" type="file" accept=".json" hidden>
+      <button id="reset">New</button>
+    </div>
+  </div>
+</section>
 <div id="log"></div>
 <script>
 const TOKEN = location.hash.slice(1);
@@ -88,12 +240,25 @@ async function api(tool, args) {
   const j = await r.json();
   const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
   if (j.isError) { log(text); throw new Error(text); }
+  if (tool==='director' && args.action==='frame') {
+    const jpeg=j.content.find(c=>c.type==='image');
+    if (!jpeg) throw Error('Missing monitor frame');
+    return jpeg.data;
+  }
   return text;
 }
 function thumbUrl(t) { return '/file?path=' + encodeURIComponent('thumbs/' + t.name.replace(/[^A-Za-z0-9_\-]/g, '_') + '.png') + '&token=' + TOKEN + '&t=' + t.thumb_time; }
+for (const id of ['rig','skin']) {
+  $('#'+id).onchange=async e=>{
+    try { log(await api('props',{[id]:e.target.value})); }
+    catch { await load(); }
+  };
+}
 async function load() {
   const data = JSON.parse(await api('tripod_all'));
   TRIPODS = data.tripods;
+  $('#rig').value=data.rig;
+  $('#skin').value=data.skin;
   SIG = data.signature || null;
   EDITING = data.editing || null;
   $('#editbar').classList.toggle('on', !!EDITING);
@@ -183,6 +348,7 @@ async function finishEdit(save) { log(await api('tripod_edit_finish', { save }))
 // light polling: a small signature of the camera list (names, positions, thumbnails, edit state). It changes when a
 // camera is placed, moved or removed in game (Alt+T, Alt+X, an edit saved with Enter) and the page reloads the cards.
 setInterval(async () => {
+  if (!$('#studio').hidden) return;
   api('props', {}).then(syncCams).catch(() => {});
   try {
     const d = JSON.parse(await api('tripod_all', { signature_only: true }));
@@ -191,6 +357,306 @@ setInterval(async () => {
   } catch (e) {}
 }, 1500);
 load().catch(e => console.error(e));
+// Director Mode. Poses stay in this browser until a preview, playback or render is requested.
+(() => {
+  const el = id => document.getElementById(id);
+  const fields = {
+    x:['X',-3e7,3e7], y:['Y',-3e7,3e7], z:['Z',-3e7,3e7],
+    yaw:['Yaw',-1e7,1e7], pitch:['Pitch',-90,90], roll:['Roll',-180,180],
+    fov:['Field of view °',10,150], focus:['Focus (blocks)',.2,512]
+  };
+  const options = ['aspect','aperture','fps'];
+  const duration = () => keys.at(-1)?.time || 0;
+  const span = () => Math.max(5, Math.min(300,Math.floor(duration()/5+1)*5));
+  const pad = n => String(n).padStart(2,'0');
+  const round = n => Math.round(n*100)/100;
+  const clamp = (x,l,h) => Math.max(l,Math.min(h,x));
+  const tell = msg => el('feedback').textContent=msg;
+  const send = (action,extra={}) => api('director',{action,...extra});
+  let keys=[], selected=0, cursor=0, busy=false, playing=false, storeKey='', history=[], video='', drag=null;
+  let bank='', started=0;
+  const shot = () => ({keys,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value});
+  const snapshot = () => JSON.stringify(shot());
+  function checkpoint(){
+    history.push(snapshot());
+    if(history.length>48) history.shift();
+  }
+  function save(){
+    try {
+      localStorage.setItem(storeKey,snapshot());
+      el('saveState').textContent='Draft saved in this browser';
+    } catch { el('saveState').textContent='Local storage unavailable · Save shot list to keep edits'; }
+  }
+  function restore(json){
+    const doc=JSON.parse(json);
+    if(!Array.isArray(doc.keys)||doc.keys.length>128) throw Error('Use a Lensbridge shot list with up to 128 keys.');
+    const list=doc.keys.map((k,i)=>{
+      const {time,ease}=k;
+      if(!Number.isFinite(time)||time>300||round(time)!==time||(i===0?time!==0:time<=doc.keys[i-1].time)
+        || ![...el('ease').options].some(o=>o.value===ease)) throw Error('Invalid key timing or transition.');
+      const key={time,ease};
+      for(const [id,[,lo,hi]] of Object.entries(fields)){
+        if(!Number.isFinite(k[id])||k[id]<lo||k[id]>hi) throw Error('Invalid '+id);
+        key[id]=k[id];
+      }
+      return key;
+    });
+    for(const id of options){
+      if(![...el(id).options].some(o=>id==='aspect'?o.value===doc[id]:+o.value===doc[id])) throw Error('Invalid '+id);
+    }
+    for(const id of options) el(id).value=[...el(id).options].find(o=>id==='aspect'?o.value===doc[id]:+o.value===doc[id]).value;
+    keys=list;
+    select(0);
+  }
+  function select(i){
+    selected=clamp(i,0,Math.max(0,keys.length-1));
+    cursor=keys[selected]?.time||0;
+    draw();
+  }
+  function clock(){
+    const all=Math.round(cursor*+el('fps').value), rate=+el('fps').value;
+    el('clock').value=[Math.floor(all/rate/60),Math.floor(all/rate)%60,all%rate].map(pad).join(':');
+    el('needle').style.left=cursor/span()*100+'%';
+  }
+  function controls(){
+    const locked=busy||playing;
+    for(const id of ['add','open','reset','releaseCam','refresh','live',...options]) el(id).disabled=locked;
+    for(const id of ['copyKey','drop','prev','next','save','preview']) el(id).disabled=locked||!keys.length;
+    el('undo').disabled=locked||!history.length;
+    el('params').disabled=locked||!keys.length;
+    el('render').disabled=locked||keys.length<2;
+    el('play').disabled=busy||keys.length<2;
+    el('play').textContent=playing?'■ Stop':'▶ Play in game';
+    el('back').disabled=busy;
+    el('working').hidden=!locked;
+    if(playing)el('working').textContent='Playing in Minecraft';
+  }
+  function draw(scale=span()){
+    const key=keys[selected];
+    for(const id in fields) el('k-'+id).value=key?+key[id].toFixed(4):'';
+    el('at').value=key?.time??'';
+    el('at').disabled=!selected;
+    el('ease').value=key?.ease||'smooth';
+    el('ease').disabled=selected===keys.length-1;
+    el('length').value=duration().toFixed(2)+' s';
+    el('keyNo').value=pad(key?selected+1:0)+' / '+pad(keys.length);
+    el('lensNote').hidden=!+el('aperture').value;
+    if(!keys.length){el("blank").textContent="Add your current view or select a camera to begin.";el('screen').hidden=true;el('blank').hidden=false;}
+    const n=el('track').clientWidth<600?5:10;
+    el('ruler').innerHTML=Array.from({length:n+1},(_,i)=>'<span style="left:'+i*100/n+'%">'+round(i*scale/n)+'s</span>').join('');
+    let moves='',pins='';
+    keys.forEach((k,i)=>{
+      const left=k.time/scale*100;
+      if(i+1<keys.length){
+        const width=(keys[i+1].time-k.time)/scale*100;
+        moves+='<span style="left:'+left+'%;width:'+width+'%">'+(width*el('track').clientWidth>6700?k.ease:'')+'</span>';
+      }
+      pins+='<button aria-label="Key '+(i+1)+'" data-key="'+i+'" class="'+(selected===i?'selected':'')+'" style="left:'+left+'%" title="'+k.time+' s"></button>';
+    });
+    el('moves').innerHTML=moves+pins;
+    clock(); controls();
+  }
+  async function task(label,run){
+    if(busy)return;
+    busy=true;
+    el('working').textContent=label;controls();tell('');
+    try {await run();}
+    catch(e){tell(e.message);el('live').checked=false; if(el("screen").hidden){el("blank").hidden=false;el("blank").textContent="Frame unavailable. Check the camera and try View frame.";}}
+    finally{busy=false;controls();}
+  }
+  async function checkWorld(){
+    const view=JSON.parse(await send('view'));
+    const key='lensbridge.director.1:'+JSON.stringify([view.world,view.dimension]);
+    if(storeKey&&key!==storeKey) throw Error('World changed. Reopen Director Mode.');
+    storeKey=key;
+    return view;
+  }
+  function fit(){
+    const s=el('still'), box=el('matte');
+    if(!s.naturalWidth)return;
+    const ratio=s.naturalWidth/s.naturalHeight;
+    const w=Math.min(box.clientWidth,box.clientHeight*ratio);
+    el('screen').style.width=w+'px';el('screen').style.height=w/ratio+'px';
+  }
+  new ResizeObserver(fit).observe(el('matte'));
+  el('still').onload=fit;
+  async function frame(){
+    if(!keys.length)return;
+    await checkWorld();
+    const data=await send('frame',{...shot(),time:cursor}).catch(e=>{el("screen").hidden=true; throw e;});
+    el('still').src='data:image/jpeg;base64,'+data;
+    el('blank').hidden=true;el('screen').hidden=false;
+  }
+  function preview(){
+    if(!playing&&keys.length)task('Getting frame…',frame);
+  }
+  function changed(i){
+    save();select(i);preview();
+  }
+  function append(pose){
+    if(keys.length>=128||duration()>=300)throw Error('Maximum 128 keys and 300 seconds.');
+    checkpoint();
+    const key={time:keys.length?Math.min(300,round(duration()+2)):0,ease:'smooth'};
+    for(const [id,[,lo,hi]] of Object.entries(fields)){
+      key[id]=clamp(Number(pose[id])||(id==='focus'?6:id==='fov'?70:0),lo,hi);
+    }
+    keys.push(key);save();select(keys.length-1);
+  }
+  function cameras(){
+    const sig=JSON.stringify(TRIPODS);
+    if(sig===bank)return;
+    bank=sig;
+    el('sources').innerHTML=TRIPODS.length?TRIPODS.map((t,i)=>
+      '<button title="Append this angle" data-cam="'+i+'">'+(t.has_thumb?'<img src="'+esc(thumbUrl(t))+'" alt="">':'<div class="noShot">Refresh to preview</div>')+
+      '<span><i>'+pad(i+1)+'</i><b>'+esc(t.name)+'</b><small class="spacer"></small>＋</span></button>').join(''):
+      '<small>Place tripods with Alt+T in Minecraft. Select a camera here to add its angle.</small>';
+  }
+  el('sources').onclick=e=>{
+    const b=e.target.closest('[data-cam]');
+    if(!b||playing||busy)return;
+    const pose=JSON.parse(bank)[b.dataset.cam];
+    task('Adding camera…',async()=>{await checkWorld();append(pose);await frame();});
+  };
+  async function refresh(){
+    await checkWorld();await load();
+    if(!TRIPODS.length)return;
+    if(JSON.parse(await api('tripod_all')).camera!=='off')throw Error('Return to your view before refreshing cameras.');
+    await api('tripod_thumbs',{names:TRIPODS.slice(0,el('live').checked?4:128).map(t=>t.name)});
+    await load(); cameras();
+  }
+  el('refresh').onclick=()=>task('Refreshing cameras…',refresh);
+  el('live').title='Refresh the first four cameras every five seconds';
+  setInterval(()=>{
+    if(el('studio').hidden||document.hidden||playing||busy||drag)return;
+    cameras();
+    if(el('live').checked)task('Refreshing cameras…',refresh);
+  },5000);
+  function moveKey(time){
+    if(!selected)return;
+    keys[selected].time=round(clamp(time,keys[selected-1].time+.01,keys[selected+1]?keys[selected+1].time-.01:300));
+    cursor=keys[selected].time;
+  }
+  for(const [id,[name,lo,hi]] of Object.entries(fields)){
+    const group=['x','y','z'].includes(id)?'position':['fov','focus'].includes(id)?'optics':'rotation';
+    const label=document.createElement('label');
+    label.innerHTML=name+'<input id="k-'+id+'" type="number" min="'+lo+'" max="'+hi+'" step="any">';
+    el(group).append(label);
+    el('k-'+id).onchange=e=>{
+      if(!e.target.value||!e.target.checkValidity()){draw();tell('Enter '+name+' between '+lo+' and '+hi);return;}
+      checkpoint();keys[selected][id]=+e.target.value;changed(selected);
+    };
+  }
+  el('at').onchange=e=>{checkpoint();moveKey(+e.target.value);changed(selected);};
+  el('ease').onchange=e=>{checkpoint();keys[selected].ease=e.target.value;save();draw();};
+  for(const id of options){
+    el(id).onchange=()=>{save();draw();if(id!=='fps')preview();};
+  }
+  for(const [id,overlay] of [['thirds','lines'],['safe','inset']]){
+    el(id).onclick=()=>{
+      const show=el(overlay).hidden;
+      el(overlay).hidden=!show;
+      el(id).setAttribute('aria-pressed',String(show));
+    };
+  }
+  const track=el('track');
+  function seek(e){
+    const box=track.getBoundingClientRect();
+    const t=round(clamp((e.clientX-box.left)/box.width,0,1)*drag.scale);
+    if(drag.pin){
+      if(!selected||Math.abs(e.clientX-drag.x)<2&&!drag.moved)return;
+      if(!drag.moved){checkpoint();drag.moved=true;}
+      moveKey(t);draw(drag.scale);
+    }else{
+      cursor=Math.min(duration(),t);clock();
+    }
+    el('needle').style.left=cursor/drag.scale*100+'%';
+  }
+  track.onpointerdown=e=>{
+    if(!keys.length||busy||playing||drag||e.button!==0)return;
+    const pin=e.target.closest('[data-key]');
+    drag={scale:span(),pin:!!pin,x:e.clientX,id:e.pointerId};
+    track.setPointerCapture(e.pointerId);
+    if(pin)select(+pin.dataset.key);else seek(e);
+  };
+  track.onpointermove=e=>{if(drag?.id===e.pointerId)seek(e);};
+  track.onlostpointercapture=e=>{
+    if(drag?.id!==e.pointerId)return;
+    if(drag.moved)save();
+    drag=null;draw();preview();
+  };
+  el('moves').onclick=e=>{
+    if(e.detail===0&&e.target.dataset.key&&!busy&&!playing){select(+e.target.dataset.key);preview();}
+  };
+  el('add').onclick=()=>task('Reading view…',async()=>{append(await checkWorld());await frame();});
+  el('copyKey').onclick=()=>task('Duplicating…',async()=>{append(keys[selected]);await frame();});
+  el('drop').onclick=()=>{
+    checkpoint();keys.splice(selected,1);
+    const start=keys[0]?.time||0;
+    keys.forEach(k=>k.time=round(k.time-start));changed(selected);
+  };
+  el('undo').onclick=()=>{restore(history.pop());save();preview();};
+  el('prev').onclick=()=>{select(keys.findLastIndex(k=>k.time<cursor));preview();};
+  el('next').onclick=()=>{const i=keys.findIndex(k=>k.time>cursor);select(i<0?keys.length-1:i);preview();};
+  el('preview').onclick=preview;
+  el('releaseCam').onclick=()=>task('Returning…',async()=>{await api('exit_camera');await frame();});
+  function stop(){
+    if(!playing)return;
+    playing=false;
+    return task('Stopping…',async()=>{await send('stop');await frame();});
+  }
+  function tick(){
+    if(!playing)return;
+    cursor=Math.min(duration(),(performance.now()-started)/1000);clock();
+    if(cursor>=duration())stop();else requestAnimationFrame(tick);
+  }
+  el('play').onclick=()=>{
+    if(playing)return stop();
+    task('Starting playback…',async()=>{
+      await checkWorld();await send('play',shot());
+      playing=true;started=performance.now();requestAnimationFrame(tick);
+    });
+  };
+  el('render').onclick=()=>task('Exporting MP4 · Alt+Backspace in game to cancel',async()=>{
+    await checkWorld();
+    video=await send('export',shot());tell(video);el('download').hidden=false;
+  });
+  function download(blob,name){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
+  el('download').onclick=()=>task('Saving…',async()=>{
+    const response=await fetch('/file?path='+encodeURIComponent(video),{headers:{Authorization:'Bearer '+TOKEN}});
+    if(!response.ok)throw Error('Open '+video+' in the game capture directory.');
+    download(await response.blob(),video.split('/').pop());
+  });
+  el('save').onclick=()=>download(new Blob([snapshot()],{type:'application/json'}),'lensbridge-shot.json');
+  el('open').onclick=()=>el('import').click();
+  el('import').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file)return;
+    if(file.size>100000)return tell('Shot list is too large.');
+    await task('Opening shot list…',async()=>{
+      const previous=snapshot();
+      restore(await file.text());history.push(previous);save();draw();await frame();
+    });
+  };
+  el('reset').onclick=()=>{checkpoint();keys=[];changed(0);tell('');};
+  el('directorMode').onclick=()=>{
+    el('manager').hidden=true;el('studio').hidden=false;
+    keys=[];history=[];storeKey='';bank='';select(0);
+    task('Opening Director Mode…',async()=>{
+      await checkWorld();await load();cameras();
+      let draft;
+      try{draft=localStorage.getItem(storeKey);}catch{}
+      if(draft){restore(draft);await frame();}
+    });
+  };
+  el('back').onclick=async()=>{
+    await stop();el('live').checked=false;el('studio').hidden=true;el('manager').hidden=false;
+    load().catch(e=>log(e.message));
+  };
+})();
 </script>
 </body>
 </html>

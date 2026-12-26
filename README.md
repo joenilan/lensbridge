@@ -45,6 +45,14 @@
 
 The rest of this file is the technical overview.
 
+## Director Mode · 0.8 development preview
+
+Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
+
+The Camera Manager also offers three equipment finishes, a wheeled dolly and a counterweighted jib. The drone has a separate gimbal and four spinning rotors. All equipment is client-side.
+
+This branch builds **0.8.0-dev.1**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+
 ## Install
 
 The **NeoForge beta** supports Minecraft **26.4 and 26.4.1** with Java 25. Install NeoForge for your exact game version. We tested 26.4.0.34-beta on 26.4 and 26.4.1.5-beta on 26.4.1. On NeoForge 26.4.1.4-beta or newer, use Lensbridge 0.7.3: a server with 0.7.2 crashes when a player joins.

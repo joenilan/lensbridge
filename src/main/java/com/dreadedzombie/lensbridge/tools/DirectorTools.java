@@ -1,0 +1,237 @@
+package com.dreadedzombie.lensbridge.tools;
+
+import com.dreadedzombie.lensbridge.Capture;
+import com.dreadedzombie.lensbridge.DirectorCamera;
+import com.dreadedzombie.lensbridge.Game;
+import com.dreadedzombie.lensbridge.Policy;
+import com.dreadedzombie.lensbridge.Stealth;
+import com.dreadedzombie.lensbridge.VideoStream;
+import com.dreadedzombie.lensbridge.cinema.DirectorSequence;
+import com.dreadedzombie.lensbridge.cinema.Shot;
+import com.dreadedzombie.lensbridge.cinema.Tripods;
+import com.dreadedzombie.lensbridge.mcp.BridgeServer;
+import com.dreadedzombie.lensbridge.mcp.Tool;
+import com.dreadedzombie.lensbridge.mcp.Tool.Args;
+import com.dreadedzombie.lensbridge.mcp.Tool.Result;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.UUID;
+import javax.imageio.ImageIO;
+import net.minecraft.world.phys.Vec3;
+
+/** Editor operations. No /tick commands, window resizes, user settings or persistent preview files. */
+final class DirectorTools {
+    static void register(BridgeServer server) {
+        server.register(new Tool("director", "Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. "
+                + "The world keeps running. The monitor and export support lens sampling. Stop playback before editing.",
+                new Tool.Schema().req("action","string","view | frame | play | stop | export")
+                        .prop("keys","array","1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut)")
+                        .prop("time","number","Playhead in seconds for frame")
+                        .prop("aspect","string","native | 16:9 | 2.39:1 | 4:3 | 1:1 | 9:16")
+                        .prop("aperture","number","Lens radius in blocks, 0–0.25. Nonzero uses eight views per frame. Best for still scenes.")
+                        .prop("fps","integer","1–60 for export, maximum 7200 frames")
+                        .prop("name","string","Export file prefix").build(), DirectorTools::call));
+    }
+
+    private static Result call(Args a) {
+        String action = a.str("action");
+        if (action.equals("stop")) {
+            return Game.call(() -> {
+                if (DirectorCamera.program instanceof DirectorSequence) DirectorCamera.release();
+                return Result.text("Playback stopped");
+            });
+        }
+        if (action.equals("view")) {
+            return Game.call(() -> {
+                var player = Game.mc().player;
+                if (player == null) throw new IllegalStateException("Join a world first");
+                boolean on = DirectorCamera.onScreen();
+                Vec3 p = on ? DirectorCamera.pos : player.getEyePosition();
+                JsonObject k = new JsonObject();
+                k.addProperty("x",p.x);
+                k.addProperty("y",p.y);
+                k.addProperty("z",p.z);
+                k.addProperty("yaw",on ? DirectorCamera.yaw : player.getYRot());
+                k.addProperty("pitch",on ? DirectorCamera.pitch : player.getXRot());
+                k.addProperty("roll",on ? DirectorCamera.roll : 0);
+                k.addProperty("fov",on && DirectorCamera.fov > 0 ? DirectorCamera.fov : Game.mc().options.fov().get());
+                k.addProperty("world", Tripods.currentWorld());
+                k.addProperty("dimension", Tripods.currentDim());
+                return Result.text(k.toString());
+            });
+        }
+        DirectorSequence sequence = new DirectorSequence(a.arr("keys"));
+        double radius = a.num("aperture",0);
+        if (!Double.isFinite(radius) || radius < 0 || radius > .25) throw new IllegalArgumentException("Invalid lens radius");
+        if (Capture.busy()) throw new IllegalStateException("Wait for the current capture to finish.");
+        var level = Game.call(() -> {
+            Policy.requireCameras();
+            if (Game.mc().level == null) throw new IllegalStateException("Join a world first");
+            if (DirectorCamera.active) throw new IllegalStateException("Return to your own view before starting Director Mode.");
+            return Game.mc().level;
+        });
+        if (action.equals("play")) {
+            if (sequence.duration() == 0) throw new IllegalArgumentException("Add a second key for playback");
+            Game.run(() -> {
+                if (Game.mc().level != level || DirectorCamera.active || Capture.busy()) {
+                    throw new IllegalStateException("Camera or world changed before playback");
+                }
+                DirectorCamera.play(sequence);
+                DirectorCamera.preview = true;
+            });
+            return Result.text("Playing in Minecraft");
+        }
+        boolean exporting = action.equals("export");
+        if (!exporting && !action.equals("frame")) throw new IllegalArgumentException("Unknown director action");
+        int fps = a.i("fps",24);
+        int frames = (int)Math.round(sequence.duration()*fps);
+        if (exporting && (fps < 1 || fps > 60 || frames < 2 || frames > 7200)) {
+            throw new IllegalArgumentException("Choose 1–60 fps and a duration of 2–7200 frames.");
+        }
+        double aspect = switch (a.str("aspect","native")) {
+            case "native" -> 0;
+            case "16:9" -> 16.0/9;
+            case "2.39:1" -> 2.39;
+            case "1:1" -> 1;
+            case "4:3" -> 4.0/3;
+            case "9:16" -> 9.0/16;
+            default -> throw new IllegalArgumentException("Unknown aspect ratio");
+        };
+        Capture.lock();
+        try {
+            boolean hud = Game.call(() -> {
+                if (Game.mc().level != level || DirectorCamera.active) {
+                    throw new IllegalStateException("Camera or world changed before capture");
+                }
+                return Game.hudHidden();
+            });
+            Stealth.begin();
+            try {
+                Game.run(() -> Game.setHudHidden(true));
+                if (!exporting) {
+                    try (NativeImage image = image(sequence.at(a.num("time",0)), radius, aspect, level)) {
+                        return monitor(image);
+                    }
+                }
+                Path video = Capture.dir("videos").resolve(Capture.safeName(a.str("name","Director")) + "_"
+                        + Capture.stamp() + "_" + UUID.randomUUID().toString().substring(0,8) + ".mp4");
+                try (NativeImage first = image(sequence.at(0), radius, aspect, level);
+                     VideoStream stream = new VideoStream(video, first.getWidth(), first.getHeight(), fps)) {
+                    stream.write(first);
+                    for (int i=1; i<frames; i++) {
+                        try (NativeImage frame = image(sequence.at(sequence.duration()*i/(frames-1)), radius, aspect, level)) {
+                            stream.write(frame);
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    try { Files.deleteIfExists(video); } catch (IOException cleanup) { e.addSuppressed(cleanup); }
+                    throw e;
+                }
+                return Result.text("videos/" + video.getFileName());
+            } finally {
+                try {
+                    Game.run(() -> {
+                        if (DirectorCamera.program == null && DirectorCamera.source.equals("director")) DirectorCamera.release();
+                        Game.setHudHidden(hud);
+                    });
+                } finally {
+                    Stealth.end();
+                }
+            }
+        } finally {
+            Capture.unlock();
+        }
+    }
+
+    /** Sample the aperture around the optical axis, converging on the focus point. */
+    private static NativeImage image(DirectorSequence.Frame frame, double radius, double aspect,
+                                     net.minecraft.client.multiplayer.ClientLevel level) {
+        Shot shot = frame.shot();
+        Vec3 forward = Vec3.directionFromRotation(shot.pitch(),shot.yaw());
+        Vec3 side = Vec3.directionFromRotation(0, shot.yaw()+90);
+        Vec3 up = side.cross(forward);
+        Vec3 aim = shot.pos().add(forward.scale(frame.focus()));
+        int count = radius == 0 ? 1 : 8;
+        int width = 0, height = 0, originalWidth = 0, originalHeight = 0;
+        int[] sums = null;
+        for (int sample=0; sample<count; sample++) {
+            double turn = sample * 2.39996323;
+            double r = radius * Math.sqrt((sample+.5)/count);
+            Vec3 origin = shot.pos().add(side.scale(r*Math.cos(turn))).add(up.scale(r*Math.sin(turn)));
+            float[] angles = count == 1 ? new float[]{shot.yaw(),shot.pitch()} : DirectorCamera.lookAt(origin,aim);
+            Game.run(() -> {
+                if (Game.mc().level != level || DirectorCamera.program != null) throw new IllegalStateException("Camera or world changed");
+                DirectorCamera.set(origin, angles[0], angles[1], shot.roll(),shot.fov());
+            });
+            try (NativeImage source = Capture.grabImage(sample == 0 ? 3 : 2)) {
+                int w = source.getWidth(), h = source.getHeight();
+                if (sample == 0) {
+                    width = (aspect == 0 ? w : Math.min(w, (int)Math.round(h*aspect))) & ~1;
+                    height = (aspect == 0 ? h : Math.min(h, (int)Math.round(w/aspect))) & ~1;
+                    if (width < 2 || height < 2) throw new IllegalStateException("Window too small");
+                    // A pinhole frame needs only a centre crop, not three full-sized accumulation buffers.
+                    if (count == 1) {
+                        NativeImage crop = new NativeImage(width, height, false);
+                        try {
+                            var src = source.getPixelBytes();
+                            var dst = crop.getPixelBytes();
+                            for (int y = 0; y < height; y++) {
+                                int offset = (y + (h - height) / 2) * w + (w - width) / 2;
+                                dst.put(y * width * 4, src, offset * 4, width * 4);
+                            }
+                            return crop;
+                        } catch (RuntimeException e) {
+                            crop.close();
+                            throw e;
+                        }
+                    }
+                    originalWidth = w;
+                    originalHeight = h;
+                    sums = new int[Math.multiplyExact(width*height,3)];
+                }
+                if (w != originalWidth || h != originalHeight) throw new IllegalStateException("Window changed during capture");
+                int[] pixels = source.getPixelsABGR();
+                int offset = 0;
+                for (int y=0; y<height; y++) {
+                    int p = (y+(h-height)/2)*w + (w-width)/2;
+                    for (int x=0; x<width; x++) {
+                        int c = pixels[p++];
+                        sums[offset++] += c & 255;
+                        sums[offset++] += (c >>> 8) & 255;
+                        sums[offset++] += (c >>> 16) & 255;
+                    }
+                }
+            }
+        }
+        NativeImage out = new NativeImage(width,height,false);
+        var bytes = out.getPixelBytes();
+        for (int p=0; p<sums.length; p+=3) {
+            bytes.put((byte)(sums[p]/count)).put((byte)(sums[p+1]/count)).put((byte)(sums[p+2]/count)).put((byte)255);
+        }
+        return out;
+    }
+
+    private static Result monitor(NativeImage image) {
+        int w = image.getWidth(), h = image.getHeight();
+        BufferedImage src = new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
+        src.setRGB(0,0,w,h,image.getPixels(),0,w);
+        double scale = Math.min(1, 1080.0 / Math.max(w,h));
+        BufferedImage view = new BufferedImage((int)(w*scale),(int)(h*scale),BufferedImage.TYPE_INT_RGB);
+        var g = view.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(src,0,0,view.getWidth(),view.getHeight(),null);
+        g.dispose();
+        try (var bytes = new ByteArrayOutputStream()) {
+            ImageIO.write(view,"jpeg",bytes);
+            return Result.text("Director monitor").addJpeg(Base64.getEncoder().encodeToString(bytes.toByteArray()));
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot make the monitor preview",e);
+        }
+    }
+}

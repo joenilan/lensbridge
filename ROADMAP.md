@@ -2,6 +2,22 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.1 · Director Mode
+
+- [x] Editable timed shots, six transitions, local drafts, portable JSON and in-game playback.
+- [x] Camera thumbnails with optional refresh, aspect framing, guides, sampled focus and MP4 export.
+- [x] Camera cage, matte box, monitor, tally, extendable legs, visible dolly and jib, three finishes, banked rotors and independent gimbal.
+- [ ] Release checks on packaged builds and the other supported editions. The 26.4.x preview stays local.
+- [ ] Explore continuous multicamera video, moving rig props and replay of world events separately.
+
+### Development checks on 2026-12-26
+
+Both offline client runs used private Xvfb and software OpenGL (Mesa llvmpipe). Each created a fresh creative world, exercised the editor against the local bridge, left the world, deleted it and exited cleanly.
+
+- 26.4 with NeoForge 26.4.0.34-beta, without optional graphics mods. Checked the six aspect modes, key editing, undo, JSON import, automatic release after playback, refreshed thumbnails and a downloaded 480 × 480 MP4 with six frames.
+- 26.4.1 with NeoForge 26.4.1.5-beta, Sodium 0.9.4, Iris 1.12.5, Dynamic FPS 3.11.12 and Complementary Reimagined r5.9.3. Checked all three supports and finishes, a banked drone, focus sampling, playback and stop, a four-frame 852 × 480 MP4, key dragging, undo, a restored browser draft and the 390-pixel layout.
+- The local 26.4 jar contains the editor, Director classes and 27 validated model definitions. The in-game runs used development classes. No dedicated server, physical GPU or Vulkan run was part of this preview.
+
 ## 0.1: done (2026-11-09)
 
 - [x] MCP Streamable HTTP server (JSON-RPC: initialize, tools/list, tools/call, ping) + REST mirror, localhost and token only

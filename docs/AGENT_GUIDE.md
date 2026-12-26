@@ -4,9 +4,24 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ---
 
+## Director Mode in the 0.8 preview
+
+Use `director` with `action: "view"` to inspect the visible pose. Only use a player angle when explicitly requested. Compose with independent world coordinates or saved tripod poses. Release active free cameras before requesting a frame. A small request for a stationary scene looks like this.
+
+```json
+{"action":"frame","aspect":"2.39:1","time":1.5,"aperture":0.025,"keys":[
+  {"time":0,"x":0,"y":65,"z":0,"yaw":170,"pitch":4,"fov":55,"focus":3,"ease":"smooth"},
+  {"time":3,"x":2,"y":65,"z":0,"yaw":-170,"pitch":4,"fov":50,"focus":9}
+]}
+```
+
+Adjust coordinates and angles for the actual scene. The response includes an inline JPEG. No preview file is written. Use `export` on the same keys with `fps` and `name` for an MP4. A nonzero aperture samples eight views, so prefer still scenes. `play` takes over the game view until the last key or `stop`. The live game continues throughout. Ask before taking over a player's view.
+
+The `props` tool accepts `rig` and `skin` for session-wide support and finish. Parked drones accept optional pitch and bank after yaw. Include `director` in the crew for behind-the-scenes monitor frames. Cameras near the lens are hidden to avoid shooting through a prop.
+
 ## 0. Connect
 
-This guide covers the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.1 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

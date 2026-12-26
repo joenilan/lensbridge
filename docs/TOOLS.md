@@ -1,6 +1,6 @@
-# Lensbridge 0.7.3 tool reference for the NeoForge beta on Minecraft 26.4 and 26.4.1
+# Lensbridge 0.8.0-dev.1 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1
 
-*Generated from a running Lensbridge by `tools/gen_tool_reference.py` (78 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
+*Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
 ## Observe
 
@@ -199,9 +199,26 @@ Camera props for behind-the-scenes shots: visible models of the tripods (camera 
 | `enabled` | boolean |  | Turn props on/off |
 | `player_view` | boolean |  | Show them in the player's own view (setup) |
 | `crew` | array |  | Cameras that see the props: 'director', 'drone' or tripod names; [] = none |
-| `staged_drones` | array |  | Parked drone props for staged shots: [[x,y,z,yaw], ...]; [] = none |
+| `rig` | string |  | Visible support for fixed cameras: tripod, dolly or jib |
+| `skin` | string |  | Equipment finish: studio, polar or field |
+| `staged_drones` | array |  | Parked drone props for staged shots: [[x,y,z,yaw,pitch,roll], ...], angles optional; [] = none |
 
 ## Director camera
+
+### `director`
+
+Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. The world keeps running. The monitor and export support lens sampling. Stop playback before editing.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `action` | string | yes | view / frame / play / stop / export |
+| `keys` | array |  | 1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut) |
+| `time` | number |  | Playhead in seconds for frame |
+| `aspect` | string |  | native / 16:9 / 2.39:1 / 4:3 / 1:1 / 9:16 |
+| `aperture` | number |  | Lens radius in blocks, 0–0.25. Nonzero uses eight views per frame. Best for still scenes. |
+| `fps` | integer |  | 1–60 for export, maximum 7200 frames |
+| `name` | string |  | Export file prefix |
+| `hide_player` | boolean |  | Leave your own character out of the picture: model, held items, armour, cape, name tag, shadow and first-person hand. Shown again when the capture ends, even if it fails. Default: the config's hidePlayerInCaptures (false). |
 
 ### `camera_set`
 

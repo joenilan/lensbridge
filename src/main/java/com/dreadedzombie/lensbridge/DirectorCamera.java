@@ -158,6 +158,10 @@ public final class DirectorCamera {
         if (p == null || !active) {
             return;
         }
+        if (p instanceof com.dreadedzombie.lensbridge.cinema.DirectorSequence && elapsed() >= p.duration()) {
+            release();
+            return;
+        }
         com.dreadedzombie.lensbridge.cinema.Shot s = p.eval(elapsed(), partialTick, last);
         if (s == null) {
             programFinished = true;      // hold the last frame
