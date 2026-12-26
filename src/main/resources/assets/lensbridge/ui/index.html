@@ -1168,6 +1168,10 @@ load().catch(e => console.error(e));
     f.x=round(first.x-Math.sin(yaw)*Math.cos(pitch)*depth);
     f.z=round(first.z+Math.cos(yaw)*Math.cos(pitch)*depth);
     f.y=round(first.y-Math.sin(pitch)*depth-f.height/2);
+    for(const axis of ['x','y','z']){
+      const [,min,max]=fxFields[axis];
+      f[axis]=clamp(f[axis],min,max);
+    }
   }
   for(const [kind,[title,tint,radius,height]] of Object.entries(fxKinds)){
     const b=document.createElement('button');
@@ -1333,6 +1337,10 @@ load().catch(e => console.error(e));
   skyDesk.oncancel=e=>{if(skyForm.disabled)e.preventDefault();};
   el('skyCancel').onclick=()=>skyDesk.close();
   el('skyApply').onclick=()=>{
+    try{
+      if(draftSky.length)readSky(draftSky);
+      if(fxDraft.length)readEffects(fxDraft);
+    }catch(e){el('skyWait').textContent=e.message;return;}
     skyDesk.close();
     if(filmOn)filmEdit(i=>{
       const at=head;
@@ -1686,7 +1694,28 @@ load().catch(e => console.error(e));
     catch(e){tell(e.message);}
     finally{filmBusy=false;filmControls();}
   }
+  // Shot and film have independent undo stacks but share output settings. When
+  // switching back, carry changes made in the other panel into older snapshots.
+  let panelStart=null;
+  function carrySettings(toFilm){
+    const now=filmOptions(),before=panelStart;
+    panelStart=now;
+    if(!before)return;
+    const changed=[...options,'atmosphere','effects'].filter(k=>JSON.stringify(before[k])!==JSON.stringify(now[k]));
+    if(!changed.length)return;
+    if(toFilm){
+      const values=readOptions(now);
+      for(const entry of filmUndo)for(const key of changed)entry.settings[key]=values[key];
+    }else{
+      for(let i=0;i<history.length;i++){
+        const doc=JSON.parse(history[i]);
+        for(const key of changed)doc[key]=now[key];
+        history[i]=JSON.stringify(doc);
+      }
+    }
+  }
   function filmMode(on){
+    if(on!==filmOn)carrySettings(on);
     filmOn=on;el('back').textContent=on?'‹ Shot':'‹ Cameras';el('studio').classList.toggle('editingFilm',on);el('live').checked=false;
     el('download').disabled=false;tell('');filmDraw();
     if(!on){draw();preview();}
@@ -2120,7 +2149,7 @@ load().catch(e => console.error(e));
   el('reset').onclick=()=>{checkpoint();grade={};sky=[];effects=[];subject=null;subjectsMenu();keys=[];changed(0);tell('');};
   el('directorMode').onclick=()=>{
     el('manager').hidden=true;el('studio').hidden=false;
-    filmOn=false;reel=[];filmUndo=[];head=0;el('studio').classList.remove('editingFilm');
+    panelStart=null;filmOn=false;reel=[];filmUndo=[];head=0;el('studio').classList.remove('editingFilm');
     grade={};sky=[];effects=[];subject=null;cast=[];take=null;subjectPanel(false);subjectsMenu();
     keys=[];history=[];storeKey='';bank='';setScene(null,false);select(0);replayOpen(false);
     task('Opening Director Mode…',async()=>{

@@ -2,6 +2,36 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0 release checklist
+
+The 26.4.x Studio feature set ends at dev.13. Dev.14 is a stabilization build. Close these checks before proposing publication.
+
+- [x] Run both Java 25 builds, archive and model checks, and deterministic regressions including encoder failure recovery.
+- [x] Exercise both directions of Shot and Film Undo, effect placement at the coordinate limits, and draft recovery.
+- [x] Load the same packaged jar per loader on 26.4 and 26.4.1. Enter a disposable world, preview and export a combined film, restore the camera and clock, then exit cleanly.
+- [x] Verify the patch clients with Sodium, Iris, Dynamic FPS and Complementary. Keep the renderer and limitations in the test report.
+- [ ] Integrate, package and test 26.3. The Studio changes compiled on a temporary copy of the 26.3 NeoForge sources.
+- [ ] Integrate, package and test 1.21.11. Resolve the differences in Props, EntityRenderDispatcherMixin, TestTools and lensbridge.mixins.json.
+- [ ] Confirm release text, site updates and owner approval before publishing. For 26.4.x, use Release on tested Fabric builds and Beta on NeoForge until a matching stable loader is confirmed and tested.
+
+The dated lists below preserve development history. Broader world history, audio mixing, new camera rigs, new creature choreography and letterboxing are follow-up ideas outside this checklist. Reopen feature work only for a concrete regression or an explicit scope change.
+
+## 0.8.0-dev.14 · Stability
+
+- Keep later shared settings when undoing edits across the two panels. Validate effect placement before saving.
+- Start replay previews on the requested frame. Bound blocked encoder writes and buffered closes, and observe cancellation while waiting for ffmpeg.
+
+### 2026-12-26 · Packaged client checks
+
+The same jar per loader passed both client checks in private offline worlds on llvmpipe OpenGL. The empty development launchers loaded DirectorTools from each installed jar. All four clients recorded 144 samples per bee over 48 ticks, exported a two-shot replay with no additional world or particle ticks, restored the camera and clock, and shut down cleanly.
+
+| Game | Fabric Loader 0.20.1 | NeoForge | Export |
+|---|---|---|---|
+| 26.4 | API 0.169.4+26.4 | 26.4.0.34-beta | Plain, 40 frames at 20 fps |
+| 26.4.1 | API 0.170.0+26.4.1 | 26.4.1.5-beta | Complementary Reimagined r5.9.3, 12 frames at 12 fps |
+
+Both 26.4 clients also recovered from a blocked encoder in 0.72 seconds and captured again. The 26.4.1 runs used Sodium 0.9.4, Iris 1.12.5 and Dynamic FPS 3.11.11 on Fabric or 3.11.12 on NeoForge. This pass did not cover a physical GPU, Vulkan, a dedicated server or a retail launcher.
+
 ## 0.8.0-dev.13 · World effects
 
 - [x] Stage pollen, fireflies, embers, mist and shafts in world space. Evaluate each layer on output time, independently of actor replay or gameplay ticks.
