@@ -2,12 +2,26 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.5 · Editing and flight
+
+- [x] Add incoming dissolves, black and white dips and smooth camera glides. Step through transitions and export without changing the world clock.
+- [x] Build thumbnails from real camera samples, show cut positions and drag shot lengths and transition handles. Keep edits portable and undoable.
+- [x] Provide a source tool for staging one bee on a timed path with natural wing animation.
+- [ ] Improve camera composition, continuous obstacle avoidance and tracking.
+- [ ] Record and rewind world action for repeat takes from other angles.
+- [ ] Add motion blur, graded colour, exposure, letterboxing and richer focus pulls.
+- [ ] Extend choreography to multiple actors, actions, weather and lighting.
+- [ ] Mix synchronized game audio, ambience, narration and supplied music with waveform tracks in the editor.
+
+Production target: film a nature short with fireflies at dusk, moths at lanterns, a mantis in foliage and drifting particles.
+
+On 2026-12-26 both offline builds passed the 5,760 camera samples and the four transition checks at 1–60 fps with lengths of 2–28 frames. Fabric 26.4 exported the 96-frame wing comparison and transition take with 80 world and particle ticks per take. Fabric 26.4.1 exported 192 frames at 24 fps and ½× from the generated pack. The bee reached the end at tick 80. NeoForge 26.4 passed filmstrip, handles, undo, save/reopen and browser MP4 checks. NeoForge 26.4.1 with Sodium, Iris, Dynamic FPS and Complementary Reimagined r5.9.3 exported 12 frames at 8 fps with 30 world, particle and item ticks. These checks used development clients on software OpenGL. Disposable worlds were deleted. Offline Realms and data pack reload warnings remained. No dedicated server, physical GPU or Vulkan test.
+
 ## 0.8.0-dev.4 · Shot sequencer
 
 - [x] Build a film from up to 24 independent shots with frame lengths, selected subjects and hard cuts.
 - [x] Step through frames, reorder, copy, replace, rename, undo and save the edit.
 - [x] Play or export the whole edit through one camera program and one world clock.
-- [ ] Crossfades and world replay remain separate work.
 
 On 2026-12-26, offline Fabric 26.4 exported a 96-frame film at 24 fps with cuts at
 F28 and F68. The middle shot used live Follow. World, particle and dropped-item

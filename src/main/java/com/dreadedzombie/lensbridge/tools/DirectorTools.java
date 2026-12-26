@@ -44,7 +44,7 @@ final class DirectorTools {
                         .prop("bearing","number","Starting yaw from subject to camera, default 0 (+Z)")
                         .prop("record","boolean","Play and sample the live camera into editable keys. Returns a take ID.")
                         .prop("take","string","ID returned by play with record. Retrieve after playback with action take. Camera only, no world replay.")
-                        .prop("shots","array","Film edit instead of keys: 1–24 objects with keys, integer frames, optional name and subject. Hard cuts, one fps and export clock. At most 7200 frames and 300 seconds. Use for frame, play or export.")
+                        .prop("shots","array","Film edit instead of keys: 1–24 objects with keys, integer frames, optional name and subject. After shot one, optional transition {type: dissolve|black|white|glide, frames: 2..shot length}. Omit for cuts. Frame and export composite at one fps and clock. Live play only animates glide. At most 7200 frames and 300 seconds. Use for frame, play or export.")
                         .prop("keys","array","1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut)")
                         .prop("time","number","Playhead in seconds for frame")
                         .prop("aspect","string","native | 16:9 | 2.39:1 | 4:3 | 1:1 | 9:16")
@@ -205,10 +205,39 @@ final class DirectorTools {
         }
     }
 
-    /** Sample the aperture around the optical axis, converging on the focus point. */
     private static NativeImage image(DirectorSequence sequence, double time, double radius, double aspect,
                                      net.minecraft.client.multiplayer.ClientLevel level) {
         if (!Double.isFinite(time)) throw new IllegalArgumentException("Invalid playhead");
+        var edit = sequence.transition(time);
+        if (edit == null || edit.type().equals("glide")) return view(sequence, time, radius, aspect, level);
+        // Both camera samples use the same world tick and partial. Only the outer export loop seeks.
+        boolean dissolve = edit.type().equals("dissolve");
+        double pose = !dissolve && edit.progress() < .5 ? edit.previousTime() : time;
+        NativeImage out = view(sequence, pose, radius, aspect, level);
+        try (NativeImage from = dissolve ? view(sequence, edit.previousTime(), radius, aspect, level) : null) {
+            if (from != null && (from.getWidth() != out.getWidth() || from.getHeight() != out.getHeight()))
+                throw new IllegalStateException("Window changed during transition");
+            double mix = dissolve ? 1 - edit.progress() : 1 - Math.abs(2 * edit.progress() - 1);
+            int weight = (int)Math.round(mix * 256);
+            int solid = edit.type().equals("white") ? 255 : 0;
+            var dst = out.getPixelBytes();
+            var src = from == null ? null : from.getPixelBytes();
+            for (int i = 0; i < dst.limit(); i += 4) {
+                for (int j = i; j < i + 3; j++) {
+                    int a = dst.get(j) & 255, b = src == null ? solid : src.get(j) & 255;
+                    dst.put(j, (byte)((a * (256 - weight) + b * weight + 128) >> 8));
+                }
+            }
+            return out;
+        } catch (RuntimeException | Error e) {
+            out.close();
+            throw e;
+        }
+    }
+
+    /** Sample the aperture around the optical axis, converging on the focus point. */
+    private static NativeImage view(DirectorSequence sequence, double time, double radius, double aspect,
+                                    net.minecraft.client.multiplayer.ClientLevel level) {
         int count = radius == 0 ? 1 : 8;
         int width = 0, height = 0, originalWidth = 0, originalHeight = 0;
         int[] sums = null;
