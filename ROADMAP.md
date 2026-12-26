@@ -2,6 +2,22 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.4 · Shot sequencer
+
+- [x] Build a film from up to 24 independent shots with frame lengths, selected subjects and hard cuts.
+- [x] Step through frames, reorder, copy, replace, rename, undo and save the edit.
+- [x] Play or export the whole edit through one camera program and one world clock.
+- [ ] Crossfades and world replay remain separate work.
+
+On 2026-12-26, offline Fabric 26.4 exported a 96-frame film at 24 fps with cuts at
+F28 and F68. The middle shot used live Follow. World, particle and dropped-item
+counters all advanced 80 ticks. A separate NeoForge 26.4.1 shader smoke test with
+Complementary Reimagined r5.9.3 exported 10 frames at 8 fps, advancing all three
+counters by 25. The editor passed order, length, undo and save/reopen checks on
+Fabric and NeoForge 26.4. Both development clients used Mesa llvmpipe OpenGL.
+The garden data pack reload still logged missing trade_rebalance tags. Installed
+profiles, physical GPUs, Vulkan and dedicated servers were not tested.
+
 ## 0.8.0-dev.3 · Frame-synchronized Director exports
 
 - [x] Match world steps and client particle ticks to the MP4 frame clock in private singleplayer. Interpolate tick-driven animation between steps.

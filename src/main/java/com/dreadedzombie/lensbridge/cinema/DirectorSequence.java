@@ -14,6 +14,13 @@ public final class DirectorSequence implements CameraProgram {
     private record Key(double time, String ease, Frame frame) {}
     private final List<Key> keys = new ArrayList<>();
 
+    // Half-open frame intervals. Each shot owns its interpolation, local time and tracking.
+    private record Clip(double start, double end, DirectorSequence move) {
+        double local(double time) {
+            return Math.clamp((time - start) / (end - start), 0, 1) * move.duration();
+        }
+    }
+    private final List<Clip> clips = new ArrayList<>();
     private final @Nullable SubjectTrack subject;
     private @Nullable DirectorTake take;
     private double lensX, lensY;
@@ -55,8 +62,42 @@ public final class DirectorSequence implements CameraProgram {
         return n;
     }
 
-    public double duration() { return keys.getLast().time; }
-    public String describe() { return "Director Mode · " + keys.size() + " keys"; }
+    /** Build on the client thread so subject IDs are resolved in one world snapshot. */
+    public DirectorSequence(JsonArray shots, int fps) {
+        subject = null;
+        if (shots.isEmpty() || shots.size() > 24 || fps < 1 || fps > 60) {
+            throw new IllegalArgumentException("Use 1–24 shots and 1–60 fps");
+        }
+        int offset = 0;
+        for (var shot : shots) {
+            var doc = shot.getAsJsonObject();
+            double frames = number(doc, "frames", Double.NaN, 1, 7200);
+            if (frames != Math.floor(frames) || offset + frames > Math.min(7200, 300 * fps)) {
+                throw new IllegalArgumentException("Use whole frames, at most 7200 frames and 300 seconds in total");
+            }
+            if (!doc.has("keys") || doc.has("shots")) throw new IllegalArgumentException("Each shot needs a key list");
+            SubjectTrack track = doc.has("subject") ? new SubjectTrack(doc.getAsJsonObject("subject")) : null;
+            var move = new DirectorSequence(doc.getAsJsonArray("keys"), track);
+            clips.add(new Clip((double)offset / fps, (offset + frames) / fps, move));
+            offset += (int)frames;
+        }
+    }
+
+    private Clip clip(double time) {
+        for (var clip : clips) if (time < clip.end) return clip;
+        return clips.getLast();
+    }
+
+    public boolean filmsSelf() {
+        if (subject != null && subject.self()) return true;
+        for (var clip : clips) if (clip.move.filmsSelf()) return true;
+        return false;
+    }
+
+    public double duration() { return clips.isEmpty() ? keys.getLast().time : clips.getLast().end; }
+    public String describe() {
+        return "Director Mode · " + (clips.isEmpty() ? keys.size() + " keys" : clips.size() + " shots");
+    }
 
     public static JsonObject key(Frame frame, double time, String ease) {
         Shot s = frame.shot;
@@ -82,6 +123,11 @@ public final class DirectorSequence implements CameraProgram {
     }
 
     public @Nullable Shot eval(double t, float partialTick, @Nullable Shot previous) {
+        if (!clips.isEmpty()) {
+            var clip = clip(t);
+            clip.move.sampleLens(lensX, lensY);
+            return clip.move.eval(clip.local(t), partialTick, null);
+        }
         Frame base = at(t);
         Frame frame = subject == null ? base : subject.track(base, partialTick);
         if (frame == null) return null;
@@ -101,6 +147,10 @@ public final class DirectorSequence implements CameraProgram {
 
     public Frame at(double time) {
         if (!Double.isFinite(time)) throw new IllegalArgumentException("Invalid playhead");
+        if (!clips.isEmpty()) {
+            var clip = clip(time);
+            return clip.move.at(clip.local(time));
+        }
         if (time <= 0) return keys.getFirst().frame;
         if (time >= duration()) return keys.getLast().frame;
         int i = 0;

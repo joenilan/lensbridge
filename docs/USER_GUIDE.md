@@ -125,6 +125,19 @@ In the development build, open **Alt+C → Director Mode** while you are in a wo
 
 The editor saves a local draft per world and dimension in this browser. **Save shot list** keeps a portable JSON file with coordinates, camera settings and timing. Use **Open** to restore it. **New** clears the timeline and **Undo** restores edits within the session. You can use up to 128 keys, five minutes and 7,200 exported frames. Export uses the current world. It does not record or rewind events.
 
+### Assemble a film
+
+1. Build a camera move or add a single angle, then choose **＋ To film**. Director adds a copy of the current shot. A single key creates a two-second still. A move starts with its duration rounded to frames.
+2. Choose **‹ Shot** to return to the editor. Build the next angle and add it. **Film** reopens the edit without adding a shot. Each shot can have its own tracking subject.
+3. Select a shot in the list or timeline. Rename it, set its **Frames**, then use **Earlier** or **Later** to change the order. Changing the length plays the entire move faster or slower. **Copy**, **Remove** and **Undo** also work on shots.
+4. To change a camera move, choose **Edit a copy**. This loads a copy into the shot editor, replacing the current working keys. Edit them, return to **Film**, select the slot and choose **Replace with current shot**. This preserves the slot’s name and length.
+5. Drag the playhead or step one frame at a time. Frame numbers start at zero. If the first shot has 28 frames, F27 is its last frame and F28 begins the next shot. The monitor samples the camera against the current scene. Scrubbing does not rewind the world.
+6. **Play in game** runs the edit from the start in the live world. **Export film** writes a single MP4. Frame rate, aperture, crop and world speed come from the shot editor. Changing fps keeps the assigned frame counts, so the film duration changes. Sync uses one continuous world clock across cuts.
+
+The film draft is saved separately in this browser for the current world and dimension. **Save film** writes a portable file. **Open film** loads it and restores the shared export settings. Subject identities stay in the local draft. To keep tracked movement in a portable edit, record the camera path first and add the recorded keys. Otherwise, reselect a subject on the destination world. Use **New film** to clear the list.
+
+The first version supports hard cuts, up to 24 shots with 1–128 keys each, at most 300 seconds and 7,200 frames. An MP4 needs at least two frames. Lensbridge stops the capture if an active subject disappears.
+
 ### Set the world speed
 
 **Sync · 1×** gives you normal motion in private singleplayer with permission to use `/tick`. For example, four seconds at 24 fps produces 96 frames. The world and particles advance 80 ticks. Each frame uses the matching camera time and interpolated pose. Extra rendering time and the eight samples of a wide lens add no simulation ticks.
