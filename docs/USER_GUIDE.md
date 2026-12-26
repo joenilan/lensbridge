@@ -211,6 +211,18 @@ A take records the camera only. The game world, entities and their actions keep 
 
 The browser draft remembers the local subject binding. Portable JSON keeps keys and colour settings and omits local subject identities. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
 
+### Direct the sky
+
+In a private singleplayer Overworld, set up a camera move, then open **Sky**. For a sunset behind your subject, face west and select **Amber hour**. For a sunrise, face east and try **First light**. **Passing rain** moves from a clear sky through a shower and back. **Blue hour** fades into night.
+
+1. Select a diamond to see a rendered still. Set the time of day, precipitation, mist and skylight at that key. Lanterns and other block lights keep their own brightness.
+2. Scrub and choose **Add key** to start from the current mix. The first key sits at zero. **Smooth** eases into the next key, **Linear** keeps a steady rate and **Hold** switches on the next key. To cross a full day, add intermediate keys less than twelve hours apart.
+3. Choose **Apply** to keep the change or **Cancel** to discard it. **Use world** followed by **Apply** removes the track. Undo restores the previous edit.
+
+Sky, aspect and frame rate are shared across the shot editor and film. One sky runs across all cuts and dissolves. Clip lengths can change while sky keys keep their percentage positions. Save the shot list or film to carry the track with the file. Older files use the world sky.
+
+The sky follows output time, even during a replay hold or reverse. Use **Hold still** for world speed to leave simulation stationary during an export. **Play in game** uses the actual sky. The staged sky affects frame previews and exports only. It cannot water crops, spawn lightning or set the server clock. Staged precipitation appears even in a dry biome, with snow where the game chooses snow. Shader packs can replace sky, fog and lighting effects. In our test, Complementary Reimagined r5.9.3 showed the sunset clearly but responded much less to mist and skylight than the vanilla renderer.
+
 ### Pull focus and expose motion
 
 To direct attention without moving the camera between actors, place one actor nearer the lens than the other. Put both in view and leave space between their silhouettes.

@@ -12,6 +12,12 @@
     "EntityRenderDispatcherMixin",
     "LevelExtractorMixin",
     "GameRendererMixin",
+    "StudioSkyMixin",
+    "SkyProbeMixin",
+    "SkyLevelMixin",
+    "SkyWeatherMixin",
+    "SkyLightMixin",
+    "SkyFogMixin",
     "ItemDisplayAccessor",
     "KeyMappingAccessor",
     "MinecraftMixin"

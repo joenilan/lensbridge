@@ -2,6 +2,14 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.12 · Atmosphere
+
+- [x] Animate Overworld daylight, precipitation, mist and skylight across the full output timeline, including cuts, dissolves and replay holds.
+- [x] Edit Sky presets and keys, preview stills, undo and carry the track in shot and film files.
+- [x] Scope rendering to private singleplayer captures. Keep the world clock and weather independent.
+
+On 2026-12-26 both Java 25 builds passed the camera and render checks including 7,320 atmosphere samples per loader. Fabric 26.4 exported matching noon, sunset and shower passes plus a two-camera dawn. A private X display stopped during an earlier test. Two subsequent Fabric 26.4 runs completed cleanly. NeoForge 26.4 checked the editor, rejected a missing replay and exported two held bee shots. Fabric 26.4.1 with Sodium, Iris, Dynamic FPS and Complementary Reimagined r5.9.3 checked stills, a dissolve and a sunset export. The pack reduced the effect of mist and skylight. All seven final exports used zero simulation ticks. Offline software OpenGL on disposable worlds. No installed-jar, hardware GPU, Vulkan, dedicated-server or NeoForge 26.4.1 check for this feature.
+
 ## 0.8.0-dev.11 · Rack focus and replay shutter
 
 - [x] Hold a two-shot while pulling focus in either direction. Interpolate optical power on the shot clock.

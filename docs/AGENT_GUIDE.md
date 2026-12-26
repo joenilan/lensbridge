@@ -6,6 +6,18 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ## Director Mode in the 0.8 preview
 
+### Atmosphere
+
+For `director` with `action` set to `frame` or `export`, add a top-level `atmosphere` array alongside `keys` or `shots`. Requires control in a private singleplayer Overworld. Omit the field to use the current environment. Never issue time or weather commands to approximate this effect.
+
+```json
+{"atmosphere":[{"at":0,"day":11000,"ease":"linear"},{"at":0.65,"day":12600,"rain":0.25,"fog":0.12},{"at":1,"day":16500,"light":0.85}]}
+```
+
+Use 1–24 keys. Position `at` starts at zero and strictly increases up to one, as a fraction of the complete output duration. The last value holds. Each key needs integer `day` in 0–23999 (0 sunrise, 6000 noon, 12000 sunset, 18000 midnight). Interpolation takes the short route, forward on a half-day tie. Optional `rain` and `fog` are 0–1 and default to 0. Skylight multiplier `light` is 0.2–1.5 and defaults to 1. Outgoing `ease` accepts `smooth` (default), `linear` and `hold`.
+
+The same output instant drives both sides of a dissolve, including shutter samples. Replay remapping affects the actors independently. Use `speed: 0` for a frozen world export without replay. Check a still with the intended shader pack. Live playback and recording use the world sky.
+
 ### Rack focus and replay shutter
 
 Bind two living actors from `subjects` as for a two-shot. Set `subject.pairMode` to `rack_a_to_b` or `rack_b_to_a` and keep autofocus enabled. The midpoint is `subject.passAt` (0.2–0.8, default 0.5). A smooth 36% window interpolates reciprocal depth between the two actors projected onto the camera axis. Pair framing is independent of focus. Set a nonzero `aperture` to see the pull. The camera take records the resulting focus distances.
@@ -127,7 +139,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.11 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.12 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.
