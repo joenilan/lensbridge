@@ -45,6 +45,14 @@
 
 The rest of this file is the technical overview.
 
+## Director Mode · 0.8 development preview
+
+Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
+
+The Camera Manager also offers three equipment finishes, a wheeled dolly and a counterweighted jib. The drone has a separate gimbal and four spinning rotors. All equipment is client-side.
+
+This branch builds **0.8.0-dev.1**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+
 ## Install
 
 The **Fabric release** supports Minecraft **26.4 and 26.4.1** with Java 25. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.169.4+26.4 on 26.4 and 0.170.0+26.4.1 on 26.4.1.

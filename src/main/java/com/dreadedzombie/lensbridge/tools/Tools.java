@@ -86,6 +86,7 @@ public final class Tools {
     }
 
     public static void registerAll(BridgeServer s) {
+        DirectorTools.register(s);
         // ================================================================== observe
         s.register(new Tool("status", "Game state: in-world?, open screen, player position/rotation/dimension/health/"
                 + "gamemode/flight, time, weather, FPS, window size, server, director camera, capture folder.",

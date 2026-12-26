@@ -11,6 +11,8 @@ This guide is for players. It needs no coding.
 
 ---
 
+The installation steps cover the published 0.7.3 edition. Director Mode and the new camera supports require the 0.8 development build.
+
 ## 1. Install
 
 ### Choose Minecraft 26.4 or 26.4.1 with Fabric
@@ -111,6 +113,21 @@ The best way to get an angle exactly right:
 The thumbnail updates on its own when you save.
 
 ---
+
+### Director Mode
+
+In the development build, open **Alt+C → Director Mode** while you are in a world.
+
+1. Choose **Add current view**, or click a camera tile to append its saved position and angles. A tile uses the saved pose even for a tracking camera. **Refresh** takes new thumbnails. **Auto refresh** updates up to four cameras every five seconds while the tab is visible and idle.
+2. Move and add another view. If you were flying the drone, choose **Back to my view** before previewing. Each new key adds two seconds by default. Drag a diamond or type the time. The first key stays at zero.
+3. Select a key to set how the camera moves **from it to the next key**. Smooth eases both ends. Spline curves through nearby positions. Linear keeps a steady pace. Ease in and Ease out change one end. Cut holds until the next key. Duplicate a key to hold a shot longer.
+4. Click the timeline to see a frame at that time. **Thirds** and **Safe area** are guides and stay out of the export. **Play in game** plays the camera move from the start in the Minecraft window. The browser monitor is a still. Playback returns to your view automatically.
+5. For a focus pull, duplicate a key, set the focus in blocks to a different subject distance, then pick a wider aperture. The monitor and MP4 combine eight views per frame. Start with a still scene. Movement during sampling can leave ghost images. Pinhole skips this step. Live playback shows the move without the crop or focus effect.
+6. Choose the aspect and frame rate, then **Export MP4**. This crops the centre of the current game image, with even pixel dimensions. It needs ffmpeg and saves in the capture folder under `videos`. Use **Save video** to download a copy. Alt+Backspace in game cancels a capture.
+
+The editor saves a local draft per world and dimension in this browser. **Save shot list** keeps a portable JSON file with coordinates, camera settings and timing. Use **Open** to restore it. **New** clears the timeline and **Undo** restores edits within the session. You can use up to 128 keys, five minutes and 7,200 exported frames. Export samples the camera path while the world runs. It does not record or rewind world events.
+
+In the main Camera Manager, choose **Support** (Tripod, Dolly or Jib) and **Finish** (Studio, Polar or Field). Show the cameras with Alt+P. The dolly and jib are visual supports for fixed cameras. They do not move your shot. These session settings affect visible props only.
 
 ## 4. The drone (Alt+D)
 

@@ -7,6 +7,7 @@ import com.dreadedzombie.lensbridge.Stealth;
 import com.dreadedzombie.lensbridge.UserControls;
 import com.dreadedzombie.lensbridge.cinema.Shot;
 import com.dreadedzombie.lensbridge.cinema.Tripods;
+import com.dreadedzombie.lensbridge.cinema.Props;
 import com.dreadedzombie.lensbridge.mcp.BridgeServer;
 import com.dreadedzombie.lensbridge.mcp.Tool;
 import com.dreadedzombie.lensbridge.mcp.Tool.Args;
@@ -111,6 +112,8 @@ public final class ManagerTools {
                     }
                     JsonObject out = new JsonObject();
                     out.add("tripods", arr);
+                    out.addProperty("rig", Props.rig());
+                    out.addProperty("skin", Props.skin());
                     out.addProperty("signature", signature(list));
                     out.addProperty("camera", DirectorCamera.active ? (DirectorCamera.program != null ? DirectorCamera.program.describe() : "fixed") : "off");
                     out.addProperty("preview", DirectorCamera.preview);
@@ -250,9 +253,14 @@ public final class ManagerTools {
                 new Schema().prop("enabled", "boolean", "Turn props on/off")
                         .prop("player_view", "boolean", "Show them in the player's own view (setup)")
                         .prop("crew", "array", "Cameras that see the props: 'director', 'drone' or tripod names; [] = none")
-                        .prop("staged_drones", "array", "Parked drone props for staged shots: [[x,y,z,yaw], ...]; [] = none")
+                        .prop("rig", "string", "Visible support for fixed cameras: tripod, dolly or jib")
+                        .prop("skin", "string", "Equipment finish: studio, polar or field")
+                        .prop("staged_drones", "array", "Parked drone props for staged shots: [[x,y,z,yaw,pitch,roll], ...], angles optional; [] = none")
                         .build(),
                 a -> {
+                    if (a.has("skin") || a.has("rig")) {
+                        Game.run(() -> Props.configure(a.str("skin", Props.skin()), a.str("rig", Props.rig())));
+                    }
                     if (a.has("enabled")) {
                         com.dreadedzombie.lensbridge.cinema.Props.enabled = a.bool("enabled", false);
                     }
@@ -268,7 +276,8 @@ public final class ManagerTools {
                         for (var el : a.arr("staged_drones")) {
                             var v = el.getAsJsonArray();
                             com.dreadedzombie.lensbridge.cinema.Props.stagedDrones.add(new double[] {v.get(0).getAsDouble(),
-                                    v.get(1).getAsDouble(), v.get(2).getAsDouble(), v.size() > 3 ? v.get(3).getAsDouble() : 0});
+                                    v.get(1).getAsDouble(), v.get(2).getAsDouble(), v.size() > 3 ? v.get(3).getAsDouble() : 0,
+                                    v.size() > 4 ? v.get(4).getAsDouble() : 0, v.size() > 5 ? v.get(5).getAsDouble() : 0});
                         }
                     }
                     Game.waitFrames(2);

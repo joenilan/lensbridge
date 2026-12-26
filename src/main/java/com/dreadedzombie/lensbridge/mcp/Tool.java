@@ -101,10 +101,14 @@ public record Tool(String name, String description, JsonObject schema, Function<
         }
 
         public Result addImage(Path png, int maxEdge) {
+            return addJpeg(com.dreadedzombie.lensbridge.Capture.previewBase64(png, maxEdge));
+        }
+
+        public Result addJpeg(String data) {
             JsonObject o = new JsonObject();
             o.addProperty("type", "image");
             o.addProperty("mimeType", "image/jpeg");
-            o.addProperty("data", com.dreadedzombie.lensbridge.Capture.previewBase64(png, maxEdge));
+            o.addProperty("data", data);
             this.content.add(o);
             return this;
         }
