@@ -44,6 +44,7 @@ final class DirectorTools {
                         .prop("bearing","number","Starting yaw from subject to camera, default 0 (+Z)")
                         .prop("record","boolean","Play and sample the live camera into editable keys. Returns a take ID.")
                         .prop("take","string","ID returned by play with record. Retrieve after playback with action take. Camera only, no world replay.")
+                        .prop("shots","array","Film edit instead of keys: 1–24 objects with keys, integer frames, optional name and subject. Hard cuts, one fps and export clock. At most 7200 frames and 300 seconds. Use for frame, play or export.")
                         .prop("keys","array","1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut)")
                         .prop("time","number","Playhead in seconds for frame")
                         .prop("aspect","string","native | 16:9 | 2.39:1 | 4:3 | 1:1 | 9:16")
@@ -102,8 +103,19 @@ final class DirectorTools {
             if (DirectorCamera.active) throw new IllegalStateException("Return to your own view before starting Director Mode.");
             return Game.mc().level;
         });
-        SubjectTrack subject = a.has("subject") ? Game.call(() -> new SubjectTrack(a.obj("subject"))) : null;
-        DirectorSequence sequence = new DirectorSequence(a.arr("keys"), subject);
+        int fps = a.i("fps",24);
+        boolean film = a.has("shots");
+        if (film && (a.has("keys") || a.has("subject") || a.bool("record", false))) {
+            throw new IllegalArgumentException("Put keys and optional tracking inside each shot. Record individual moves before editing.");
+        }
+        DirectorSequence sequence = Game.call(() -> {
+            if (Game.mc().level != level) throw new IllegalStateException("World changed");
+            if (film) {
+                if (a.num("fps",24) != fps) throw new IllegalArgumentException("Use a whole frame rate");
+                return new DirectorSequence(a.arr("shots"), fps);
+            }
+            return new DirectorSequence(a.arr("keys"), a.has("subject") ? new SubjectTrack(a.obj("subject")) : null);
+        });
         if (action.equals("play")) {
             if (sequence.duration() == 0) throw new IllegalArgumentException("Add a second key for playback");
             return Game.call(() -> {
@@ -121,7 +133,6 @@ final class DirectorTools {
         }
         boolean exporting = action.equals("export");
         if (!exporting && !action.equals("frame")) throw new IllegalArgumentException("Unknown director action");
-        int fps = a.i("fps",24);
         int frames = (int)Math.round(sequence.duration()*fps);
         if (exporting && (fps < 1 || fps > 60 || frames < 2 || frames > 7200)) {
             throw new IllegalArgumentException("Choose 1–60 fps and a duration of 2–7200 frames.");
@@ -147,7 +158,7 @@ final class DirectorTools {
             try {
                 Game.run(() -> {
                     if (DirectorCamera.active || Game.mc().level != level) throw new IllegalStateException("Camera or world changed");
-                    if (subject != null && subject.self() && Capture.hidingPlayer()) {
+                    if (sequence.filmsSelf() && Capture.hidingPlayer()) {
                         throw new IllegalArgumentException("To film your character, set hide_player to false");
                     }
                     DirectorCamera.play(sequence);

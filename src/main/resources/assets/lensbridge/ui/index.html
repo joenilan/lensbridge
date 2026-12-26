@@ -150,6 +150,43 @@
  #studio .bin {max-height:none}
  #studio #camPanel {min-width:0}
 }
+#studio:not(.editingFilm) :is(#filmDesk,#filmTimeline),#studio.editingFilm :is(.panes,.timeline,#queueFromEditor){display:none}
+#filmDesk{display:grid;grid-template-columns:minmax(0,1fr) minmax(348px,27%);min-height:0;gap:1px;background:var(--edge)}
+#filmDesk>div{display:flex;flex-direction:column;min-height:0;background:#191b1f}
+#filmDesk :is(#shotLabel,#format){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#filmMatte{background:#090a0c;position:relative;flex:1;min-height:0;display:grid;place-items:center}
+#filmMatte img{position:absolute;width:100%;height:100%;object-fit:contain}
+#filmEmpty{color:var(--muted);padding:20px;text-align:center}
+#filmStatus{position:absolute;bottom:15px;padding:7px 12px;background:#101215eb;color:white;border-radius:4px}
+#reelList{flex:1;overflow:auto;padding:10px;scrollbar-width:thin;min-height:95px}
+#studio #reelList button{display:flex;align-items:center;gap:12px;margin-bottom:6px;width:100%;padding:11px 12px;text-align:left;border-left:4px solid var(--tint);background:#22252a}
+#studio #reelList button[aria-pressed=true]{background:#342a25;color:#ffd7be}
+#reelList b,#reelList small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reelList b{font-size:14px;margin-bottom:3px}
+#reelList span{min-width:0;flex:1}
+#studio #clipSettings{border-top:1px solid var(--edge);padding:14px;display:grid;gap:11px}
+#clipSettings label{font-size:12px;color:var(--muted)}
+#clipSettings .clipFields{display:grid;gap:10px;grid-template-columns:1fr 84px}
+#studio #clipSettings input{display:block;margin-top:6px;width:100%;background:#101215;border:1px solid var(--edge);border-radius:5px;color:#fff;padding:8px}
+#clipSettings .actions{display:flex;gap:5px}
+#studio #clipSettings button{flex:auto;padding-inline:5px}
+#filmTimeline{border-top:1px solid var(--edge);background:#15171a}
+#filmRail{padding:14px 20px 7px}
+#segments{display:flex;height:52px;overflow:hidden;background:#1e2226;border-radius:5px}
+#studio #segments button{padding:0;overflow:hidden;text-align:left;white-space:nowrap;border-left:2px solid var(--tint);background:color-mix(in srgb,var(--tint) 17%,#15171a);color:var(--tint);border-radius:2px}
+#segments b{padding-inline:10px}
+#studio #scrubFilm{display:block;margin:1px 0 0;width:100%;accent-color:var(--hot);height:20px;padding:0}
+@media(max-width:950px){
+ #filmDesk{display:contents}
+ #filmDesk .filmMonitor{height:max(345px,65vw);order:-1}
+ #filmDesk .editPanel{order:1}
+ #reelList{max-height:310px}
+ #studio .top{gap:6px}
+ #studio .top #feedback{max-width:100%}
+ #filmDesk .bar{gap:5px}
+ #studio #filmDesk .bar button{padding-inline:7px}
+ #filmDesk #format{max-width:45%}
+}
 </style>
 </head>
 <body>
@@ -181,8 +218,47 @@
       <circle cx="16" cy="16" r="14"/><path d="M6 6l15 0L11 24M30 16L22 29 12 11M6 26L2 15 9 4m-7 12L10 3l10 18M26 26H11l10-18M26 6l4 10-6 11M4 11h19m5 10H9"/>
     </svg>
     <b>Lensbridge</b><span class="sub">Director Mode</span><span class="spacer"></span>
+    <button id="filmMode" aria-pressed="false">Film · 0</button>
     <span id="feedback" role="status"></span><button id="download" hidden>Save video</button>
     <button id="render" class="hot">Export MP4 ↗</button>
+  </div>
+  <div id="filmDesk">
+    <div class="filmMonitor">
+      <div class="bar"><strong>Program</strong><output id="shotLabel"></output><span class="spacer"></span><small id="format"></small></div>
+      <div id="filmMatte">
+        <img id="filmImage" alt="Selected film frame" hidden>
+        <p id="filmEmpty">Add a shot from the editor to start your film.</p>
+        <span id="filmStatus" hidden role="status"></span>
+      </div>
+      <div class="bar">
+        <output id="filmTime"></output><span class="spacer"></span>
+        <button id="stepBack" title="Previous frame">‹</button><button id="playFilm">▶ Play in game</button>
+        <button id="stepOn" title="Next frame">›</button><span class="spacer"></span><button id="refreshFilm">View frame</button>
+      </div>
+    </div>
+    <div class="editPanel">
+      <div class="bar"><strong>Shot order</strong><output id="shotCount"></output><span class="spacer"></span><button class="hot" id="queue">＋ Current shot</button></div>
+      <div id="reelList"></div>
+      <fieldset id="clipSettings">
+        <div class="clipFields"><label>Shot name<input id="clipName" maxlength="38"></label>
+          <label>Frames<input id="clipFrames" type="number" min="1" max="7200" step="1"></label></div>
+        <div class="actions">
+          <button id="earlier">↑ Earlier</button><button id="later">↓ Later</button><button id="copyShot">Copy</button><button id="removeShot">Remove</button>
+        </div>
+        <div class="actions">
+          <button id="editShot" title="Load a copy in the shot editor">Edit a copy</button><button id="swapShot" title="Keep this slot's name and frame count">Replace with current shot</button>
+        </div>
+        <small>Each shot plays its full move in the frames assigned. Change the frame rate, crop and world speed in the shot editor.</small>
+      </fieldset>
+    </div>
+  </div>
+  <div id="filmTimeline">
+    <div class="bar"><strong>Film timeline</strong><output id="filmLength"></output><span class="spacer"></span><small id="filmBudget"></small></div>
+    <div id="filmRail"><div id="segments"></div><input type="range" id="scrubFilm" min="0" max="1" value="0" aria-label="Film playhead"></div>
+    <div class="bar foot"><small id="filmSaved"></small><span class="spacer"></span>
+      <button id="undoFilm">↶ Undo</button><button id="saveFilm">Save film</button><button id="openFilm">Open film</button>
+      <input type="file" id="filmFile" accept=".json" hidden><button id="clearFilm">New film</button>
+    </div>
   </div>
   <div class="panes">
     <div class="bin">
@@ -272,6 +348,7 @@
   <div class="timeline">
     <div class="bar">
       <strong>Timeline</strong><output id="length"></output><span class="spacer"></span>
+      <button id="queueFromEditor">＋ To film</button>
       <button id="undo">↶ Undo</button><button id="drop">Remove</button><button id="copyKey">Duplicate</button>
       <button class="hot" id="add">＋ Add current view</button>
     </div>
@@ -528,6 +605,213 @@ load().catch(e => console.error(e));
     checkpoint();subject=null;keys=take;subjectsMenu();changed(0);
     el('camTab').focus();
   };
+  // The shot editor is a scratch space. The film stores independent copies, never references.
+  let reel=[],filmUndo=[],head=0,filmOn=false,filmBusy=false,rolling=false,runStart=0;
+  const tint=['#8fdfcf','#f7b185','#b7b4ff','#f0d687'];
+  const total=()=>reel.reduce((n,s)=>n+s.frames,0);
+  const first=i=>reel.slice(0,i).reduce((n,s)=>n+s.frames,0);
+  const activeShot=()=>reel.findIndex((s,i)=>head<first(i)+s.frames);
+  const rate=()=>+el('fps').value;
+  const filmOptions=()=>({fps:rate(),aspect:el('aspect').value,speed:+el('speed').value,aperture:+el('aperture').value});
+  function filmData(portable=false){
+    const shots=portable?reel.map(({name,keys,frames})=>({name,keys,frames})):reel;
+    return {...filmOptions(),shots,...(!portable&&shots.some(s=>s.subject?.self)?{hide_player:false}:{})};
+  }
+  const filmKey=()=>storeKey+'.film';
+  function filmSave(){
+    try{
+      localStorage.setItem(filmKey(),JSON.stringify(reel));
+      el('filmSaved').textContent='Film saved in this browser';
+    }catch{el('filmSaved').textContent='Storage unavailable · Save film to keep edits';}
+  }
+  function loadReel(){
+    filmUndo=[];reel=[];head=0;el('filmSaved').textContent='';
+    let data;try{data=localStorage.getItem(filmKey());}catch{}
+    if(data){reel=readClips(JSON.parse(data),true);el('filmSaved').textContent='Film saved in this browser';}
+    filmDraw();
+  }
+  function readClips(list,local=false){
+    if(!Array.isArray(list)||list.length>24)throw Error('A film holds up to 24 shots.');
+    const result=list.map((s,i)=>{
+      if(!Number.isInteger(s.frames)||s.frames<1||!s.keys?.length)throw Error('Invalid shot '+(i+1));
+      return {name:String(s.name||'Shot '+pad(i+1)).slice(0,38),frames:s.frames,keys:readKeys(s.keys),
+        ...(local&&s.subject?{subject:s.subject}:{})};
+    });
+    if(result.reduce((n,s)=>n+s.frames,0)>7200)throw Error('The film exceeds 7200 frames.');
+    return result;
+  }
+  function filmButton(){
+    el('filmMode').textContent='Film · '+reel.length;
+    el('render').textContent=filmOn?'Export film ↗':'Export MP4 ↗';
+    el('filmMode').setAttribute('aria-pressed',String(filmOn));
+    el('queueFromEditor').disabled=!keys.length||busy||playing;
+  }
+  function filmPosition(){
+    const i=activeShot(),s=reel[i];
+    el('scrubFilm').value=head;
+    el('filmTime').value='F'+head+' / '+Math.max(0,total()-1);
+    el('shotLabel').value=s?pad(i+1)+'   '+s.name:'';
+    for(const b of el('studio').querySelectorAll('[data-clip]'))b.setAttribute('aria-pressed',String(+b.dataset.clip===i));
+  }
+  function filmControls(){
+    const locked=filmBusy||rolling, n=total(), i=activeShot(),bad=n>rate()*300;
+    el('render').disabled=locked||n<2||bad;
+    el('back').disabled=el('filmMode').disabled=el('download').disabled=locked;
+    el('queue').disabled=locked||!keys.length||reel.length>=24;
+    el('clipSettings').disabled=locked||!n;
+    el('earlier').disabled=i<=0;el('later').disabled=i===reel.length-1;
+    el('swapShot').disabled=!keys.length;
+    el('copyShot').disabled=reel.length>=24;
+    el('undoFilm').disabled=locked||!filmUndo.length;
+    el('openFilm').disabled=locked;
+    el('stepBack').disabled=locked||!head;
+    el('stepOn').disabled=locked||head>=n-1;
+    for(const id of ['refreshFilm','saveFilm','clearFilm','scrubFilm'])el(id).disabled=locked||!n;
+    for(const b of el('studio').querySelectorAll('[data-clip]'))b.disabled=locked;
+    el('playFilm').disabled=filmBusy||!n||bad;
+    el('playFilm').textContent=rolling?'■ Stop':'▶ Play in game';
+    el('filmStatus').hidden=!locked;
+  }
+  function filmDraw(){
+    filmButton();
+    if(!filmOn)return;
+    const n=total();head=clamp(head,0,Math.max(0,n-1));
+    const s=reel[activeShot()];
+    el('shotCount').value=reel.length+' / 24';
+    el('clipName').value=s?.name||'';el('clipFrames').value=s?.frames||'';
+    el('scrubFilm').max=Math.max(0,n-1);
+    const speed=+el('speed').value;
+    el('format').textContent=el('aspect').value+' · '+rate()+' fps · '+(speed<0?'Live':speed+'×');
+    el('filmLength').value=n+' frames · '+(n/rate()).toFixed(2)+' s';
+    el('filmBudget').textContent=n>rate()*300?'Over five minutes · shorten the film or raise fps':
+      speed<0?'Live · world keeps running':Math.ceil(n*20*speed/rate())+' world ticks · one continuous export';
+    el('reelList').innerHTML=reel.map((c,i)=>
+      '<button data-clip="'+i+'" style="--tint:'+tint[i%4]+'"><output>'+pad(i+1)+'</output><span><b>'+esc(c.name)+'</b><small>'+
+      c.frames+' f · '+(c.frames/rate()).toFixed(2)+' s · '+(c.subject?esc(c.subject.mode):c.keys.length===1?'Still':c.keys.length+' keys')+
+      '</small></span><small>F'+first(i)+'</small></button>').join('');
+    el('segments').innerHTML=reel.map((c,i)=>
+      '<button data-clip="'+i+'" aria-label="Go to shot '+(i+1)+'" style="width:'+100*c.frames/n+'%;--tint:'+tint[i%4]+'"><b>'+
+      pad(i+1)+'   '+esc(c.name)+'</b>'+c.frames+' f</button>').join('');
+    if(!s){el('filmImage').hidden=true;el('filmEmpty').hidden=false;}
+    filmPosition();filmControls();
+  }
+  async function filmFrame(){
+    if(!reel.length)return;
+    el('filmImage').hidden=true;
+    el('filmEmpty').hidden=false;el('filmEmpty').textContent='Looking up frame '+head+'…';
+    try{
+      const jpeg=await send('frame',{...filmData(),time:head/rate()});
+      el('filmImage').src='data:image/jpeg;base64,'+jpeg;
+      el('filmImage').hidden=false;el('filmEmpty').hidden=true;
+    }finally{el('filmEmpty').textContent='Add a shot from the editor or open a saved film.';}
+  }
+  async function job(label,fn){
+    if(filmBusy||rolling||busy||playing)return;
+    filmBusy=true;tell('');el('filmStatus').textContent=label;filmControls();
+    try{await checkWorld();await fn();}
+    catch(e){tell(e.message);}
+    finally{filmBusy=false;filmControls();}
+  }
+  function filmMode(on){
+    filmOn=on;el('back').textContent=on?'‹ Shot':'‹ Cameras';el('studio').classList.toggle('editingFilm',on);el('live').checked=false;
+    el('download').disabled=false;tell('');filmDraw();
+    if(!on){draw();preview();}
+  }
+  el('filmMode').onclick=()=>{
+    if(filmOn)return filmMode(false);
+    filmMode(true);job('Opening film…',filmFrame);
+  };
+  function replaceReel(next,index,settings=null){
+    const frames=next.reduce((n,c)=>n+c.frames,0);
+    if(next.length>24||frames>7200)throw Error('Use up to 24 shots and 7200 frames.');
+    filmUndo.push({reel,head,settings:readOptions(filmOptions())});
+    if(filmUndo.length>24)filmUndo.shift();
+    if(settings){for(const id of options)el(id).value=settings[id];save();}
+    reel=next;head=first(clamp(index,0,reel.length-1));filmSave();filmDraw();
+    el('reelList').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+  }
+  function filmEdit(fn){
+    return job('Updating film…',async()=>{
+      try{fn(activeShot());}catch(e){filmDraw();throw e;}
+      await filmFrame();
+    });
+  }
+  const copyCurrent=()=>structuredClone({keys,subject:subject||undefined});
+  function addCurrent(){
+    if(!keys.length||busy||playing||rolling||filmBusy)return;
+    if(!filmOn)filmMode(true);
+    return filmEdit(()=>{
+      const i=reel.length;
+      const name=(subject?.name?subject.name+' · ':'')+'Shot '+pad(i+1);
+      const frames=Math.max(1,Math.round((duration()||2)*rate()));
+      replaceReel([...reel,{...copyCurrent(),name:name.slice(0,38),frames}],i);
+    });
+  }
+  el('queue').onclick=el('queueFromEditor').onclick=addCurrent;
+  el('undoFilm').onclick=()=>filmEdit(()=>{
+    const prev=filmUndo.pop();reel=prev.reel;head=prev.head;
+    for(const id of options)el(id).value=prev.settings[id];
+    save();filmSave();filmDraw();
+  });
+  el('clearFilm').onclick=()=>filmEdit(()=>replaceReel([],0));
+  el('clipName').onchange=e=>{
+    const i=activeShot(),name=e.target.value.trim()||'Shot '+pad(i+1);
+    const last=head;
+    replaceReel(reel.with(i,{...reel[i],name}),i);head=last;filmDraw();
+  };
+  el('clipFrames').onchange=e=>{
+    const frames=+e.target.value;
+    filmEdit(i=>{
+      if(!Number.isInteger(frames)||frames<1)throw Error('Choose at least one whole frame.');
+      replaceReel(reel.with(i,{...reel[i],frames}),i);
+    });
+  };
+  el('swapShot').onclick=()=>filmEdit(i=>replaceReel(reel.with(i,{...reel[i],...copyCurrent()}),i));
+  el('editShot').onclick=()=>{
+    const s=reel[activeShot()];checkpoint();keys=structuredClone(s.keys);subject=structuredClone(s.subject||null);
+    subjectsMenu();subjectPanel(!!subject);save();select(0);filmMode(false);
+  };
+  el('copyShot').onclick=()=>filmEdit(i=>replaceReel(reel.toSpliced(i+1,0,{...reel[i],name:(reel[i].name+' copy').slice(0,38)}),i+1));
+  el('removeShot').onclick=()=>filmEdit(i=>replaceReel(reel.toSpliced(i,1),i));
+  for(const [id,delta] of [['earlier',-1],['later',1]])el(id).onclick=()=>filmEdit(i=>{
+    const next=reel.slice();[next[i],next[i+delta]]=[next[i+delta],next[i]];replaceReel(next,i+delta);
+  });
+  function goFilm(f){job('Getting frame…',async()=>{head=f;filmDraw();await filmFrame();});}
+  for(const id of ['reelList','segments'])el(id).onclick=e=>{
+    const b=e.target.closest('[data-clip]');if(b)goFilm(first(+b.dataset.clip));
+  };
+  el('stepBack').onclick=()=>goFilm(head-1);el('stepOn').onclick=()=>goFilm(head+1);
+  el('refreshFilm').onclick=()=>goFilm(head);
+  el('scrubFilm').oninput=e=>{head=+e.target.value;filmPosition();};
+  el('scrubFilm').onchange=()=>goFilm(head);
+  function endFilm(){
+    rolling=false;
+    job('Returning to the edit…',async()=>{await send('stop');filmDraw();await filmFrame();});
+  }
+  function filmTick(){
+    if(!rolling)return;
+    head=Math.min(total()-1,Math.floor((performance.now()-runStart)*rate()/1000));
+    filmPosition();
+    if((performance.now()-runStart)*rate()>=total()*1000)endFilm();else requestAnimationFrame(filmTick);
+  }
+  el('playFilm').onclick=()=>rolling?endFilm():job('Starting film…',async()=>{
+    await send('play',filmData());rolling=true;runStart=performance.now();
+    el('filmStatus').textContent='Playing in Minecraft';requestAnimationFrame(filmTick);
+  });
+  el('saveFilm').onclick=()=>{
+    download(new Blob([JSON.stringify(filmData(true))],{type:'application/json'}),'lensbridge-film.json');
+    if(reel.some(s=>s.subject))tell('Saved camera keys only. Use recorded paths to keep live motion.');
+  };
+  el('openFilm').onclick=()=>el('filmFile').click();
+  el('filmFile').onchange=e=>{
+    const file=e.target.files[0];e.target.value='';if(!file)return;
+    job('Opening film…',async()=>{
+      if(file.size>1500000)throw Error('Film file too large');
+      const data=JSON.parse(await file.text()),next=readClips(data.shots);
+      if(!next.length)throw Error('The film is empty.');
+      replaceReel(next,0,readOptions(data));await filmFrame();
+    });
+  };
   const snapshot = () => JSON.stringify({...shot(),subject});
   function checkpoint(){
     history.push(snapshot());
@@ -539,13 +823,11 @@ load().catch(e => console.error(e));
       el('saveState').textContent='Draft saved in this browser';
     } catch { el('saveState').textContent='Local storage unavailable · Save shot list to keep edits'; }
   }
-  function restore(json,local=true){
-    const doc=JSON.parse(json);
-    doc.speed ??= 1;
-    if(!Array.isArray(doc.keys)||doc.keys.length>128) throw Error('Use a Lensbridge shot list with up to 128 keys.');
-    const list=doc.keys.map((k,i)=>{
+  function readKeys(input){
+    if(!Array.isArray(input)||input.length>128) throw Error('Use a Lensbridge shot list with up to 128 keys.');
+    return input.map((k,i)=>{
       const {time,ease}=k;
-      if(!Number.isFinite(time)||time>300||round(time)!==time||(i===0?time!==0:time<=doc.keys[i-1].time)
+      if(!Number.isFinite(time)||time>300||round(time)!==time||(i===0?time!==0:time<=input[i-1].time)
         || ![...el('ease').options].some(o=>o.value===ease)) throw Error('Invalid key timing or transition.');
       const key={time,ease};
       for(const [id,[,lo,hi]] of Object.entries(fields)){
@@ -554,10 +836,20 @@ load().catch(e => console.error(e));
       }
       return key;
     });
+  }
+  function readOptions(doc){
+    const result={};
+    doc.speed ??= 1;
     for(const id of options){
-      if(![...el(id).options].some(o=>id==='aspect'?o.value===doc[id]:+o.value===doc[id])) throw Error('Invalid '+id);
+      const o=[...el(id).options].find(o=>id==='aspect'?o.value===doc[id]:+o.value===doc[id]);
+      if(!o)throw Error('Invalid '+id);
+      result[id]=o.value;
     }
-    for(const id of options) el(id).value=[...el(id).options].find(o=>id==='aspect'?o.value===doc[id]:+o.value===doc[id]).value;
+    return result;
+  }
+  function restore(json,local=true){
+    const doc=JSON.parse(json),list=readKeys(doc.keys),values=readOptions(doc);
+    for(const id of options)el(id).value=values[id];
     subject=local?doc.subject||null:null;
     subjectsMenu();
     keys=list;
@@ -574,6 +866,8 @@ load().catch(e => console.error(e));
     el('needle').style.left=cursor/span()*100+'%';
   }
   function controls(){
+    if(filmOn){filmControls();return}
+    filmButton();
     const locked=busy||playing;
     el('rigControls').disabled=locked||!subject;
     el('recordPath').disabled=locked||keys.length<2;
@@ -690,7 +984,7 @@ load().catch(e => console.error(e));
   el('refresh').onclick=()=>task('Refreshing cameras…',refresh);
   el('live').title='Refresh the first four cameras every five seconds';
   setInterval(()=>{
-    if(el('studio').hidden||!el('castPanel').hidden||document.hidden||playing||busy||drag)return;
+    if(filmOn||el('studio').hidden||!el('castPanel').hidden||document.hidden||playing||busy||drag)return;
     cameras();
     if(el('live').checked)task('Refreshing cameras…',refresh);
   },5000);
@@ -798,7 +1092,9 @@ load().catch(e => console.error(e));
     });
   }
   el('play').onclick=()=>playing?stop():startPlayback(false);
-  el('render').onclick=()=>task('Exporting MP4 · Alt+Backspace in game to cancel',async()=>{
+  el('render').onclick=()=>filmOn?job('Exporting film · Alt+Backspace in game to cancel',async()=>{
+    video=await send('export',{...filmData(),name:'Film'});tell(video);el('download').hidden=false;
+  }):task('Exporting MP4 · Alt+Backspace in game to cancel',async()=>{
     await checkWorld();
     video=await send('export',trackedShot());tell(video);el('download').hidden=false;
   });
@@ -807,7 +1103,7 @@ load().catch(e => console.error(e));
     a.href=URL.createObjectURL(blob);a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }
-  el('download').onclick=()=>task('Saving…',async()=>{
+  el('download').onclick=()=>(filmOn?job:task)('Saving…',async()=>{
     const response=await fetch('/file?path='+encodeURIComponent(video),{headers:{Authorization:'Bearer '+TOKEN}});
     if(!response.ok)throw Error('Open '+video+' in the game capture directory.');
     download(await response.blob(),video.split('/').pop());
@@ -829,10 +1125,12 @@ load().catch(e => console.error(e));
   el('reset').onclick=()=>{checkpoint();subject=null;subjectsMenu();keys=[];changed(0);tell('');};
   el('directorMode').onclick=()=>{
     el('manager').hidden=true;el('studio').hidden=false;
+    filmOn=false;reel=[];filmUndo=[];head=0;el('studio').classList.remove('editingFilm');
     subject=null;cast=[];take=null;subjectPanel(false);subjectsMenu();
     keys=[];history=[];storeKey='';bank='';select(0);
     task('Opening Director Mode…',async()=>{
       await checkWorld();await load();cameras();
+      loadReel();
       let draft;
       try{draft=localStorage.getItem(storeKey);}catch{}
       if(draft){
@@ -843,6 +1141,7 @@ load().catch(e => console.error(e));
     });
   };
   el('back').onclick=async()=>{
+    if(filmOn){filmMode(false);return;}
     await stop();el('live').checked=false;el('studio').hidden=true;el('manager').hidden=false;
     load().catch(e=>log(e.message));
   };

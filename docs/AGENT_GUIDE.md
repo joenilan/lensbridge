@@ -19,6 +19,16 @@ Adjust coordinates and angles for the actual scene. The response includes an inl
 
 The `props` tool accepts `rig` and `skin` for session-wide support and finish. Parked drones accept optional pitch and bank after yaw. Include `director` in the crew for behind-the-scenes monitor frames. Cameras near the lens are hidden to avoid shooting through a prop.
 
+### Multi-shot edits
+
+For `director` actions `frame`, `play` and `export`, pass `shots` instead of top-level `keys`. Each shot has a positive whole `frames` count, local `keys` starting at zero, and optionally `name` and `subject`. Put tracking on the shot that uses it. Use a recorded path for portable motion. Recording is available on individual moves only.
+
+```json
+{"action":"frame","time":1,"fps":24,"shots":[{"name":"Wide","frames":24,"keys":[{"time":0,"x":0,"y":9,"z":7,"yaw":180}]},{"name":"Detail","frames":36,"keys":[{"time":0,"x":2,"y":8,"z":3,"yaw":150},{"time":2,"x":1,"y":8,"z":2,"yaw":160}]}]}
+```
+
+This samples the first frame of Detail. The cut is at F24. A move stretches across its assigned length, and a one-key shot holds. Use one fps for preview, playback and export. Limits are 24 shots, 128 keys per shot, 7,200 frames and 300 seconds total. The editor saves names and drops world-local bindings from portable JSON. A synchronized film export steps the world continuously through cuts. Check both sides of a cut using times `(F-1)/fps` and `F/fps` in a frozen world.
+
 ### Timing an MP4
 
 For `director` with `action: "export"`, the default `speed: 1` advances 20 simulation ticks per video second. Use `0.25`, `0.5`, `2`, `4` or `0` (hold) to retime the world independently of the camera. These require private singleplayer with control and `/tick` permission. Time advances even from a frozen start. On exit the original freeze setting is restored. No world state is rewound. For LAN, remote servers or worlds without permission, explicitly choose `speed: -1` (Live) only when real-time advancement during a slow render is acceptable.
@@ -36,7 +46,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.3 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.4 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.
