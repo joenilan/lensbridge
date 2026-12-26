@@ -51,9 +51,11 @@ Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to 
 
 **Subjects** can keep a moving animal, character or mob in frame. Aim pans from your keys. Follow moves the entire path alongside the subject. Start with an orbit, arc, push-in, rise or hold, then adjust the keys. Record a camera take to keep the motion for another pass. [How to film a moving subject](docs/USER_GUIDE.md#film-a-moving-subject).
 
+**World speed** keeps Director MP4 exports in time with the scene. In a private singleplayer world with `/tick` permission, a four-second shot at 1× advances the world and particle engine by 80 ticks, however long the render takes. Choose slow motion, time-lapse or a still scene without retiming the camera. In multiplayer choose **Live** to leave world time alone.
+
 The Camera Manager also offers three equipment finishes, a wheeled dolly and a counterweighted jib. The drone has a separate gimbal and four spinning rotors. All equipment is client-side.
 
-This branch builds **0.8.0-dev.2**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+This branch builds **0.8.0-dev.3**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 

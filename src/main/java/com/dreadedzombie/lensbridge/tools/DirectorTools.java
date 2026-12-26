@@ -34,7 +34,7 @@ final class DirectorTools {
 
     static void register(BridgeServer server) {
         server.register(new Tool("director", "Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. "
-                + "The world keeps running. The monitor and export support lens sampling. Stop playback before editing.",
+                + "Export synchronizes private singleplayer worlds with /tick permission by default. The monitor and export support lens sampling. Stop playback before editing.",
                 new Tool.Schema().req("action","string","view | subjects | move | frame | play | stop | take | export")
                         .prop("subject","object","From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true). Use hide_player=false for yourself.")
                         .prop("style","string","Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor.")
@@ -48,6 +48,7 @@ final class DirectorTools {
                         .prop("time","number","Playhead in seconds for frame")
                         .prop("aspect","string","native | 16:9 | 2.39:1 | 4:3 | 1:1 | 9:16")
                         .prop("aperture","number","Lens radius in blocks, 0–0.25. Nonzero uses eight views per frame. Best for still scenes.")
+                        .prop("speed","number","Export world speed relative to the camera: 1 (default), 0.25, 0.5, 2, 4 or 0 (hold). Private singleplayer with /tick only. -1 = Live, no clock control.")
                         .prop("fps","integer","1–60 for export, maximum 7200 frames")
                         .prop("name","string","Export file prefix").build(), DirectorTools::call));
     }
@@ -160,14 +161,19 @@ final class DirectorTools {
                 }
                 Path video = Capture.dir("videos").resolve(Capture.safeName(a.str("name","Director")) + "_"
                         + Capture.stamp() + "_" + UUID.randomUUID().toString().substring(0,8) + ".mp4");
-                try (NativeImage first = image(sequence, 0, radius, aspect, level);
-                     VideoStream stream = new VideoStream(video, first.getWidth(), first.getHeight(), fps)) {
-                    stream.write(first);
-                    for (int i=1; i<frames; i++) {
-                        try (NativeImage frame = image(sequence, sequence.duration()*i/(frames-1), radius, aspect, level)) {
-                            stream.write(frame);
+                try (var clock = new ExportClock(level, sequence, fps, a.num("speed", 1))) {
+                    clock.start();
+                    try (NativeImage first = image(sequence, 0, radius, aspect, level);
+                         VideoStream stream = new VideoStream(video, first.getWidth(), first.getHeight(), fps)) {
+                        stream.write(first);
+                        for (int i=1; i<frames; i++) {
+                            clock.seek(i);
+                            try (NativeImage frame = image(sequence, (double)i/fps, radius, aspect, level)) {
+                                stream.write(frame);
+                            }
                         }
                     }
+                    clock.finish(frames);
                 } catch (RuntimeException e) {
                     try { Files.deleteIfExists(video); } catch (IOException cleanup) { e.addSuppressed(cleanup); }
                     throw e;

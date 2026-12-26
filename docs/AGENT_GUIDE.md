@@ -15,9 +15,15 @@ Use `director` with `action: "view"` to inspect the visible pose. Only use a pla
 ]}
 ```
 
-Adjust coordinates and angles for the actual scene. The response includes an inline JPEG. No preview file is written. Use `export` on the same keys with `fps` and `name` for an MP4. A nonzero aperture samples eight views, so prefer still scenes. `play` takes over the game view until the last key or `stop`. The live game continues throughout. Ask before taking over a player's view.
+Adjust coordinates and angles for the actual scene. The response includes an inline JPEG. No preview file is written. Use `export` on the same keys with `fps` and `name` for an MP4. A nonzero aperture samples eight views, so prefer still scenes. `play` takes over the game view until the last key or `stop`. Live playback and monitor requests leave the clock alone. Ask before taking over a player's view.
 
 The `props` tool accepts `rig` and `skin` for session-wide support and finish. Parked drones accept optional pitch and bank after yaw. Include `director` in the crew for behind-the-scenes monitor frames. Cameras near the lens are hidden to avoid shooting through a prop.
+
+### Timing an MP4
+
+For `director` with `action: "export"`, the default `speed: 1` advances 20 simulation ticks per video second. Use `0.25`, `0.5`, `2`, `4` or `0` (hold) to retime the world independently of the camera. These require private singleplayer with control and `/tick` permission. Time advances even from a frozen start. On exit the original freeze setting is restored. No world state is rewound. For LAN, remote servers or worlds without permission, explicitly choose `speed: -1` (Live) only when real-time advancement during a slow render is acceptable.
+
+Stage scripted action against game ticks in a frozen disposable world. Export the whole take in one request. Independent `frame` calls do not step the world. For N frames the camera samples at i / fps from i = 0 through N − 1. Sync advances to the end of the last interval, rounding up to a whole tick. All aperture samples share the same instant. Check the `Director sync` log line for actual server and particle counts. A clock mismatch fails the export. Clock control applies to this tool only. Players, shader effects and mod animations using separate clocks may move independently.
 
 ### Subject tracking and camera takes
 
@@ -30,7 +36,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.2 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.3 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

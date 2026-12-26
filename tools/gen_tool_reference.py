@@ -20,7 +20,7 @@ GROUPS = [('Observe', ['status', 'screenshot', 'inspect', 'chat_log', 'wait', 'f
           ('Paths', ['path_mark', 'path_save', 'path_get', 'path_list', 'path_delete', 'path_show']),
           ('Guides, inset & server relay', ['guide', 'inset', 'inset_snapshot', 'agent_inbox', 'agent_say', 'server_tools', 'server_call', 'server_events'])]
 by = {t['name']: t for t in tools}
-out = ['# Lensbridge 0.8.0-dev.2 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1', '',
+out = ['# Lensbridge 0.8.0-dev.3 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1', '',
        f'*Generated from a running Lensbridge by `tools/gen_tool_reference.py` ({len(tools)} tools). Every tool is available over MCP '
        '(`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*', '']
 seen = set()

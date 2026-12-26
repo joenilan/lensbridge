@@ -257,8 +257,14 @@
         </fieldset>
         <h3>Sequence</h3>
         <label>Aperture<select id="aperture"><option value="0">Pinhole</option><option value=".015">Narrow</option><option value=".05">Medium</option><option value=".12">Wide</option></select></label>
-        <small id="lensNote" hidden>Eight samples per frame. Moving subjects can ghost. Focus applies to stills and exports.</small>
+        <small id="lensNote" hidden>Eight views per frame. Sync holds the simulation across all eight.</small>
+        <label>World speed · MP4<select id="speed" title="Sync requires private singleplayer with /tick permission. Live leaves the world running at capture speed.">
+          <option value="1">Sync · 1×</option><option value="0.5">Slow · ½×</option><option value="0.25">Slow · ¼×</option>
+          <option value="2">Fast · 2×</option><option value="4">Fast · 4×</option>
+          <option value="0">Hold still</option><option value="-1">Live · no sync</option>
+        </select></label>
         <label>Frame rate<select id="fps"><option>24</option><option>25</option><option>30</option><option>48</option><option>60</option></select></label>
+        <small id="speedNote" style="display:block;margin:8px 0"></small>
         <button id="releaseCam">Back to my view</button>
       </div>
     </div>
@@ -430,7 +436,7 @@ load().catch(e => console.error(e));
     yaw:['Yaw',-1e7,1e7], pitch:['Pitch',-90,90], roll:['Roll',-180,180],
     fov:['Field of view °',10,150], focus:['Focus (blocks)',.2,512]
   };
-  const options = ['aspect','aperture','fps'];
+  const options = ['aspect','aperture','fps','speed'];
   const duration = () => keys.at(-1)?.time || 0;
   const span = () => Math.max(5, Math.min(300,Math.floor(duration()/5+1)*5));
   const pad = n => String(n).padStart(2,'0');
@@ -440,7 +446,7 @@ load().catch(e => console.error(e));
   const send = (action,extra={}) => api('director',{action,...extra});
   let keys=[], selected=0, cursor=0, busy=false, playing=false, storeKey='', history=[], video='', drag=null;
   let bank='', started=0;
-  const shot = () => ({keys,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value});
+  const shot = () => ({keys,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value,speed:+el('speed').value});
   // Entity IDs are local to a world session. Only drafts and undo retain the binding.
   let cast=[],subject=null,style='arc',recording='',take=null;
   const trackedShot=()=>subject?{...shot(),subject,...(subject.self?{hide_player:false}:{})}:shot();
@@ -535,6 +541,7 @@ load().catch(e => console.error(e));
   }
   function restore(json,local=true){
     const doc=JSON.parse(json);
+    doc.speed ??= 1;
     if(!Array.isArray(doc.keys)||doc.keys.length>128) throw Error('Use a Lensbridge shot list with up to 128 keys.');
     const list=doc.keys.map((k,i)=>{
       const {time,ease}=k;
@@ -593,6 +600,10 @@ load().catch(e => console.error(e));
     el('length').value=duration().toFixed(2)+' s';
     el('keyNo').value=pad(key?selected+1:0)+' / '+pad(keys.length);
     el('lensNote').hidden=!+el('aperture').value;
+    const speed=+el('speed').value, rate=+el('fps').value, frames=Math.round(duration()*rate);
+    el('speedNote').textContent=speed<0?'Live can speed up motion on slow renders.':
+      (speed===0?'Holds the scene while the camera moves.':
+      frames+' frames · advances '+Math.ceil(frames*20*speed/rate)+' ticks, even if frozen.')+' Singleplayer with /tick.';
     if(!keys.length){el("blank").textContent="Add your current view or select a camera to begin.";el('screen').hidden=true;el('blank').hidden=false;}
     const n=el('track').clientWidth<600?5:10;
     el('ruler').innerHTML=Array.from({length:n+1},(_,i)=>'<span style="left:'+i*100/n+'%">'+round(i*scale/n)+'s</span>').join('');
@@ -701,7 +712,7 @@ load().catch(e => console.error(e));
   el('at').onchange=e=>{checkpoint();moveKey(+e.target.value);changed(selected);};
   el('ease').onchange=e=>{checkpoint();keys[selected].ease=e.target.value;save();draw();};
   for(const id of options){
-    el(id).onchange=()=>{save();draw();if(id!=='fps')preview();};
+    el(id).onchange=()=>{save();draw();if(id!=='fps'&&id!=='speed')preview();};
   }
   for(const [id,overlay] of [['thirds','lines'],['safe','inset']]){
     el(id).onclick=()=>{
