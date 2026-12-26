@@ -6,6 +6,18 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ## Director Mode in the 0.8 preview
 
+### Shot colour
+
+For a Director Mode `frame` or `export`, add an optional `grade` beside `keys`. In a film, put it inside each graded shot. The following example samples Lagoon at the first key.
+
+```json
+{"action":"frame","keys":[{"x":0,"y":72,"z":4,"yaw":180}],"grade":{"exposure":0.25,"contrast":23,"warmth":-21,"saturation":12,"split":89,"fade":19,"vignette":46}}
+```
+
+All fields are numeric and default to zero. Exposure spans −2 to +2 approximate stops on display RGB. Contrast, warmth, saturation and split take −100 to 100. Positive split adds teal shadows and gold highlights. Saturation −100 produces monochrome. Fade and vignette take 0 to 100. An empty object or an omitted grade leaves pixels unchanged. Unknown fields and out-of-range values are rejected.
+
+Grades apply after lens integration and cropping. A dissolve grades each side separately. Black and white dips retain their solid midpoint. A glide eases the seven values with the lens. Live `play` is ungraded. Compare with a fresh monitor capture before export.
+
 ### Scene replay
 
 Only record when authorized to advance the private world. Require camera and control access and `/tick` permission. Stage the action within 32 blocks of the player. Leave the player in their own view and keep the game unpaused. A frozen world is fine. Real simulation steps happen even if a recording later fails.
@@ -50,7 +62,7 @@ The `props` tool accepts `rig` and `skin` for session-wide support and finish. P
 
 ### Multi-shot edits
 
-For `director` actions `frame`, `play` and `export`, pass `shots` instead of top-level `keys`. Each shot has a positive whole `frames` count, local `keys` starting at zero, and optionally `name` and `subject`. Put tracking on the shot that uses it. Use a recorded path for portable motion. Recording is available on individual moves only.
+For `director` actions `frame`, `play` and `export`, pass `shots` instead of top-level `keys`. Each shot has a positive whole `frames` count, local `keys` starting at zero, and optionally `name`, `subject` and `grade`. Put tracking on the shot that uses it. Use a recorded path for portable motion. Recording is available on individual moves only.
 
 ```json
 {"action":"frame","time":1,"fps":24,"shots":[{"name":"Wide","frames":24,"keys":[{"time":0,"x":0,"y":9,"z":7,"yaw":180}]},{"name":"Detail","frames":36,"keys":[{"time":0,"x":2,"y":8,"z":3,"yaw":150},{"time":2,"x":1,"y":8,"z":2,"yaw":160}]}]}
@@ -101,7 +113,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.9 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.10 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

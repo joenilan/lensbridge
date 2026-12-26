@@ -123,7 +123,7 @@ In the development build, open **Alt+C → Director Mode** while you are in a wo
 5. For a focus pull, duplicate a key, set the focus in blocks to a different subject distance, then pick a wider aperture. The monitor and MP4 combine eight views per frame. Start with a still scene. Movement during sampling can leave ghost images. Pinhole skips this step. Live playback shows the move without the crop or focus effect.
 6. Choose the aspect, **World speed · MP4** and frame rate, then **Export MP4**. This crops the centre of the current game image, with even pixel dimensions. It needs ffmpeg and saves in the capture folder under `videos`. Use **Save video** to download a copy. Alt+Backspace in game cancels a capture.
 
-The editor saves a local draft per world and dimension in this browser. **Save shot list** keeps a portable JSON file with coordinates, camera settings and timing. Use **Open** to restore it. **New** clears the timeline and **Undo** restores edits within the session. You can use up to 128 keys, five minutes and 7,200 exported frames. Export uses the current world. It does not record or rewind events.
+The editor saves a local draft per world and dimension in this browser. **Save shot list** keeps a portable JSON file with coordinates, camera settings, grade and timing. Use **Open** to restore it. **New** clears the timeline and **Undo** restores edits within the session. You can use up to 128 keys, five minutes and 7,200 exported frames. Export uses the current world. It does not record or rewind events.
 
 ### Assemble a film
 
@@ -209,7 +209,25 @@ Avoidance is optional for Aim and Follow. Keep the camera within 64 blocks of th
 
 A take records the camera only. The game world, entities and their actions keep running. Choose Sync for a tracked MP4 to keep moving subjects on the video timeline. A recorded path can be used even after the subject leaves, though the action in the scene will differ.
 
-The browser draft remembers the local subject binding. Portable JSON contains camera keys only. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
+The browser draft remembers the local subject binding. Portable JSON keeps keys and colour settings and omits local subject identities. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
+
+### Grade a shot
+
+In Director Mode, choose a frame and open **Colour** above the monitor. Drag across the picture to reveal the original on the left. **Original**, **Split** and **Graded** change how much of the picture you see. The thumbnail row replaces all seven settings with a starting look.
+
+| Look | Use it for |
+| --- | --- |
+| Honey | Warm lanterns and gold highlights |
+| Lagoon | Teal shadows against warm subjects |
+| Dusk | Cool, dark edges |
+| Petal | Soft contrast and lifted shadows |
+| Silver | High-contrast black and white |
+
+Adjust exposure in stops, then contrast, warmth and saturation. Positive **Split tone** cools shadows and warms highlights. Negative values reverse that balance. **Fade** lifts blacks and **Vignette** darkens the corners. The graph shows brightness across the entire graded image. Orange bars mark the extremes.
+
+The lab uses one captured JPEG while you adjust the sliders. **Apply** requests a fresh frame graded before compression. A moving scene can change between captures. Use scene replay to keep a recorded pose. **Cancel** leaves the grade alone. To clear it, choose **Reset** and **Apply**. **Undo** restores the previous edit.
+
+Add the shot to a film or use **Edit a copy** and **Replace** to change an existing clip. Each shot carries its own grade through saves, exports and dissolves. Glides ease the controls between looks. **Play in game** keeps the usual game colours. No player or shader settings change.
 
 ### Film two subjects
 
