@@ -1,6 +1,6 @@
-# Lensbridge tool reference
+# Lensbridge 0.8.0-dev.14 tool reference for the NeoForge preview on Minecraft 1.21.11
 
-*Generated from a running Lensbridge by `tools/gen_tool_reference.py` (78 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
+*Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
 ## Observe
 
@@ -199,9 +199,45 @@ Camera props for behind-the-scenes shots: visible models of the tripods (camera 
 | `enabled` | boolean |  | Turn props on/off |
 | `player_view` | boolean |  | Show them in the player's own view (setup) |
 | `crew` | array |  | Cameras that see the props: 'director', 'drone' or tripod names; [] = none |
-| `staged_drones` | array |  | Parked drone props for staged shots: [[x,y,z,yaw], ...]; [] = none |
+| `rig` | string |  | Visible support for fixed cameras: tripod, dolly or jib |
+| `skin` | string |  | Equipment finish: studio, polar or field |
+| `staged_drones` | array |  | Parked drone props for staged shots: [[x,y,z,yaw,pitch,roll], ...], angles optional; [] = none |
 
 ## Director camera
+
+### `director`
+
+Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. Export synchronizes private singleplayer worlds with /tick permission by default. The monitor and export support lens sampling. Stop playback before editing.
+
+| Argument | Type | Required | Notes |
+|---|---|---|---|
+| `action` | string | yes | view / subjects / move / frame / play / stop / take / export / record_scene / scene_info / discard_scene |
+| `replay` | string |  | Scene ID from record_scene or scene_info. Use with frame, export or discard_scene. Refilm recorded nearby mobs, items and projectiles on current scenery. No players, particles, blocks or audio. Private singleplayer with /tick only. |
+| `timeMap` | array |  | With replay on frame/export, replace inFrame and reverse with 1–64 {at,source,ease?} points. Output frames at fps start at 0 and strictly increase. Source frame numbers may hold or reverse. Outgoing ease: linear (default), in, out, smooth. Holds last point across the film. |
+| `inFrame` | integer |  | First source frame for replay, default 0 or the last frame if reverse |
+| `reverse` | boolean |  | Read the replay backwards as camera time advances |
+| `subject` | object |  | Optional partner {entity,uuid} from subjects. pairMode both widens to fit both, a_to_b or b_to_a hands tracking across at passAt (0.2–0.8 of the shot, default 0.5). rack_a_to_b or rack_b_to_a keeps both framed and pulls focus at passAt. Use autofocus and a nonzero aperture. Both subjects must stay available. From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself. |
+| `style` | string |  | Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor. |
+| `seconds` | number |  | Move or record_scene duration in seconds, 0.5–30, default 4. Recording advances the world at 1x, up to 720 frames and 24 actors within 32 blocks. |
+| `radius` | number |  | Move distance 1–32 blocks, default 5 |
+| `fit` | boolean |  | Check solid blocks when planning a move. Shorten radius if needed (default true). Returns the radius used. |
+| `bearing` | number |  | Starting yaw from subject to camera, default 0 (+Z) |
+| `record` | boolean |  | Play and sample the live camera into editable keys. Returns a take ID. |
+| `take` | string |  | ID returned by play with record. Retrieve after playback with action take. Camera only, no world replay. |
+| `grade` | object |  | Shot colour for frame and export. For films put grade inside each shot. All numeric, default 0. exposure -2..2 stops, contrast/warmth/saturation/split -100..100, fade/vignette 0..100. Positive split gives teal shadows and gold highlights. Live play stays ungraded. |
+| `shots` | array |  | Film edit instead of keys: 1–24 objects with keys, integer frames, optional name, subject and grade. After shot one, optional transition {type: dissolve/black/white/glide, frames: 2..shot length}. Omit for cuts. Frame and export composite at one fps and clock. Live play only animates glide. At most 7200 frames and 300 seconds. Use for frame, play or export. |
+| `keys` | array |  | 1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut) |
+| `time` | number |  | Playhead in seconds for frame |
+| `aspect` | string |  | native / 16:9 / 2.39:1 / 4:3 / 1:1 / 9:16 |
+| `effects` | array |  | Optional 1–8 world-space effects for frame/export in a private singleplayer Overworld. Each needs kind (pollen, fireflies, embers, shafts or mist) and x,y,z base. Optional radius and height 0.1–16 blocks (3), strength 0–1 (1), rate 0–4 (1), integer seed 0–65535 (1), from/to 0–1 of output duration (0/1). |
+| `atmosphere` | array |  | Optional global sky track for frame/export in a private singleplayer Overworld. 1–24 keys {at,day,rain?,fog?,light?,ease?}. Positions start at 0 and strictly increase through 1 across the shot or film. Day ticks 0–23999, shortest arc. Rain and fog 0–1, light 0.2–1.5. Ease smooth, linear or hold. Visual only. Shader packs may replace effects. |
+| `shutter` | number |  | Replay only, frame/export. 0–360 degrees, default 0. Four time samples per frame or lensSamples joint samples with aperture. Opens at the output timestamp. Use a high recording fps for moving actors. |
+| `lensSamples` | integer |  | Views per open aperture, 8 (default) or 32 for smoother defocus. Ignored at pinhole. |
+| `aperture` | number |  | Lens radius in blocks, 0–0.25. Use replay or frozen scenes for multi-view stills. |
+| `speed` | number |  | Export world speed relative to the camera: 1 (default), 0.25, 0.5, 2, 4 or 0 (hold). Private singleplayer with /tick only. -1 = Live, no clock control. |
+| `fps` | integer |  | 1–60 for export, maximum 7200 frames |
+| `name` | string |  | Export file prefix |
+| `hide_player` | boolean |  | Leave your own character out of the picture: model, held items, armour, cape, name tag, shadow and first-person hand. Shown again when the capture ends, even if it fails. Default: the config's hidePlayerInCaptures (false). |
 
 ### `camera_set`
 

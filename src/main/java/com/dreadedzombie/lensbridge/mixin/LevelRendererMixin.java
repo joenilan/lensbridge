@@ -1,9 +1,15 @@
 package com.dreadedzombie.lensbridge.mixin;
 
 import com.dreadedzombie.lensbridge.Inset;
+import com.dreadedzombie.lensbridge.tools.SceneReplay;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.state.LevelRenderState;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,6 +33,21 @@ public abstract class LevelRendererMixin {
 
     @Shadow
     private void applyFrustum(Frustum frustum) {
+    }
+
+    @Shadow
+    public abstract boolean shouldShowEntityOutlines();
+
+    @WrapOperation(method = "extractVisibleEntities", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;hasIndirectPassenger(Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean lensbridge$replaceReplayMount(Entity entity, Entity passenger, Operation<Boolean> original) {
+        return !SceneReplay.replaces(entity) && original.call(entity, passenger);
+    }
+
+    @Inject(method = "extractVisibleEntities", at = @At("RETURN"))
+    private void lensbridge$replay(Camera camera, Frustum frustum, DeltaTracker delta, LevelRenderState state,
+                                   CallbackInfo ci) {
+        SceneReplay.append(state, this.shouldShowEntityOutlines());
     }
 
     @Inject(method = "cullTerrain", at = @At("HEAD"), cancellable = true)

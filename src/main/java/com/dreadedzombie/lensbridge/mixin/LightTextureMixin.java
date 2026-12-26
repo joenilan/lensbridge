@@ -1,6 +1,7 @@
 package com.dreadedzombie.lensbridge.mixin;
 
 import com.dreadedzombie.lensbridge.Inset;
+import com.dreadedzombie.lensbridge.tools.StudioSky;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.player.LocalPlayer;
@@ -30,6 +31,9 @@ public abstract class LightTextureMixin {
     private boolean lensbridge$lit;
 
     @Unique
+    private boolean lensbridge$restoreSkyLight;
+
+    @Unique
     private static boolean lensbridge$want() {
         return Inset.dark && (Inset.thisFrame || Inset.fullFrame);
     }
@@ -37,10 +41,13 @@ public abstract class LightTextureMixin {
     @Inject(method = "updateLightTexture", at = @At("HEAD"))
     private void lensbridge$relight(float partialTicks, CallbackInfo ci) {
         boolean want = lensbridge$want();
-        if (want != lensbridge$lit) {
-            lensbridge$lit = want;
-            this.updateLightTexture = true;   // redo it now, for this frame
+        boolean studio = StudioSky.current() != null;
+        // Refresh for each Studio sample and once after leaving it, even while the world is frozen.
+        if (want != lensbridge$lit || studio || lensbridge$restoreSkyLight) {
+            this.updateLightTexture = true;
         }
+        lensbridge$lit = want;
+        lensbridge$restoreSkyLight = studio;
     }
 
     @WrapOperation(method = "updateLightTexture", require = 0, at = @At(value = "INVOKE", ordinal = 0,

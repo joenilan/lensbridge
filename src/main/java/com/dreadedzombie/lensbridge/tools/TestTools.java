@@ -85,6 +85,7 @@ public final class TestTools {
     /** Leave any world, then create and enter a fresh throwaway one. HTTP thread. */
     static String create(boolean flat) {
         leave();
+        long deadline = System.nanoTime() + 60_000_000_000L;
         String name = PREFIX + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss"));
         Game.call(() -> {
             Minecraft mc = Minecraft.getInstance();
@@ -95,9 +96,11 @@ public final class TestTools {
             mc.createWorldOpenFlows().createFreshLevel(name, settings, options,
                     flat ? WorldPresets::createFlatWorldDimensions : WorldPresets::createNormalWorldDimensions, new TitleScreen());
             return null;
-        });
-        for (int i = 0; i < 240; i++) {   // up to a minute for the world to generate and the player to arrive
-            if (Boolean.TRUE.equals(Game.call(() -> Minecraft.getInstance().player != null && Minecraft.getInstance().screen == null))) {
+        }, 60);
+        while (System.nanoTime() < deadline) {
+            long remaining = Math.max(1, (deadline - System.nanoTime()) / 1_000_000_000L);
+            if (Boolean.TRUE.equals(Game.call(() -> Minecraft.getInstance().player != null
+                    && Minecraft.getInstance().screen == null, remaining))) {
                 Game.sleep(1500);   // terrain around the player
                 return "Created and entered \"" + name + "\" (creative, cheats on, " + (flat ? "flat" : "normal terrain")
                         + "). Delete it when done: test_world action=delete.";

@@ -234,6 +234,7 @@ public final class UserControls {
      * otherwise carry on into the next world or the title screen.
      */
     static void leaveWorld(boolean quit) {
+        com.dreadedzombie.lensbridge.tools.SceneReplay.clear();
         editing = null;
         if (piloting || DirectorCamera.active) {
             stopPilot();

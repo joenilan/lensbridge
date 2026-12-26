@@ -8,7 +8,7 @@ tools = json.load(urllib.request.urlopen(req))
 GROUPS = [('Observe', ['status', 'screenshot', 'inspect', 'chat_log', 'wait', 'find_entities', 'list_captures', 'screen_info']),
           ('Act (player input)', ['command', 'chat', 'look', 'hold_keys', 'press', 'hotbar', 'screen_click', 'screen_scroll', 'close_screen', 'release_inputs']),
           ('Stage & look', ['scene', 'restore', 'hud', 'window_size', 'props']),
-          ('Director camera', ['camera_set', 'camera_look_at', 'camera_preview', 'camera_release', 'exit_camera']),
+          ('Director camera', ['director', 'camera_set', 'camera_look_at', 'camera_preview', 'camera_release', 'exit_camera']),
           ('Cinematic moves', ['camera_lock', 'camera_orbit', 'camera_pan', 'camera_rail', 'camera_follow', 'camera_dolly_zoom']),
           ('Drone', ['drone_fly', 'drone_control', 'drone_status']),
           ('Tripods & Camera Manager', ['tripod_place', 'tripod_ring', 'tripod_list', 'tripod_all', 'tripod_update', 'tripod_nudge',
@@ -20,7 +20,7 @@ GROUPS = [('Observe', ['status', 'screenshot', 'inspect', 'chat_log', 'wait', 'f
           ('Paths', ['path_mark', 'path_save', 'path_get', 'path_list', 'path_delete', 'path_show']),
           ('Guides, inset & server relay', ['guide', 'inset', 'inset_snapshot', 'agent_inbox', 'agent_say', 'server_tools', 'server_call', 'server_events'])]
 by = {t['name']: t for t in tools}
-out = ['# Lensbridge tool reference', '',
+out = ['# Lensbridge 0.8.0-dev.14 tool reference for the NeoForge preview on Minecraft 1.21.11', '',
        f'*Generated from a running Lensbridge by `tools/gen_tool_reference.py` ({len(tools)} tools). Every tool is available over MCP '
        '(`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*', '']
 seen = set()
