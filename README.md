@@ -67,7 +67,9 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **[Pull focus and expose motion](docs/USER_GUIDE.md#pull-focus-and-expose-motion)** keeps two actors framed as focus moves from one to the other. Record a scene at 60 fps to combine several wing positions in one frame. Inspect a still in the browser before rendering the film.
 
-This branch builds **0.8.0-dev.11**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+**[Direct the sky](docs/USER_GUIDE.md#direct-the-sky)** lets you hold a bee in flight while daylight fades or a shower passes through. Set keys for the whole film in **Sky**. Preview a frame and export the sequence without changing the world's clock or weather.
+
+This branch builds **0.8.0-dev.12**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 
