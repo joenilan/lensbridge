@@ -8,7 +8,9 @@ import com.dreadedzombie.lensbridge.api.LensbridgeClient;
 import com.dreadedzombie.lensbridge.cinema.DirectorSequence;
 import com.dreadedzombie.lensbridge.cinema.Props;
 import com.dreadedzombie.lensbridge.cinema.ReplayRange;
+import com.dreadedzombie.lensbridge.cinema.ReplayTimeMap;
 import com.dreadedzombie.lensbridge.cinema.Solo;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.DoubleToIntFunction;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -43,7 +46,7 @@ public final class SceneReplay {
     private final Set<UUID> cast = new HashSet<>();
     private final List<Map<UUID, EntityRenderState>> frames = new ArrayList<>();
     private int poses, cursor;
-    private @Nullable ReplayRange range;
+    private DoubleToIntFunction timing = time -> 0;
 
     private SceneReplay(ClientLevel level, int fps) {
         this.level = level;
@@ -158,20 +161,22 @@ public final class SceneReplay {
     }
 
     static void begin(DirectorSequence sequence, String id, @Nullable Integer start, boolean backwards,
-                      double lastTime, boolean preview) {
+                      double lastTime, boolean preview, @Nullable JsonArray timeMap, int outputFps) {
         var take = require(id);
         int first = start == null ? (backwards ? take.frames.size() - 1 : 0) : start;
-        var range = new ReplayRange(take.frames.size(), take.fps, first, backwards, preview);
-        range.index(lastTime);
-        take.range = range;
-        take.cursor = first;
+        DoubleToIntFunction timing = timeMap == null
+                ? new ReplayRange(take.frames.size(), take.fps, first, backwards, preview)::index
+                : new ReplayTimeMap(timeMap, take.frames.size(), outputFps);
+        timing.applyAsInt(lastTime);
+        take.timing = timing;
+        take.cursor = timing.applyAsInt(0);
         owner = sequence;
     }
 
     static void seek(DirectorSequence sequence, double time) {
         if (owner == sequence && saved != null) {
             saved.validate();
-            saved.cursor = saved.range.index(time);
+            saved.cursor = saved.timing.applyAsInt(time);
         }
     }
 

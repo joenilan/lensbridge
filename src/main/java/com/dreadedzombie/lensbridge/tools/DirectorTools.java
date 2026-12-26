@@ -37,6 +37,7 @@ final class DirectorTools {
                 + "Export synchronizes private singleplayer worlds with /tick permission by default. The monitor and export support lens sampling. Stop playback before editing.",
                 new Tool.Schema().req("action","string","view | subjects | move | frame | play | stop | take | export | record_scene | scene_info | discard_scene")
                         .prop("replay","string","Scene ID from record_scene or scene_info. Use with frame, export or discard_scene. Refilm recorded nearby mobs, items and projectiles on current scenery. No players, particles, blocks or audio. Private singleplayer with /tick only.")
+                        .prop("timeMap","array","With replay on frame/export, replace inFrame and reverse with 1–64 {at,source,ease?} points. Output frames at fps start at 0 and strictly increase. Source frame numbers may hold or reverse. Outgoing ease: linear (default), in, out, smooth. Holds last point across the film.")
                         .prop("inFrame","integer","First source frame for replay, default 0 or the last frame if reverse")
                         .prop("reverse","boolean","Read the replay backwards as camera time advances")
                         .prop("subject","object","From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself.")
@@ -59,6 +60,9 @@ final class DirectorTools {
 
     private static Result call(Args a) {
         String action = a.str("action");
+        if (a.has("timeMap") && (!a.has("replay") || (!action.equals("frame") && !action.equals("export"))
+                || a.has("reverse") || a.has("inFrame")))
+            throw new IllegalArgumentException("Use timeMap with replay on frame or export, without inFrame or reverse.");
         if (action.equals("scene_info")) return Game.call(() -> Result.text(SceneReplay.status().toString()));
         if (action.equals("discard_scene")) return Game.call(() -> {
             SceneReplay.discard(a.str("replay"));
@@ -187,7 +191,8 @@ final class DirectorTools {
                         boolean reverse = a.bool("reverse", false);
                         Integer start = a.has("inFrame") ? a.i("inFrame", 0) : null;
                         SceneReplay.begin(sequence, a.str("replay"), start, reverse,
-                                exporting ? (frames-1.0)/fps : a.num("time", 0), !exporting);
+                                exporting ? (frames-1.0)/fps : a.num("time", 0), !exporting,
+                                a.has("timeMap") ? a.arr("timeMap") : null, fps);
                     }
                     DirectorCamera.play(sequence);
                     DirectorCamera.manualTime = 0.0;

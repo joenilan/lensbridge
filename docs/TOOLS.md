@@ -1,4 +1,4 @@
-# Lensbridge 0.8.0-dev.7 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1
+# Lensbridge 0.8.0-dev.8 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1
 
 *Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
@@ -213,6 +213,7 @@ Director Mode. Read the visible pose, monitor a frame, play in game, stop playba
 |---|---|---|---|
 | `action` | string | yes | view / subjects / move / frame / play / stop / take / export / record_scene / scene_info / discard_scene |
 | `replay` | string |  | Scene ID from record_scene or scene_info. Use with frame, export or discard_scene. Refilm recorded nearby mobs, items and projectiles on current scenery. No players, particles, blocks or audio. Private singleplayer with /tick only. |
+| `timeMap` | array |  | With replay on frame/export, replace inFrame and reverse with 1–64 {at,source,ease?} points. Output frames at fps start at 0 and strictly increase. Source frame numbers may hold or reverse. Outgoing ease: linear (default), in, out, smooth. Holds last point across the film. |
 | `inFrame` | integer |  | First source frame for replay, default 0 or the last frame if reverse |
 | `reverse` | boolean |  | Read the replay backwards as camera time advances |
 | `subject` | object |  | From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself. |

@@ -221,6 +221,17 @@
 #studio #sceneRecord{color:#ffad8b}
 #studio #replayPanel legend{display:none}
 @media(max-width:950px){#studio #replayPanel{order:-2;padding:10px;gap:8px}#sceneDetails{flex-basis:100%;gap:8px}#studio .top{flex-wrap:wrap}}
+#timePanel{display:flex;align-items:center;flex:1 1 100%;gap:16px;flex-wrap:wrap}
+#timePanel label{display:flex;align-items:center;gap:8px}
+#timePanel output{color:var(--cool);font:600 12px ui-monospace,monospace}
+#studio #timeGraph{position:relative;flex:1 1 240px;height:48px;background:repeating-linear-gradient(90deg,#26383a 0 1px,transparent 1px 10%),#101b1f;border-radius:5px}
+#studio #timeGraph svg,#studio #timeGraph input{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:visible}
+#timeGraph input{opacity:0;cursor:ew-resize}
+#timeGraph:focus-within{outline:1px solid var(--hot)}
+#timeSpan{accent-color:var(--cool);width:112px}
+#mapReadout{min-width:108px}
+#sceneDetails select{max-width:148px}
+@media(max-width:950px){#timePanel{gap:8px}#studio #timeGraph{flex-basis:100%;order:-1}#timeSpan{width:84px}}
 </style>
 </head>
 <body>
@@ -266,13 +277,27 @@
     <div id="sceneDetails" hidden>
       <label><input type="checkbox" id="sceneUse"> Use replay</label>
       <output id="sceneInfo"></output>
-      <label>In frame <input type="number" id="sceneInFrame" min="0" value="0" step="1"></label>
+      <label>Timing <select id="timing"><option value="normal">As recorded</option><option value="freeze">Freeze frame</option><option value="hold">Hold &amp; release</option><option value="slow">Slow pass</option><option value="return">Boomerang</option></select></label>
+      <label><span id="sourceLabel">In frame</span> <input type="number" id="sceneInFrame" min="0" value="0" step="1"></label>
       <input id="sceneIn" type="range" min="0" max="1" value="0" aria-label="Source in frame">
-      <label><input type="checkbox" id="sceneReverse"> Reverse</label>
+      <label id="reverseLabel"><input type="checkbox" id="sceneReverse"> Reverse</label>
       <button id="sceneMatch" title="Retime this camera move to the remaining source frames">Fit shot</button>
       <button id="sceneDiscard" title="Remove this scene from memory">Discard</button>
     </div>
     <small id="sceneHint"></small>
+    <div id="timePanel" hidden>
+      <label id="spanLabel">Middle <input id="timeSpan" type="range" min="10" max="80" step="5" value="40"><output id="spanValue"></output></label>
+      <div id="timeGraph" title="Scrub output time. Height shows the recorded frame.">
+        <svg viewBox="0 0 600 48" preserveAspectRatio="none" aria-hidden="true">
+          <rect id="mapBand" height="48" fill="#8fdfcf" opacity=".1"/>
+          <polyline id="mapLine" stroke="#8fdfcf" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/>
+          <rect id="mapNeedle" width="1" height="48" fill="#ffad80"/>
+          <circle id="mapDot" r="3" fill="#ffad80"/>
+        </svg>
+        <input id="timeSeek" type="range" min="0" max="1" value="0" aria-label="Scrub time map">
+      </div>
+      <div><small>Edit → Source</small><br><output id="mapReadout"></output></div>
+    </div>
   </fieldset>
   <div id="filmDesk">
     <div class="filmMonitor">
@@ -586,9 +611,80 @@ load().catch(e => console.error(e));
   const tell = msg => el('feedback').textContent=msg;
   // The local take belongs to a game session, never to portable camera JSON.
   let scene=null,usingReplay=false;
-  function replaySettings(){
-    return {replay:scene.id,inFrame:+el('sceneIn').value,reverse:el('sceneReverse').checked};
+  // The cast follows a separate clock. Presets scale to the current shot or the entire film.
+  const mapped=()=>usingReplay&&el('timing').value!=='normal';
+  const outputFrames=()=>filmOn?total():Math.round(duration()*rate());
+  function timePoints(){
+    const last=Math.max(0,outputFrames()-1), end=scene.frames-1;
+    const reverse=el('sceneReverse').checked, start=reverse?end:0, finish=end-start;
+    const pivot=+el('sceneIn').value, type=el('timing').value;
+    if(type==='freeze'||!last)return [{at:0,source:pivot}];
+    if(type==='return'){
+      if(last<2)return [{at:0,source:start},{at:last,source:pivot}];
+      return [{at:0,source:start,ease:'out'},{at:Math.round(last/2),source:pivot,ease:'in'},{at:last,source:start}];
+    }
+    if(last<3)return [{at:0,source:start},{at:last,source:finish}];
+    const edge=clamp(Math.round(last*(100-el('timeSpan').value)/200),1,Math.floor((last-1)/2));
+    const drift=type==='slow'?(reverse?-1:1)*Math.max(1,Math.round(end*.06)):0;
+    return [{at:0,source:start,ease:'out'},{at:edge,source:clamp(pivot-drift,0,end)},
+      {at:last-edge,source:clamp(pivot+drift,0,end),ease:'in'},{at:last,source:finish}];
   }
+  function replaySettings(){
+    return mapped()?{replay:scene.id,fps:rate(),timeMap:timePoints()}:
+      {replay:scene.id,inFrame:+el('sceneIn').value,reverse:el('sceneReverse').checked};
+  }
+  function mapSource(points,f){
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      if(f>b.at)continue;
+      const u=(f-a.at)/(b.at-a.at);
+      const w=a.ease==='out'?u*(2-u):a.ease==='in'?u*u:u;
+      return a.source+(b.source-a.source)*w;
+    }
+    return points.at(-1).source;
+  }
+  function mapPosition(){
+    if(!mapped())return;
+    const last=Math.max(0,outputFrames()-1);
+    const f=clamp(filmOn?head:Math.round(cursor*rate()),0,last);
+    const source=Math.round(mapSource(timePoints(),f));
+    el('timeSeek').value=f;
+    el('mapReadout').textContent='F'+f+' → F'+source;
+    el('mapNeedle').setAttribute('x',600*f/Math.max(1,last));
+    el('mapDot').setAttribute('cx',600*f/Math.max(1,last));
+    el('mapDot').setAttribute('cy',44-40*source/(scene.frames-1));
+  }
+  function drawMap(){
+    const type=el('timing').value, active=mapped(), band=type==='hold'||type==='slow';
+    el('timePanel').hidden=!active;
+    el('timing').disabled=!usingReplay;
+    el('spanLabel').hidden=!band;
+    el('reverseLabel').hidden=active&&type==='freeze';
+    el('sourceLabel').textContent=!active?'In frame':type==='freeze'?'Freeze at':type==='return'?'Turn at':'Pivot';
+    el('sceneMatch').hidden=filmOn||active;
+    if(!active)return;
+    const pts=timePoints(),last=Math.max(0,outputFrames()-1);
+    el('timeSeek').max=last;
+    el('spanValue').value=el('timeSpan').value+'%';
+    el('mapLine').setAttribute('points',Array.from({length:121},(_,i)=>
+      (5*i)+','+(44-40*mapSource(pts,last*i/120)/(scene.frames-1)).toFixed(2)).join(' '));
+    el('mapBand').setAttribute('x',pts.length===4?600*pts[1].at/last:0);
+    el('mapBand').setAttribute('width',pts.length===4?600*(pts[2].at-pts[1].at)/last:type==='freeze'?600:0);
+    mapPosition();
+  }
+  el('timing').onchange=()=>replayAction('Remapping the recording…',()=>{
+    const type=el('timing').value, end=scene.frames-1, rev=el('sceneReverse').checked;
+    if(type==='normal')el('sceneIn').value=rev?end:0;
+    else if(type==='return')el('sceneIn').value=rev?0:end;
+    else if(type!=='freeze'&&(+el('sceneIn').value===0||+el('sceneIn').value===end))el('sceneIn').value=Math.round(end/2);
+  });
+  el('timeSpan').oninput=drawMap;
+  el('timeSpan').onchange=()=>replayAction('Adjusting the timing…',()=>{});
+  el('timeSeek').oninput=e=>{
+    if(filmOn){head=+e.target.value;filmPosition();}
+    else{cursor=+e.target.value/rate();clock();}
+  };
+  el('timeSeek').onchange=()=>filmOn?goFilm(head):preview();
   const send = (action,extra={}) => {
     if(usingReplay && (action==='frame'||action==='export')){
       extra={...extra,...replaySettings()};
@@ -601,7 +697,7 @@ load().catch(e => console.error(e));
     el('sceneButton').setAttribute('aria-pressed',String(!el('replayPanel').hidden));
     el('sceneDetails').hidden=!scene;
     el('sceneSetup').hidden=!!scene;
-    el('sceneMatch').hidden=filmOn;
+    drawMap();
     el('sceneMatch').disabled=!keys.length||!usingReplay;
     el('sceneUse').checked=usingReplay;
     el('sceneReverse').disabled=el('sceneIn').disabled=!usingReplay;
@@ -615,14 +711,17 @@ load().catch(e => console.error(e));
     }
     if(usingReplay){
       el('play').disabled=el('playFilm').disabled=el('recordPath').disabled=el('speed').disabled=true;
-      const {inFrame,reverse}=replaySettings();
+      const inFrame=+el('sceneIn').value,reverse=el('sceneReverse').checked;
       const left=reverse?inFrame+1:scene.frames-inFrame;
       const output=filmOn?total():Math.round(duration()*rate());
-      if((output-1)*scene.fps>=left*rate()){
+      if(mapped()){
+        el('sceneHint').textContent=output<4&&el('timing').value!=='freeze'?'Add at least 4 frames for this curve.':'Drag the curve to preview';
+        if(output<4&&el('timing').value!=='freeze')el('render').disabled=true;
+      }else if((output-1)*scene.fps>=left*rate()){
         el('render').disabled=true;
         el('sceneHint').textContent=filmOn?'Shorten the film or move the in point.':'Use Fit shot or move the in point to export.';
       }
-      el('speedNote').textContent='Replay · '+left+' source frames left · 0 world ticks';
+      el('speedNote').textContent=mapped()?'Time map · 0 world ticks':'Replay · '+left+' source frames left · 0 world ticks';
       el('filmBudget').textContent='Scene replay · 0 world ticks';
       el('format').textContent=el('aspect').value+' · '+rate()+' fps · Replay';
     }
@@ -633,7 +732,7 @@ load().catch(e => console.error(e));
     controls();
   }
   function setScene(info,enabled){
-    scene=info?.id?info:null;
+    scene=info?.id?info:null;el('timing').value='normal';el('timeSpan').value=40;
     usingReplay=!!scene&&enabled;
     el('sceneIn').value=0;el('sceneReverse').checked=false;
     strips.clear();
@@ -642,8 +741,9 @@ load().catch(e => console.error(e));
     return (filmOn?job:task)(label,async()=>{
       await checkWorld();await fn();
       strips.clear();
-      if(filmOn){head=0;filmDraw();await filmFrame();}
-      else{cursor=0;draw();await frame();}
+      const at=mapped()?Math.max(0,Math.round((outputFrames()-1)/2)):0;
+      if(filmOn){head=at;filmDraw();await filmFrame();}
+      else{cursor=at/rate();draw();await frame();}
     });
   }
   el('sceneButton').onclick=()=>replayOpen(el('replayPanel').hidden);
@@ -658,8 +758,11 @@ load().catch(e => console.error(e));
     const enabled=e.target.checked;
     replayAction('Changing source…',()=>{usingReplay=enabled;});
   };
-  el('sceneReverse').onchange=e=>replayAction('Changing direction…',()=>{el('sceneIn').value=e.target.checked?scene.frames-1:0;});
-  el('sceneIn').oninput=e=>el('sceneInFrame').value=e.target.value;
+  el('sceneReverse').onchange=e=>replayAction('Changing direction…',()=>{
+    if(!mapped())el('sceneIn').value=e.target.checked?scene.frames-1:0;
+    else if(el('timing').value==='return')el('sceneIn').value=scene.frames-1-el('sceneIn').value;
+  });
+  el('sceneIn').oninput=e=>{el('sceneInFrame').value=e.target.value;drawMap();};
   el('sceneIn').onchange=()=>replayAction('Seeking…',()=>{});
   el('sceneInFrame').onchange=e=>{
     const index=clamp(Math.round(+e.target.value),0,scene.frames-1);
@@ -814,6 +917,7 @@ load().catch(e => console.error(e));
     el('queueFromEditor').disabled=!keys.length||busy||playing;
   }
   function filmPosition(){
+    mapPosition();
     const i=activeShot(),s=reel[i];
     el('scrubFilm').value=head;
     el('railNeedle').hidden=!s;
@@ -871,11 +975,15 @@ load().catch(e => console.error(e));
   }
   // Thumbnails are ephemeral samples of the current scene. Never store world images in a draft.
   const strips=new Map();
-  const stripKey=s=>JSON.stringify([s.keys,s.subject,el('aspect').value]);
+  // Repeating a camera at a later cut may show a different moment, including a dissolve.
+  let stripSource='';
+  const stripKey=(s,i)=>usingReplay?i:JSON.stringify([s.keys,s.subject,el('aspect').value]);
   function drawStrip(){
+    const context=usingReplay?JSON.stringify([filmData(),replaySettings()]):'';
+    if(context!==stripSource){strips.clear();stripSource=context;}
     const n=total();
     el('segments').innerHTML=reel.map((c,i)=>{
-      const t=c.transition,images=strips.get(stripKey(c))||[];
+      const t=c.transition,images=strips.get(stripKey(c,i))||[];
       const pics=images.map(url=>'<img src="'+url+'" alt="">').join('');
       return '<div class="strip" style="width:'+100*c.frames/n+'%;--tint:'+tint[i%4]+'">'+
         '<button data-clip="'+i+'" aria-label="Go to shot '+(i+1)+'"><span class="stills">'+pics+'</span>'+
@@ -888,12 +996,14 @@ load().catch(e => console.error(e));
   el('makeStrip').onclick=()=>job('Sampling shots…',async()=>{
     strips.clear();
     for(const [i,s] of reel.entries()){
-      const id=stripKey(s);
+      const id=stripKey(s,i);
       if(strips.has(id))continue;
       el('filmStatus').textContent='Sampling shot '+(i+1)+' of '+reel.length;
       const pics=[];
-      for(const fraction of s.keys.length===1?[0]:[.1,.5,.9]){
-        const jpeg=await send('frame',{keys:s.keys,...(s.subject?{subject:s.subject}:{}),aspect:el('aspect').value,
+      for(const fraction of (usingReplay?s.frames===1:s.keys.length===1)?[0]:[.1,.5,.9]){
+        const jpeg=await send('frame',usingReplay?
+          {...filmData(),time:(first(i)+Math.round((s.frames-1)*fraction))/rate()}:
+          {keys:s.keys,...(s.subject?{subject:s.subject}:{}),aspect:el('aspect').value,
           hide_player:!s.subject?.self,time:s.keys.at(-1).time*fraction});
         const img=new Image();img.src='data:image/jpeg;base64,'+jpeg;await img.decode();
         const canvas=document.createElement('canvas');canvas.width=192;canvas.height=108;
@@ -1117,6 +1227,7 @@ load().catch(e => console.error(e));
     draw();
   }
   function clock(){
+    mapPosition();
     const all=Math.round(cursor*+el('fps').value), rate=+el('fps').value;
     el('clock').value=[Math.floor(all/rate/60),Math.floor(all/rate)%60,all%rate].map(pad).join(':');
     el('needle').style.left=cursor/span()*100+'%';
