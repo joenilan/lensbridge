@@ -213,6 +213,12 @@ A take records the camera only. The game world, entities and their actions keep 
 
 The browser draft remembers the local subject binding. Portable JSON keeps keys and colour settings and omits local subject identities. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
 
+### Recover a shot or export
+
+Shot and Film each have their own Undo. Changing shared output settings in one panel and then undoing an older camera or clip edit in the other keeps those newer settings. Automatic effect placement stays within the coordinate limits of a saved shot. Save the shot or film file for a portable copy.
+
+If encoding stalls, press **Alt+Backspace** in the game to cancel. Lensbridge checks for cancellation even while sending frames or finishing the file. An encoder that blocks an input write or flush for 30 seconds stops the export. Final processing after all frames are sent has a separate five-minute limit. Director drops the incomplete MP4. Check disk space and your ffmpeg setup before retrying.
+
 ### Stage world effects
 
 Open **Sky & FX → Effects** in a private singleplayer Overworld. Set the depth in blocks after adding an effect and use **Place ahead of first key** to center it on the first camera key’s line of sight. This uses the stored camera direction before live tracking. For a film it uses the opening shot. Adjust X, Base Y and Z for precise placement. Each effect stays in the same part of the world when you move the camera.

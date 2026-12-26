@@ -187,6 +187,8 @@ final class DirectorTools {
             });
         }
         boolean exporting = action.equals("export");
+        double initial = exporting ? 0.0 : a.num("time",0);
+        if (!Double.isFinite(initial)) throw new IllegalArgumentException("Invalid playhead");
         if (!exporting && !action.equals("frame")) throw new IllegalArgumentException("Unknown director action");
         int frames = (int)Math.round(sequence.duration()*fps);
         if (exporting && (fps < 1 || fps > 60 || frames < 2 || frames > 7200)) {
@@ -221,7 +223,11 @@ final class DirectorTools {
                                 a.has("timeMap") ? a.arr("timeMap") : null, fps, exposure.shutter() > 0);
                     }
                     DirectorCamera.play(sequence);
-                    DirectorCamera.manualTime = 0.0;
+                    // The clock can wait several renders for a freeze. Never evaluate
+                    // an unrelated opening shot while a later still is being prepared.
+                    StudioSky.seek(sequence,initial);
+                    SceneReplay.seek(sequence,initial);
+                    DirectorCamera.manualTime = initial;
                     Game.setHudHidden(true);
                 });
                 if (!exporting) {

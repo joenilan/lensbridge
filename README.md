@@ -71,7 +71,9 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **[Stage world effects](docs/USER_GUIDE.md#stage-world-effects)** in Director Mode. Let pollen settle through shafts of light and bring in fireflies as the sun sets. Put the lights behind a subject to keep its silhouette clear. Check the same frame with and without effects before exporting.
 
-This branch builds **0.8.0-dev.13**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+The 0.8 preview is in stabilization. Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
+
+This branch builds **0.8.0-dev.14**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 

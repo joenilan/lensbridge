@@ -6,6 +6,10 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ## Director Mode in the 0.8 preview
 
+### Export recovery
+
+A replay still starts at its requested time, including when the opening shot tracks an actor unavailable at frame zero. Director checks for player cancellation during encoder writes, flush and final processing. Allow 30 seconds per blocked write or flush, and up to five minutes for final processing. On failure check `status` and the camera before retrying. Preserve a world that was already frozen.
+
 ### World effects
 
 Use the optional top-level `effects` field on `director` with `frame` or `export` in a private singleplayer Overworld. Control permission is required. Supply `keys` or `shots` as usual. The optional sky track is independent. Omit both to use the normal scene.
@@ -151,7 +155,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.13 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.14 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

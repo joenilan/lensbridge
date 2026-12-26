@@ -1,22 +1,18 @@
 package com.dreadedzombie.lensbridge;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import java.io.BufferedOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Streams raw frames straight into ffmpeg (no PNG per frame) - fast enough for real-time recording.
  * Frames are RGBA (NativeImage ABGR ints written little-endian).
  */
 public final class VideoStream implements AutoCloseable {
-    private final Process process;
-    private final OutputStream out;
+    private final EncoderPipe pipe;
     private final Path file;
     private final int width;
     private final int height;
@@ -35,11 +31,11 @@ public final class VideoStream implements AutoCloseable {
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "veryfast",
                 "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-movflags", "+faststart", file.toString());
         try {
-            this.process = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            var process = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            this.pipe = new EncoderPipe(process, Capture::checkCancelled, 30_000);
         } catch (IOException e) {
             throw new RuntimeException("ffmpeg not found (set \"ffmpeg\" in config/lensbridge.json): " + e.getMessage(), e);
         }
-        this.out = new BufferedOutputStream(this.process.getOutputStream(), 1 << 20);
     }
 
     /** Write one frame (must match the stream size; a resized window ends the clip). Does not close the image. */
@@ -67,12 +63,8 @@ public final class VideoStream implements AutoCloseable {
     }
 
     private void writeLast() {
-        try {
-            this.out.write(this.last, 0, this.width * this.height * 4);
-            this.frames++;
-        } catch (IOException e) {
-            throw new RuntimeException("ffmpeg stopped accepting frames", e);
-        }
+        pipe.write(last);
+        frames++;
     }
 
     public int frames() {
@@ -89,25 +81,17 @@ public final class VideoStream implements AutoCloseable {
 
     @Override
     public void close() {
-        try {
-            this.out.close();
-            if (!this.process.waitFor(5, TimeUnit.MINUTES) || this.process.exitValue() != 0) {
-                throw new RuntimeException("ffmpeg failed while encoding " + this.file);
-            }
-            com.google.gson.JsonObject e = new com.google.gson.JsonObject();
-            e.addProperty("file", this.file.toString());
-            e.addProperty("name", this.file.getFileName().toString());
-            e.addProperty("frames", this.frames);
-            e.addProperty("fps", this.fps);
-            e.addProperty("seconds", this.fps > 0 ? Math.round(this.frames * 100.0 / this.fps) / 100.0 : 0);
-            e.addProperty("width", this.width);
-            e.addProperty("height", this.height);
-            com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.publish("lensbridge.video_saved", e);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        if (pipe.closed()) return;
+        pipe.close();
+        com.google.gson.JsonObject e = new com.google.gson.JsonObject();
+        e.addProperty("file", this.file.toString());
+        e.addProperty("name", this.file.getFileName().toString());
+        e.addProperty("frames", this.frames);
+        e.addProperty("fps", this.fps);
+        e.addProperty("seconds", this.fps > 0 ? Math.round(this.frames * 100.0 / this.fps) / 100.0 : 0);
+        e.addProperty("width", this.width);
+        e.addProperty("height", this.height);
+        com.dreadedzombie.lensbridge.mcp.AgentlinkSupport.publish("lensbridge.video_saved", e);
     }
 
     public Path file() {
