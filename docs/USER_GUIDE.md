@@ -11,6 +11,8 @@ This guide is for players. It needs no coding.
 
 ---
 
+Director Mode requires the **0.8.0-dev.14** preview for Minecraft 26.3 on NeoForge with Java 25. The installation notes below cover the published edition.
+
 ## 1. Install
 
 ### Get Minecraft 26.3 with NeoForge
@@ -106,6 +108,181 @@ The best way to get an angle exactly right:
 The thumbnail updates on its own when you save.
 
 ---
+
+### Director Mode
+
+In the development build, open **Alt+C → Director Mode** while you are in a world.
+
+1. Choose **Add current view**, or click a camera tile to append its saved position and angles. A tile uses the saved pose even for a tracking camera. **Refresh** takes new thumbnails. **Auto refresh** updates up to four cameras every five seconds while the tab is visible and idle.
+2. Move and add another view. If you were flying the drone, choose **Back to my view** before previewing. Each new key adds two seconds by default. Drag a diamond or type the time. The first key stays at zero.
+3. Select a key to set how the camera moves **from it to the next key**. Smooth eases both ends. Spline curves through nearby positions. Linear keeps a steady pace. Ease in and Ease out change one end. Cut holds until the next key. Duplicate a key to hold a shot longer.
+4. Click the timeline to see a frame at that time. **Thirds** and **Safe area** are guides and stay out of the export. **Play in game** plays the camera move from the start in the Minecraft window. The browser monitor is a still. Playback returns to your view automatically.
+5. For a focus pull, duplicate a key, set the focus in blocks to a different subject distance, then pick a wider aperture. The monitor and MP4 combine 8 or 32 lens views per frame. Start with a still scene. Movement during sampling can leave ghost images. Pinhole skips this step. Live playback shows the move without the crop or focus effect.
+6. Choose the aspect, **World speed · MP4** and frame rate, then **Export MP4**. This crops the centre of the current game image, with even pixel dimensions. It needs ffmpeg and saves in the capture folder under `videos`. Use **Save video** to download a copy. Alt+Backspace in game cancels a capture.
+
+The editor saves a local draft per world and dimension in this browser. **Save shot list** keeps a portable JSON file with coordinates, camera settings, grade and timing. Use **Open** to restore it. **New** clears the timeline and **Undo** restores edits within the session. You can use up to 128 keys, five minutes and 7,200 exported frames. Export uses the current world. It does not record or rewind events.
+
+### Assemble a film
+
+1. Build a camera move or add a single angle, then choose **＋ To film**. Director adds a copy of the current shot. A single key creates a two-second still. A move starts with its duration rounded to frames.
+2. Choose **‹ Shot** to return to the editor. Build the next angle and add it. **Film** reopens the edit without adding a shot. Each shot can have its own tracking subject.
+3. Select a shot in the list or timeline. Rename it, set its **Frames**, then use **Earlier** or **Later** to change the order. Changing the length plays the entire move faster or slower. **Copy**, **Remove** and **Undo** also work on shots.
+4. To change a camera move, choose **Edit a copy**. This loads a copy into the shot editor, replacing the current working keys. Edit them, return to **Film**, select the slot and choose **Replace with current shot**. This preserves the slot’s name and length.
+5. Drag the playhead or step one frame at a time. Frame numbers start at zero. If the first shot has 28 frames, F27 is its last frame and F28 begins the next shot. The monitor samples the camera against the current scene. Scrubbing does not rewind the world.
+6. **Play in game** runs the edit from the start in the live world. **Export film** writes a single MP4. Frame rate, aperture, lens samples, crop and world speed come from the shot editor. Changing fps keeps the assigned frame counts, so the film duration changes. Sync uses one continuous world clock across cuts.
+
+The film draft is saved separately in this browser for the current world and dimension. **Save film** writes a portable file. **Open film** loads it and restores the shared export settings. Subject identities stay in the local draft. To keep tracked movement in a portable edit, record the camera path first and add the recorded keys. Otherwise, reselect a subject on the destination world. Use **New film** to clear the list.
+
+Choose **Build filmstrip** to sample your current scene at three positions along each camera move, or once for a still. Rebuild after changing the set. These small images stay in memory for this session only. A moving subject is sampled where it is now. The thumbnails cannot predict its future position.
+
+Drag the right edge of a shot to retime it, or enter an exact **Frames** count. Select any shot after the first and choose **Transition in**. Drag the orange handle or enter the transition length in frames. This length comes out of the incoming shot, keeping the film length and world timing intact.
+
+- **Cut** switches straight to the incoming camera.
+- **Dissolve** blends the outgoing camera’s end pose with the new view. Each blended frame takes two camera renders. With Sync, both see the same instant.
+- **Dip to black** and **Dip to white** pass through a solid colour between angles.
+- **Camera glide** moves through the space between cameras. Check the path for walls.
+
+Changing a transition shows its middle frame. Scrub or step to inspect the rest. **Play in game** shows glides and uses cuts for image blends. The frame monitor and MP4 show all four effects. Use Sync or Hold for precise timing. In Live mode the world can change between the two exposures.
+
+Transitions use 2 frames up to the length of the incoming shot. Shortening a shot clamps its transition. Moving it to first place or shortening it to one frame clears the effect. Use **Undo** to bring it back.
+
+A film supports up to 24 shots with 1–128 keys each, at most 300 seconds and 7,200 frames. An MP4 needs at least two frames. Lensbridge stops the capture if an active subject disappears.
+
+### Record and refilm a scene
+
+Use **Director Mode → Replay** to catch a short action once and try different camera moves. This requires a private singleplayer world, camera and control access, and permission to use `/tick`. Use a test set or a copy of your world. Recording advances the actual world at normal simulation speed, even from a frozen start. Cancelling cannot undo ticks already spent.
+
+1. Place yourself within 32 blocks of the action. Release any active camera. Choose a frame rate, open **Replay**, set the duration and click **Record scene**. Four seconds at 24 fps gives 96 frames numbered 0 through 95. The recording can take longer than four seconds to finish.
+2. Add a camera move or select a recorded mob under **Subjects**. With **Use replay** on, drag **In frame** or enter a frame number. The monitor shows the start of the move at that point. Scrub the camera timeline to advance through the action. **Reverse** starts at the opposite end and runs the actors backwards while the camera moves forwards.
+3. Choose **Fit shot** to retime the current move to the remaining source frames at the recording rate, or at the current output fps when shutter blur is enabled. For example, starting at frame 51 leaves 45 frames. The monitor holds the end pose if you scrub too far. To export, fit the shot or shorten the film to stay inside the recording.
+4. Use **Export MP4**. Change angles and export again, or add shots to **Film**. The whole film shares one replay timeline across cuts and dissolves. The world holds still during each preview and export, then returns to its previous running or frozen state. It can advance normally **between** captures. Disable **Use replay** to switch back to live action and in-game playback.
+5. Export before leaving. Lensbridge keeps one recording in memory. **Discard**, leaving the world or reloading resources clears it. Shot and film files store the camera edit only.
+
+A scene holds visible mobs, dropped items and projectiles, including actors outside the original camera view. Players, particles, terrain, weather, sound and shader effects are outside the recording. The current world supplies the backdrop and other actors. Aim and Follow require a recorded mob still available in the world. Use an independent camera for a subject that has disappeared.
+
+Limits are 0.5–30 seconds, 2–720 frames, 24 distinct actors and 12,000 total poses. For a busy set, move away from extra actors or use a shorter take.
+
+### Change the speed of the action
+
+With **Use replay** enabled, use **Timing** to control the recorded actors independently of the camera. **As recorded** preserves the original rate and the in point. The other settings fit the action to the full duration of the shot or film. Start with at least four output frames for a moving curve.
+
+| Timing | What happens |
+|---|---|
+| Freeze frame | Choose a source frame. The actors hold that pose for the entire camera move. |
+| Hold & release | Ease into the chosen **Pivot**, hold it, then accelerate toward the end of the take. |
+| Slow pass | Move through a small range around the pivot over the middle of the edit. |
+| Boomerang | Go from the start to **Turn at**, then return to the start. |
+
+Move **Middle** to change the fraction of the edit spent holding or passing slowly. **Reverse** swaps the direction of the action. Drag the graph to preview a moment. Horizontal distance is edit time, height is the recorded frame and the highlighted band is the middle section. The readout shows both frame numbers. The monitor updates when you release the control.
+
+Try a seven-second orbit at 24 fps with a 96-frame replay. Choose **Hold & release**, enter 51 for the pivot and leave **Middle** at 40%. The bees in the garden example hold frame 51 from edit frame 50 through 117. You can move the camera all the way around them. Select **As recorded** to return to ordinary replay and **Fit shot**.
+
+Timing covers the whole film across cuts and transitions. Changing the edit length scales the curve. Rebuild the filmstrip after changes to see the new samples. These settings stay with the current replay session and are omitted from saved camera files. Slow motion can repeat recorded poses. Recording at a higher frame rate gives you more samples. Time remapping has the same scope as replay, so background effects can still vary.
+
+### Set the world speed
+
+**Sync · 1×** gives you normal motion in private singleplayer with permission to use `/tick`. For example, four seconds at 24 fps produces 96 frames. The world and particles advance 80 ticks. Each frame uses the matching camera time and interpolated pose. Extra rendering time and the eight samples of a wide lens add no simulation ticks.
+
+- **Slow** at ¼× or ½× lets you see a short action unfold. **Fast** at 2× or 4× speeds up the scene. Camera key times stay the same.
+- **Hold still** keeps the world frozen as the camera travels. Use this for a frozen turntable.
+- **Live** leaves the world clock alone. Choose this on multiplayer, LAN or without command permission. A slow render can make the scene look sped up.
+
+Keep the game unpaused during export. Sync advances the actual world even when you start frozen. It restores the prior freeze setting when finished. The editor shows how many whole ticks the shot consumes, rounding up the final fraction. Players and effects that use their own timers, including some shaders, can move independently. Speed applies to MP4 export only. Preview, recording a path and normal gameplay keep their existing timing.
+
+In the main Camera Manager, choose **Support** (Tripod, Dolly or Jib) and **Finish** (Studio, Polar or Field). Show the cameras with Alt+P. The dolly and jib are visual supports for fixed cameras. They do not move your shot. These session settings affect visible props only.
+
+### Film a moving subject
+
+1. Open **Alt+C → Director Mode → Subjects**. Refresh and choose a living subject by name, distance and entity number. The list includes up to 64 nearby subjects within 64 blocks. **My character** includes your character in the capture. Server camera permissions still apply.
+2. Pick **Aim** to pan and tilt from your existing camera positions. Pick **Follow** for a travelling shot. As the subject moves, the camera path shifts by the same amount along the world axes. The path does not rotate with the subject. Watch for walls between the camera and the action.
+3. Choose **Hold** for a stationary camera or constant following offset, **Push in** to get closer, **Arc** for a 120° sweep, **Orbit** for a full circle, or **Rise** to gain height. Set seconds, radius in blocks and starting angle (0° is south, 90° is west). **Build move** replaces the timeline with editable keys. **Undo** restores the previous shot.
+   - **Fit to space** checks the path against solid blocks at the subject’s current position. If needed, it shortens the radius and shows the new value. If there is less than a block of space, change the angle or move to an open area. Turn it off to keep an exact radius. This check runs when you build the move. It cannot predict obstacles that a moving subject will approach later.
+   - **Avoid obstacles** checks the view throughout the shot. When a solid block approaches the line from the subject to the lens, the camera moves closer and eases back as the view clears. You can use it with **Fit to space** or on its own. Switching it off restores the keyed distance.
+   - **Subject position** places the subject at the center, left third or right third. Use Left when a subject travels toward the right edge. These are horizontal thirds for a level camera. Roll rotates the composition, and nearly vertical angles move it toward the center. Check the monitor with the intended crop.
+4. Preview from several keys. While tracking, the subject controls yaw and pitch. **Autofocus** uses the current distance to the subject. Choose a non-pinhole aperture to see the focus effect, or use pinhole for a faster render and to avoid ghosting in Live mode. Turn autofocus off for manual focus. Select **Manual camera** to detach tracking.
+5. **Record path in game** plays the shot once and samples the camera positions, angles, field of view and focus. Let it finish, then choose **Use recorded path** to replace the timeline with up to 128 independent keys. These use linear interpolation, so very fast moves and cuts can change. Undo restores live tracking. **Save shot list** keeps the resulting path for another session.
+
+Avoidance is optional for Aim and Follow. Keep the camera within 64 blocks of the subject when enabled. The check uses block collision shapes and the center of the subject. It does not steer around other animals, protect every edge of the picture or guarantee clearance during a glide between cameras. Open space is still needed around the subject. A view closer than 0.2 blocks after adjustment stops tracking. The keys stay unchanged. Record a take to keep the camera’s adjustments in a portable shot.
+
+A take records the camera only. The game world, entities and their actions keep running. Choose Sync for a tracked MP4 to keep moving subjects on the video timeline. A recorded path can be used even after the subject leaves, though the action in the scene will differ.
+
+The browser draft remembers the local subject binding. Portable JSON keeps keys and colour settings and omits local subject identities. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
+
+### Recover a shot or export
+
+Shot and Film each have their own Undo. Changing shared output settings in one panel and then undoing an older camera or clip edit in the other keeps those newer settings. Automatic effect placement stays within the coordinate limits of a saved shot. Save the shot or film file for a portable copy.
+
+If encoding stalls, press **Alt+Backspace** in the game to cancel. Lensbridge checks for cancellation even while sending frames or finishing the file. An encoder that blocks an input write or flush for 30 seconds stops the export. Final processing after all frames are sent has a separate five-minute limit. Director drops the incomplete MP4. Check disk space and your ffmpeg setup before retrying.
+
+### Stage world effects
+
+Open **Sky & FX → Effects** in a private singleplayer Overworld. Set the depth in blocks after adding an effect and use **Place ahead of first key** to center it on the first camera key’s line of sight. This uses the stored camera direction before live tracking. For a film it uses the opening shot. Adjust X, Base Y and Z for precise placement. Each effect stays in the same part of the world when you move the camera.
+
+- **Pollen** drifts down. **Embers** rise and cool. **Fireflies** wander and pulse.
+- **Mist** forms shallow patches. **Shafts** paint slanted beams. Both use translucent geometry. Beams do not cast light, trace paths from the sun or create shadows.
+- **Radius** spreads the sources around the center. **Height** controls vertical extent. Allow extra space for drift and glow. Keep the entire effect behind the subject to leave its face clear. Solid walls and opaque actors hide geometry behind them. Transparent materials and shader packs can change the result.
+- **Strength** controls opacity. **Speed** scales motion, with zero holding the pattern still. **Seed** chooses a repeatable arrangement.
+- Set **Start %** and **End %** across the whole shot or film. The gold bar shows that interval. Interior boundaries fade in or out. Try shafts and pollen from 0–63%, then fireflies from 38–100%.
+
+Scrub to preview. **Bypass** hides all effects for comparison until you show them again or close the editor. **Apply** keeps the stack even if the preview is bypassed. Remove a selected effect to delete it. **Cancel** discards pending edits to both tabs. Shot and film files keep up to eight effects, including their world coordinates.
+
+Effects run on film time during previews and exports. A held replay frame can have moving fireflies. Slowing a replay does not slow effects, so set their speed separately. Live playback skips effects. These are visual cues only, with no entities, world lighting changes or gameplay particles added.
+
+### Direct the sky
+
+In a private singleplayer Overworld, set up a camera move, then open **Sky & FX**. For a sunset behind your subject, face west and select **Amber hour**. For a sunrise, face east and try **First light**. **Passing rain** moves from a clear sky through a shower and back. **Blue hour** fades into night.
+
+1. Select a diamond to see a rendered still. Set the time of day, precipitation, mist and skylight at that key. Lanterns and other block lights keep their own brightness.
+2. Scrub and choose **Add key** to start from the current mix. The first key sits at zero. **Smooth** eases into the next key, **Linear** keeps a steady rate and **Hold** switches on the next key. To cross a full day, add intermediate keys less than twelve hours apart.
+3. Choose **Apply** to keep the change or **Cancel** to discard it. **Use world** followed by **Apply** removes the track. Undo restores the previous edit.
+
+Sky, aspect and frame rate are shared across the shot editor and film. One sky runs across all cuts and dissolves. Clip lengths can change while sky keys keep their percentage positions. Save the shot list or film to carry the track with the file. Older files use the world sky.
+
+The sky follows output time, even during a replay hold or reverse. Use **Hold still** for world speed to leave simulation stationary during an export. **Play in game** uses the actual sky. The staged sky affects frame previews and exports only. It cannot water crops, spawn lightning or set the server clock. Staged precipitation appears even in a dry biome, with snow where the game chooses snow. Shader packs can replace sky, fog and lighting effects. In our test, Complementary Reimagined r5.9.3 showed the sunset clearly but responded much less to mist and skylight than the vanilla renderer.
+
+### Pull focus and expose motion
+
+To direct attention without moving the camera between actors, place one actor nearer the lens than the other. Put both in view and leave space between their silhouettes.
+
+1. In **Subjects**, pick A and B. Choose **Focus A → B** or **Focus B → A**. Both remain framed. The editor enables autofocus and opens a pinhole lens to **Medium**.
+2. Set **Pull at** to the midpoint of the change, between 20% and 80% of the shot. The shaded band spans 36% of its length. The camera can keep moving, even if the recording holds a single pose. Actors at the same depth will look equally sharp.
+3. Under **Sequence**, start with **Medium** and **8 · Quick**. Wide apertures can give distant edges multiple outlines. Select **32 · Fine** for smoother defocus at four times as many views. Narrow the aperture to reduce the spread. **Pinhole** keeps both actors sharp. Verify a frame before a long export.
+
+For wing motion, open **Replay** and check **60 fps for motion blur** before recording. Record up to 12 seconds at this rate. Set the output frame rate to **20**, enable **Use replay** and choose a **Shutter** angle. **180°** exposes half a frame interval. **360°** exposes all 50 ms at 20 fps, which covers three poses at 60 fps. The readout shows the exposure and number of views. Use **Off** for the ordinary single instant. **Fit shot** preserves the output rate while the shutter is enabled.
+
+The shutter samples existing poses. Slow recordings or short exposures may give only one pose. A fast wing can show several distinct edges. A frozen pose still allows blur from a moving camera. The effect does not animate the scenery. The shutter setting follows the current replay session and resets on reopening the editor. Lens sample count travels with saved shots and films. Both effects are visible in the monitor and export. In-game playback shows the camera path.
+
+### Grade a shot
+
+In Director Mode, choose a frame and open **Colour** above the monitor. Drag across the picture to reveal the original on the left. **Original**, **Split** and **Graded** change how much of the picture you see. The thumbnail row replaces all seven settings with a starting look.
+
+| Look | Use it for |
+| --- | --- |
+| Honey | Warm lanterns and gold highlights |
+| Lagoon | Teal shadows against warm subjects |
+| Dusk | Cool, dark edges |
+| Petal | Soft contrast and lifted shadows |
+| Silver | High-contrast black and white |
+
+Adjust exposure in stops, then contrast, warmth and saturation. Positive **Split tone** cools shadows and warms highlights. Negative values reverse that balance. **Fade** lifts blacks and **Vignette** darkens the corners. The graph shows brightness across the entire graded image. Orange bars mark the extremes.
+
+The lab uses one captured JPEG while you adjust the sliders. **Apply** requests a fresh frame graded before compression. A moving scene can change between captures. Use scene replay to keep a recorded pose. **Cancel** leaves the grade alone. To clear it, choose **Reset** and **Apply**. **Undo** restores the previous edit.
+
+Add the shot to a film or use **Edit a copy** and **Replace** to change an existing clip. Each shot carries its own grade through saves, exports and dissolves. Glides ease the controls between looks. **Play in game** keeps the usual game colours. No player or shader settings change.
+
+### Film two subjects
+
+In **Director Mode → Subjects**, choose **A** first, then a different actor for **B**. Use the distance and entity number to distinguish two actors with the same name. Choose **Solo** in the second list to go back to one subject. Selecting a new A clears B.
+
+- **Two-shot** aims at the midpoint. The field of view in the camera keys sets the tightest framing. The lens widens as needed to fit both actors' bounding boxes within the inner 80% of the selected crop. A portrait crop often needs a wider lens. Horizontal thirds are suspended while both actors share the frame.
+- **A → B** and **B → A** start on one subject and end on the other. Set **Handoff** between 20% and 80% to choose the midpoint of the change. The shaded band spans 36% of the shot. Drag the slider to line up the change with the crossing. On release, the monitor previews the midpoint.
+- **Aim** keeps the path in place and turns the camera. **Follow** moves the path with the current target. Autofocus follows that target too. Rebuild a move after changing the pair if you want its starting position recalculated.
+
+Try a recorded crossing with a four-second **Hold** move, **Follow**, **A → B** and a 50% handoff. The camera arrives with A and leaves with B. Switch to **Two-shot** to see both paths together. In a film each handoff uses that shot's duration, even for a one-key hold. Replay can pause or reverse the actors while the handoff continues in edit time.
+
+Keep both subjects available throughout the shot. Replay needs two recorded mobs that still exist in the current world. Players are available only for live tracking. Local drafts, undo and the film editor keep the two bindings. Portable camera files omit both.
+
+If the camera intersects a subject, looks past it or needs more than 150° of view, back up or change the angle. Avoidance checks the path to the current aim point. A wall or the other actor can still obscure a subject. Wings and other details can extend beyond the game's bounding box.
 
 ## 4. The drone (Alt+D)
 

@@ -45,6 +45,36 @@
 
 The rest of this file is the technical overview.
 
+## Director Mode · 0.8 development preview
+
+Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
+
+**Subjects** can keep a moving animal, character or mob in frame. Aim pans from your keys. Follow moves the entire path alongside the subject. Choose the left or right third to leave space ahead, or enable **Avoid obstacles** to move in as a post or wall comes between you and the action. Start with an orbit, arc, push-in, rise or hold, then adjust the keys. Record a camera take to keep the motion for another pass. [How to film a moving subject](docs/USER_GUIDE.md#film-a-moving-subject).
+
+**Film** joins up to 24 shots in Director Mode. Build a filmstrip from the scene, drag the shot edges and preview a dissolve, a dip to black or white, or a camera glide before exporting one MP4. You can cut from a wide shot to a tracked close-up and back without restarting the action. [Assemble a film](docs/USER_GUIDE.md#assemble-a-film).
+
+**World speed** keeps Director MP4 exports in time with the scene. In a private singleplayer world with `/tick` permission, a four-second shot at 1× advances the world and particle engine by 80 ticks, however long the render takes. Choose slow motion, time-lapse or a still scene without retiming the camera. In multiplayer choose **Live** to leave world time alone.
+
+The Camera Manager also offers three equipment finishes, a wheeled dolly and a counterweighted jib. The drone has a separate gimbal and four spinning rotors. All equipment is client-side.
+
+**Replay** lets you film a crossing once, then shoot it from the front, overhead or with a moving camera. Record nearby mobs, dropped items and projectiles in private singleplayer with `/tick` permission. Recording advances the world. Scrubbing and exporting use the recorded poses against current scenery, with the simulation held still. [How to record and refilm a scene](docs/USER_GUIDE.md#record-and-refilm-a-scene).
+
+**Time remapping** lets you circle a frozen subject, slow the action through a crossing, or bring the cast back through the same shot. Select a [timing curve](docs/USER_GUIDE.md#change-the-speed-of-the-action) under Replay and scrub the graph to compare the edit and source frames. Camera keys keep their own timing.
+
+**Two-subject tracking** keeps two actors in view or hands the camera from one to the other. Choose A and B under **Subjects**. The [two-shot and handoff controls](docs/USER_GUIDE.md#film-two-subjects) work with camera moves, films and scene replay.
+
+**[Colour lab](docs/USER_GUIDE.md#grade-a-shot)** lets you compare five looks against the original, tune seven controls and save a grade with each shot. Director Mode applies the colour to the monitor and MP4, including transitions.
+
+**[Pull focus and expose motion](docs/USER_GUIDE.md#pull-focus-and-expose-motion)** keeps two actors framed as focus moves from one to the other. Record a scene at 60 fps to combine several wing positions in one frame. Inspect a still in the browser before rendering the film.
+
+**[Direct the sky](docs/USER_GUIDE.md#direct-the-sky)** lets you hold a bee in flight while daylight fades or a shower passes through. Set keys for the whole film in **Sky & FX**. Preview a frame and export the sequence without changing the world's clock or weather.
+
+**[Stage world effects](docs/USER_GUIDE.md#stage-world-effects)** in Director Mode. Let pollen settle through shafts of light and bring in fireflies as the sun sets. Put the lights behind a subject to keep its silhouette clear. Check the same frame with and without effects before exporting.
+
+The 0.8 preview is in stabilization. Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
+
+This branch builds **0.8.0-dev.14** for NeoForge on Minecraft 26.3 with Java 25. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+
 ## Install
 
 1. Put `lensbridge-<version>+mc26.3.jar` in your client's `mods/` folder (NeoForge 26.3.x, MC 26.3, Java 25; the 1.21.11 edition is on the `main` branch). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
