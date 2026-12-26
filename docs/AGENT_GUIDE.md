@@ -80,6 +80,16 @@ For `director` with `action: "export"`, the default `speed: 1` advances 20 simul
 
 Stage scripted action against game ticks in a frozen disposable world. Export the whole take in one request. Independent `frame` calls do not step the world. For N frames the camera samples at i / fps from i = 0 through N − 1. Sync advances to the end of the last interval, rounding up to a whole tick. All aperture samples share the same instant. Check the `Director sync` log line for actual server and particle counts. A clock mismatch fails the export. Clock control applies to this tool only. Players, shader effects and mod animations using separate clocks may move independently.
 
+### Tracking a pair
+
+Resolve two distinct entries with `director` action `subjects`. Copy the first to `subject`, then set `subject.partner` to the second entry's `entity` and `uuid`. Keep the original numeric IDs and UUID strings together. Both entries must be available throughout tracking. If either is the player, use `hide_player:false` only with permission to film the player. Replay requires two recorded mobs that remain available.
+
+- Set `subject.pairMode` to `both` (default with a partner) for a centered two-shot. The keyed FOV is the minimum. The camera widens to fit the pair's bounding boxes within the crop, accounting for roll. Horizontal thirds are inactive for this mode.
+- Use `a_to_b` or `b_to_a` to hand tracking over during a shot. Optional `subject.passAt` is the midpoint from 0.2 to 0.8, default 0.5. The 36% blend uses the shot's own time. Camera aim, Follow translation and autofocus use the blended target. Film holds use their assigned frame count. Replay timing changes the actors independently.
+- For a generated move, retain the returned `anchor` alongside the complete paired subject. Include both in the local shot or the appropriate film clip. Rebuild with a larger radius if the pair cannot fit. To return to solo, omit `partner`, `pairMode` and `passAt` together.
+
+Verify the opening, midpoint and closing frames. The two-shot checks projected body bounds. Check extended wings, foreground obstructions and actor overlap separately.
+
 ### Subject tracking and camera takes
 
 With camera permission, call `director` with `action: "subjects"`. Pick the intended loaded subject from the returned array and retain its `entity`, `uuid` and `anchor` together. Use the following sequence with the same `subject` object.
@@ -91,7 +101,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.8 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.9 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

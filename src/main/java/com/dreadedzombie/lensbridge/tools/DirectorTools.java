@@ -40,7 +40,7 @@ final class DirectorTools {
                         .prop("timeMap","array","With replay on frame/export, replace inFrame and reverse with 1–64 {at,source,ease?} points. Output frames at fps start at 0 and strictly increase. Source frame numbers may hold or reverse. Outgoing ease: linear (default), in, out, smooth. Holds last point across the film.")
                         .prop("inFrame","integer","First source frame for replay, default 0 or the last frame if reverse")
                         .prop("reverse","boolean","Read the replay backwards as camera time advances")
-                        .prop("subject","object","From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself.")
+                        .prop("subject","object","Optional partner {entity,uuid} from subjects. pairMode both widens to fit both, a_to_b or b_to_a hands tracking across at passAt (0.2–0.8 of the shot, default 0.5). Both subjects must stay available. From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself.")
                         .prop("style","string","Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor.")
                         .prop("seconds","number","Move or record_scene duration in seconds, 0.5–30, default 4. Recording advances the world at 1x, up to 720 frames and 24 actors within 32 blocks.")
                         .prop("radius","number","Move distance 1–32 blocks, default 5")
@@ -291,7 +291,7 @@ final class DirectorTools {
                 DirectorCamera.manualTime = time;
             });
             try (NativeImage source = Capture.grabImage(sample == 0 ? 3 : 2)) {
-                if (DirectorCamera.program != sequence) throw new IllegalStateException("Subject lost, camera interrupted or no clear view within 64 blocks");
+                if (DirectorCamera.program != sequence) throw new IllegalStateException("Camera interrupted or subject lost. Check range and obstacles. For a two-shot, move back to fit both subjects.");
                 int w = source.getWidth(), h = source.getHeight();
                 if (sample == 0) {
                     width = (aspect == 0 ? w : Math.min(w, (int)Math.round(h*aspect))) & ~1;

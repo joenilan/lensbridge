@@ -213,6 +213,20 @@ A take records the camera only. The game world, entities and their actions keep 
 
 The browser draft remembers the local subject binding. Portable JSON contains camera keys only. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
 
+### Film two subjects
+
+In **Director Mode → Subjects**, choose **A** first, then a different actor for **B**. Use the distance and entity number to distinguish two actors with the same name. Choose **Solo** in the second list to go back to one subject. Selecting a new A clears B.
+
+- **Two-shot** aims at the midpoint. The field of view in the camera keys sets the tightest framing. The lens widens as needed to fit both actors' bounding boxes within the inner 80% of the selected crop. A portrait crop often needs a wider lens. Horizontal thirds are suspended while both actors share the frame.
+- **A → B** and **B → A** start on one subject and end on the other. Set **Handoff** between 20% and 80% to choose the midpoint of the change. The shaded band spans 36% of the shot. Drag the slider to line up the change with the crossing. On release, the monitor previews the midpoint.
+- **Aim** keeps the path in place and turns the camera. **Follow** moves the path with the current target. Autofocus follows that target too. Rebuild a move after changing the pair if you want its starting position recalculated.
+
+Try a recorded crossing with a four-second **Hold** move, **Follow**, **A → B** and a 50% handoff. The camera arrives with A and leaves with B. Switch to **Two-shot** to see both paths together. In a film each handoff uses that shot's duration, even for a one-key hold. Replay can pause or reverse the actors while the handoff continues in edit time.
+
+Keep both subjects available throughout the shot. Replay needs two recorded mobs that still exist in the current world. Players are available only for live tracking. Local drafts, undo and the film editor keep the two bindings. Portable camera files omit both.
+
+If the camera intersects a subject, looks past it or needs more than 150° of view, back up or change the angle. Avoidance checks the path to the current aim point. A wall or the other actor can still obscure a subject. Wings and other details can extend beyond the game's bounding box.
+
 ## 4. The drone (Alt+D)
 
 Press **Alt+D** and your view lifts off as a camera drone. Your character stays where it is.
