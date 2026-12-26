@@ -209,6 +209,18 @@
  #studio #filmDesk .bar button{padding-inline:7px}
  #filmDesk #format{max-width:45%}
 }
+#studio.withReplay:not([hidden]){grid-template-rows:auto auto minmax(430px,1fr) auto}
+#studio #replayPanel{background:#17282a;border-block:1px solid #365352;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#studio #replayPanel [hidden],#studio #replayPanel[hidden]{display:none}
+#sceneDetails,#sceneSetup{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#sceneDetails{flex:1}
+#sceneDetails label,#sceneSetup label{display:flex;align-items:center;gap:6px}
+#studio #replayPanel input[type=number]{width:68px;padding:6px 5px}
+#sceneIn{accent-color:var(--cool);flex:1;min-width:85px}
+#sceneHint{color:var(--muted);font-size:12px}
+#studio #sceneRecord{color:#ffad8b}
+#studio #replayPanel legend{display:none}
+@media(max-width:950px){#studio #replayPanel{order:-2;padding:10px;gap:8px}#sceneDetails{flex-basis:100%;gap:8px}#studio .top{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -240,10 +252,28 @@
       <circle cx="16" cy="16" r="14"/><path d="M6 6l15 0L11 24M30 16L22 29 12 11M6 26L2 15 9 4m-7 12L10 3l10 18M26 26H11l10-18M26 6l4 10-6 11M4 11h19m5 10H9"/>
     </svg>
     <b>Lensbridge</b><span class="sub">Director Mode</span><span class="spacer"></span>
+    <button id="sceneButton" aria-pressed="false" aria-controls="replayPanel">Replay</button>
     <button id="filmMode" aria-pressed="false">Film · 0</button>
     <span id="feedback" role="status"></span><button id="download" hidden>Save video</button>
     <button id="render" class="hot">Export MP4 ↗</button>
   </div>
+  <fieldset id="replayPanel" hidden aria-label="Scene replay">
+    <strong>Scene replay</strong>
+    <div id="sceneSetup">
+      <label>Seconds <input id="sceneSeconds" type="number" value="4" min=".5" max="30" step=".5"></label>
+      <button id="sceneRecord">● Record scene</button>
+    </div>
+    <div id="sceneDetails" hidden>
+      <label><input type="checkbox" id="sceneUse"> Use replay</label>
+      <output id="sceneInfo"></output>
+      <label>In frame <input type="number" id="sceneInFrame" min="0" value="0" step="1"></label>
+      <input id="sceneIn" type="range" min="0" max="1" value="0" aria-label="Source in frame">
+      <label><input type="checkbox" id="sceneReverse"> Reverse</label>
+      <button id="sceneMatch" title="Retime this camera move to the remaining source frames">Fit shot</button>
+      <button id="sceneDiscard" title="Remove this scene from memory">Discard</button>
+    </div>
+    <small id="sceneHint"></small>
+  </fieldset>
   <div id="filmDesk">
     <div class="filmMonitor">
       <div class="bar"><strong>Program</strong><output id="shotLabel"></output><span class="spacer"></span><small id="format"></small></div>
@@ -554,7 +584,97 @@ load().catch(e => console.error(e));
   const round = n => Math.round(n*100)/100;
   const clamp = (x,l,h) => Math.max(l,Math.min(h,x));
   const tell = msg => el('feedback').textContent=msg;
-  const send = (action,extra={}) => api('director',{action,...extra});
+  // The local take belongs to a game session, never to portable camera JSON.
+  let scene=null,usingReplay=false;
+  function replaySettings(){
+    return {replay:scene.id,inFrame:+el('sceneIn').value,reverse:el('sceneReverse').checked};
+  }
+  const send = (action,extra={}) => {
+    if(usingReplay && (action==='frame'||action==='export')){
+      extra={...extra,...replaySettings()};
+    }
+    return api('director',{action,...extra});
+  };
+  function replayControls(locked){
+    el('replayPanel').disabled=el('sceneButton').disabled=locked;
+    el('sceneButton').textContent=usingReplay?'Replay · On':'Replay';
+    el('sceneButton').setAttribute('aria-pressed',String(!el('replayPanel').hidden));
+    el('sceneDetails').hidden=!scene;
+    el('sceneSetup').hidden=!!scene;
+    el('sceneMatch').hidden=filmOn;
+    el('sceneMatch').disabled=!keys.length||!usingReplay;
+    el('sceneUse').checked=usingReplay;
+    el('sceneReverse').disabled=el('sceneIn').disabled=!usingReplay;
+    el('sceneInFrame').disabled=!usingReplay;
+    el('sceneHint').textContent=scene?'Mobs, items and projectiles · Current scenery · Cleared on world exit':
+      'Records nearby mobs, items and projectiles. Advances the private world at 1×, even when frozen.';
+    if(scene){
+      el('sceneInfo').value=scene.actors+' actors · '+scene.frames+' f · '+scene.fps+' fps';
+      el('sceneIn').max=el('sceneInFrame').max=scene.frames-1;
+      el('sceneInFrame').value=el('sceneIn').value;
+    }
+    if(usingReplay){
+      el('play').disabled=el('playFilm').disabled=el('recordPath').disabled=el('speed').disabled=true;
+      const {inFrame,reverse}=replaySettings();
+      const left=reverse?inFrame+1:scene.frames-inFrame;
+      const output=filmOn?total():Math.round(duration()*rate());
+      if((output-1)*scene.fps>=left*rate()){
+        el('render').disabled=true;
+        el('sceneHint').textContent=filmOn?'Shorten the film or move the in point.':'Use Fit shot or move the in point to export.';
+      }
+      el('speedNote').textContent='Replay · '+left+' source frames left · 0 world ticks';
+      el('filmBudget').textContent='Scene replay · 0 world ticks';
+      el('format').textContent=el('aspect').value+' · '+rate()+' fps · Replay';
+    }
+  }
+  function replayOpen(open){
+    el('replayPanel').hidden=!open;
+    el('studio').classList.toggle('withReplay',open);
+    controls();
+  }
+  function setScene(info,enabled){
+    scene=info?.id?info:null;
+    usingReplay=!!scene&&enabled;
+    el('sceneIn').value=0;el('sceneReverse').checked=false;
+    strips.clear();
+  }
+  function replayAction(label,fn){
+    return (filmOn?job:task)(label,async()=>{
+      await checkWorld();await fn();
+      strips.clear();
+      if(filmOn){head=0;filmDraw();await filmFrame();}
+      else{cursor=0;draw();await frame();}
+    });
+  }
+  el('sceneButton').onclick=()=>replayOpen(el('replayPanel').hidden);
+  el('sceneRecord').onclick=()=>replayAction('Recording the scene…',async()=>{
+    const info=JSON.parse(await send('record_scene',{seconds:+el('sceneSeconds').value,fps:rate()}));
+    setScene(info,true);
+  });
+  el('sceneDiscard').onclick=()=>replayAction('Clearing replay…',async()=>{
+    await send('discard_scene',{replay:scene.id});setScene(null,false);
+  });
+  el('sceneUse').onchange=e=>{
+    const enabled=e.target.checked;
+    replayAction('Changing source…',()=>{usingReplay=enabled;});
+  };
+  el('sceneReverse').onchange=e=>replayAction('Changing direction…',()=>{el('sceneIn').value=e.target.checked?scene.frames-1:0;});
+  el('sceneIn').oninput=e=>el('sceneInFrame').value=e.target.value;
+  el('sceneIn').onchange=()=>replayAction('Seeking…',()=>{});
+  el('sceneInFrame').onchange=e=>{
+    const index=clamp(Math.round(+e.target.value),0,scene.frames-1);
+    replayAction('Seeking…',()=>{el('sceneIn').value=index;});
+  };
+  el('sceneMatch').onclick=()=>replayAction('Fitting move…',()=>{
+    const count=el('sceneReverse').checked?+el('sceneIn').value+1:scene.frames-(+el('sceneIn').value);
+    if(count<2)throw Error('Choose an in point with at least two frames remaining.');
+    const seconds=round(count/scene.fps);
+    if(![...el('fps').options].some(o=>+o.value===scene.fps))throw Error('Choose a supported frame rate when recording to use Fit shot.');
+    const next=keys.length===1?[keys[0],{...keys[0],time:seconds}]:keys.map(k=>({...k,time:round(k.time/duration()*seconds)}));
+    if(next.some((k,i)=>i&&k.time-next[i-1].time<.01))throw Error('Too many close keys. Choose a longer range.');
+    checkpoint();keys=next;selected=0;el('fps').value=scene.fps;save();
+  });
+
   let keys=[], selected=0, cursor=0, busy=false, playing=false, storeKey='', history=[], video='', drag=null;
   let bank='', started=0;
   const shot = () => ({keys,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value,speed:+el('speed').value});
@@ -723,6 +843,7 @@ load().catch(e => console.error(e));
     el('playFilm').disabled=filmBusy||!n||bad;
     el('playFilm').textContent=rolling?'■ Stop':'▶ Play in game';
     el('filmStatus').hidden=!locked;
+    replayControls(locked);
   }
   function filmDraw(){
     filmButton();
@@ -1016,6 +1137,7 @@ load().catch(e => console.error(e));
     el('play').textContent=playing?'■ Stop':'▶ Play in game';
     el('back').disabled=busy;
     el('working').hidden=!locked;
+    replayControls(locked);
     if(playing)el('working').textContent=recording?'● Recording camera path in Minecraft':'Playing in Minecraft';
   }
   function draw(scale=span()){
@@ -1262,10 +1384,11 @@ load().catch(e => console.error(e));
     el('manager').hidden=true;el('studio').hidden=false;
     filmOn=false;reel=[];filmUndo=[];head=0;el('studio').classList.remove('editingFilm');
     subject=null;cast=[];take=null;subjectPanel(false);subjectsMenu();
-    keys=[];history=[];storeKey='';bank='';select(0);
+    keys=[];history=[];storeKey='';bank='';setScene(null,false);select(0);replayOpen(false);
     task('Opening Director Mode…',async()=>{
       await checkWorld();await load();cameras();
       loadReel();
+      setScene(JSON.parse(await send('scene_info')),false);replayOpen(!!scene);
       let draft;
       try{draft=localStorage.getItem(storeKey);}catch{}
       if(draft){

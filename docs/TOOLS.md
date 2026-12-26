@@ -1,4 +1,4 @@
-# Lensbridge 0.8.0-dev.6 tool reference for the Fabric preview on Minecraft 26.4 and 26.4.1
+# Lensbridge 0.8.0-dev.7 tool reference for the Fabric preview on Minecraft 26.4 and 26.4.1
 
 *Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
@@ -211,10 +211,13 @@ Director Mode. Read the visible pose, monitor a frame, play in game, stop playba
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
-| `action` | string | yes | view / subjects / move / frame / play / stop / take / export |
+| `action` | string | yes | view / subjects / move / frame / play / stop / take / export / record_scene / scene_info / discard_scene |
+| `replay` | string |  | Scene ID from record_scene or scene_info. Use with frame, export or discard_scene. Refilm recorded nearby mobs, items and projectiles on current scenery. No players, particles, blocks or audio. Private singleplayer with /tick only. |
+| `inFrame` | integer |  | First source frame for replay, default 0 or the last frame if reverse |
+| `reverse` | boolean |  | Read the replay backwards as camera time advances |
 | `subject` | object |  | From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself. |
 | `style` | string |  | Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor. |
-| `seconds` | number |  | Move duration 0.5–30, default 4 |
+| `seconds` | number |  | Move or record_scene duration in seconds, 0.5–30, default 4. Recording advances the world at 1x, up to 720 frames and 24 actors within 32 blocks. |
 | `radius` | number |  | Move distance 1–32 blocks, default 5 |
 | `fit` | boolean |  | Check solid blocks when planning a move. Shorten radius if needed (default true). Returns the radius used. |
 | `bearing` | number |  | Starting yaw from subject to camera, default 0 (+Z) |

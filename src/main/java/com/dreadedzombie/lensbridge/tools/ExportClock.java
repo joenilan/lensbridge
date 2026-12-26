@@ -7,6 +7,7 @@ import com.dreadedzombie.lensbridge.cinema.DirectorSequence;
 import com.mojang.logging.LogUtils;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.permissions.Permissions;
@@ -22,7 +23,7 @@ public final class ExportClock implements AutoCloseable {
     public static void particleTick() { particleTicks++; }
 
     private final ClientLevel level;
-    private final DirectorSequence sequence;
+    private final @Nullable DirectorSequence sequence;
     private final IntegratedServer server;
     private final int fps;
     private final int quarters;
@@ -31,7 +32,7 @@ public final class ExportClock implements AutoCloseable {
     private boolean resume, stepping;
     private volatile boolean closed;
 
-    ExportClock(ClientLevel level, DirectorSequence sequence, int fps, double speed) {
+    ExportClock(ClientLevel level, @Nullable DirectorSequence sequence, int fps, double speed) {
         this.level = level;
         this.sequence = sequence;
         this.fps = fps;
@@ -86,7 +87,7 @@ public final class ExportClock implements AutoCloseable {
             long seen = Game.call(() -> {
                 var mc = Game.mc();
                 if (mc.level != level || mc.getSingleplayerServer() != server || mc.isPaused()
-                        || DirectorCamera.program != sequence) throw new IllegalStateException("Camera or world interrupted");
+                        || DirectorCamera.program != sequence || (sequence == null && DirectorCamera.active)) throw new IllegalStateException("Camera or world interrupted");
                 var ticks = level.tickRateManager();
                 if (expected >= 0 && (!ticks.isFrozen() || particleTicks > startParticles + expected)) {
                     throw new IllegalStateException("World clock changed during export");

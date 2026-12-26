@@ -57,7 +57,9 @@ Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to 
 
 The Camera Manager also offers three equipment finishes, a wheeled dolly and a counterweighted jib. The drone has a separate gimbal and four spinning rotors. All equipment is client-side.
 
-This branch builds **0.8.0-dev.6**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+**Replay** lets you film a crossing once, then shoot it from the front, overhead or with a moving camera. Record nearby mobs, dropped items and projectiles in private singleplayer with `/tick` permission. Recording advances the world. Scrubbing and exporting use the recorded poses against current scenery, with the simulation held still. [How to record and refilm a scene](docs/USER_GUIDE.md#record-and-refilm-a-scene).
+
+This branch builds **0.8.0-dev.7**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 

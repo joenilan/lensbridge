@@ -140,11 +140,15 @@ public final class Capture {
         }
     }
 
-    /** Grab the current frame as an image (caller must close it). Off-thread. */
-    public static NativeImage grabImage(int settleFrames) {
+    public static void checkCancelled() {
         if (abort && LOCK.isHeldByCurrentThread()) {
             throw new IllegalStateException("Capture stopped by the player (Alt+Backspace)");
         }
+    }
+
+    /** Grab the current frame as an image (caller must close it). Off-thread. */
+    public static NativeImage grabImage(int settleFrames) {
+        checkCancelled();
         boolean cold = System.currentTimeMillis() - lastGrab > 1500;   // first capture after a pause (warm() resets it)
         settleFrames = warm(settleFrames);
         // A capture meant to show the director camera must read a frame that was really drawn from it. Right after a

@@ -12,6 +12,7 @@
     "ParticleEngineMixin",
     "DisplayAccessor",
     "EntityRenderDispatcherMixin",
+    "LevelExtractorMixin",
     "GameRendererMixin",
     "GuiMixin",
     "ItemDisplayAccessor",

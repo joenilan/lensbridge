@@ -2,6 +2,15 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.7 · Scene replay
+
+- [x] Record nearby mobs, item drops and projectiles into one bounded, session-only take in private singleplayer. Hold simulation while refilming from new angles.
+- [x] Add source scrubbing, reverse, Fit shot, tracking and continuous shot-sequence sampling through transitions.
+- [x] Test replay indexing at recording and delivery rates from 1 to 60 fps with `java -cp build/classes/java/main tools/ReplayCheck.java`.
+- [ ] Broader world history remains open, including particles, block changes, players and sound.
+
+Private offline checks used Mesa llvmpipe OpenGL. A four-second garden take spent 80 simulation ticks. Fabric 26.4 exported the same 96 frames from the front and above. NeoForge 26.4 exported a tracked view and a reversed edit with an eight-frame dissolve. All four exports spent zero world and particle ticks. Fabric 26.4.1 with Sodium, Iris, Dynamic FPS and Complementary Reimagined r5.9.3 also recorded 96 frames and exported a 12-frame reverse sample at 8 fps. The browser checks covered source switching, fitting the shot and a phone-width layout.
+
 ## 0.8.0-dev.6 · Tracking and choreography
 
 - [x] Check block clearance for each tracked view. Move closer as an obstacle approaches and return to the authored distance without changing the keys.
@@ -50,7 +59,7 @@ profiles, physical GPUs, Vulkan and dedicated servers were not tested.
 - [x] Match world steps and client particle ticks to the MP4 frame clock in private singleplayer. Interpolate tick-driven animation between steps.
 - [x] Keep one simulation instant across lens samples and restore the original freeze setting.
 - [x] Add slow motion, fast motion, hold and an explicit Live mode. Show the tick budget before exporting.
-- [ ] World replay, player movement independent of vanilla freeze rules, and shader-specific clocks remain separate work.
+- [ ] Player movement independent of vanilla freeze rules and shader-specific clocks remain separate work. See dev.7 for actor replay.
 
 On 2026-12-26 the [timing check](docs/DIRECTOR_SYNC_CHECK.md) ran in offline
 development clients on Mesa llvmpipe OpenGL. Fabric 26.4 exported the garden flight at
@@ -68,7 +77,7 @@ dedicated servers were not tested for this preview.
 - [x] Hold, push, arc, orbit and rise presets produce standard editable keys.
 - [x] Capture the camera during a live take and detach its sampled path from the subject.
 - [x] Fit generated camera moves to solid-block clearance at planning time.
-- [ ] Replay world events. Tracked shots gained obstacle checks in dev.6.
+- [ ] Extend dev.7 actor replay to more world events. Tracked shots gained obstacle checks in dev.6.
 
 On 2026-12-26 both loaders entered and exited offline test worlds on Mesa llvmpipe OpenGL.
 On 26.4 without shaders we checked the editor, recorded a six-block flight, lost the subject
@@ -84,7 +93,7 @@ Installed jars, hardware rendering, Vulkan and dedicated servers remain unverifi
 - [x] Camera thumbnails with optional refresh, aspect framing, guides, sampled focus and MP4 export.
 - [x] Camera cage, matte box, monitor, tally, extendable legs, visible dolly and jib, three finishes, banked rotors and independent gimbal.
 - [ ] Release checks on packaged builds and the other supported editions. The 26.4.x preview stays local.
-- [ ] Explore continuous multicamera video, moving rig props and replay of world events separately.
+- [ ] Explore continuous multicamera video, moving rig props and broader world history separately.
 
 ### Development checks on 2026-12-26
 

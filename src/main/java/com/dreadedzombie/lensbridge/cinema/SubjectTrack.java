@@ -104,7 +104,8 @@ public final class SubjectTrack {
 
     public DirectorSequence.@Nullable Frame track(DirectorSequence.Frame base, float pt) {
         if (Game.mc().level != level || level.getEntity(entity.getId()) != entity || !available(entity)) return null;
-        Vec3 aim = center(entity, pt);
+        Vec3 aim = com.dreadedzombie.lensbridge.tools.SceneReplay.center(entity, center(entity, pt));
+        if (aim == null) return null;
         Shot shot = base.shot();
         Vec3 pos = follow ? shot.pos().add(aim.subtract(anchor)) : shot.pos();
         double d = pos.distanceTo(aim);

@@ -35,10 +35,13 @@ final class DirectorTools {
     static void register(BridgeServer server) {
         server.register(new Tool("director", "Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. "
                 + "Export synchronizes private singleplayer worlds with /tick permission by default. The monitor and export support lens sampling. Stop playback before editing.",
-                new Tool.Schema().req("action","string","view | subjects | move | frame | play | stop | take | export")
+                new Tool.Schema().req("action","string","view | subjects | move | frame | play | stop | take | export | record_scene | scene_info | discard_scene")
+                        .prop("replay","string","Scene ID from record_scene or scene_info. Use with frame, export or discard_scene. Refilm recorded nearby mobs, items and projectiles on current scenery. No players, particles, blocks or audio. Private singleplayer with /tick only.")
+                        .prop("inFrame","integer","First source frame for replay, default 0 or the last frame if reverse")
+                        .prop("reverse","boolean","Read the replay backwards as camera time advances")
                         .prop("subject","object","From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself.")
                         .prop("style","string","Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor.")
-                        .prop("seconds","number","Move duration 0.5–30, default 4")
+                        .prop("seconds","number","Move or record_scene duration in seconds, 0.5–30, default 4. Recording advances the world at 1x, up to 720 frames and 24 actors within 32 blocks.")
                         .prop("radius","number","Move distance 1–32 blocks, default 5")
                         .prop("fit","boolean","Check solid blocks when planning a move. Shorten radius if needed (default true). Returns the radius used.")
                         .prop("bearing","number","Starting yaw from subject to camera, default 0 (+Z)")
@@ -56,6 +59,20 @@ final class DirectorTools {
 
     private static Result call(Args a) {
         String action = a.str("action");
+        if (action.equals("scene_info")) return Game.call(() -> Result.text(SceneReplay.status().toString()));
+        if (action.equals("discard_scene")) return Game.call(() -> {
+            SceneReplay.discard(a.str("replay"));
+            return Result.text("Replay cleared");
+        });
+        if (a.has("replay") && !action.equals("frame") && !action.equals("export"))
+            throw new IllegalArgumentException("Use replay with frame or export");
+        if (!a.has("replay") && (a.has("inFrame") || a.has("reverse")))
+            throw new IllegalArgumentException("Choose a replay first");
+        if (action.equals("record_scene")) {
+            int rate = a.i("fps",24);
+            if (a.num("fps",24) != rate) throw new IllegalArgumentException("Use a whole frame rate");
+            return Result.text(SceneReplay.record(rate, a.num("seconds",4)).toString());
+        }
         if (action.equals("stop")) {
             return Game.call(() -> {
                 if (DirectorCamera.program instanceof DirectorSequence && DirectorCamera.manualTime == null) DirectorCamera.release();
@@ -146,6 +163,11 @@ final class DirectorTools {
         if (exporting && (fps < 1 || fps > 60 || frames < 2 || frames > 7200)) {
             throw new IllegalArgumentException("Choose 1–60 fps and a duration of 2–7200 frames.");
         }
+        boolean replay = a.has("replay");
+        if (replay && (fps < 1 || fps > 60 || a.num("fps",24) != fps))
+            throw new IllegalArgumentException("Use a whole frame rate from 1 to 60");
+        if (replay && a.has("inFrame") && a.i("inFrame", 0) != a.num("inFrame"))
+            throw new IllegalArgumentException("Use a whole replay frame");
         Capture.lock();
         try {
             boolean hud = Game.call(() -> {
@@ -161,18 +183,27 @@ final class DirectorTools {
                     if (sequence.filmsSelf() && Capture.hidingPlayer()) {
                         throw new IllegalArgumentException("To film your character, set hide_player to false");
                     }
+                    if (replay) {
+                        boolean reverse = a.bool("reverse", false);
+                        Integer start = a.has("inFrame") ? a.i("inFrame", 0) : null;
+                        SceneReplay.begin(sequence, a.str("replay"), start, reverse,
+                                exporting ? (frames-1.0)/fps : a.num("time", 0), !exporting);
+                    }
                     DirectorCamera.play(sequence);
                     DirectorCamera.manualTime = 0.0;
                     Game.setHudHidden(true);
                 });
                 if (!exporting) {
-                    try (NativeImage image = image(sequence, a.num("time",0), radius, aspect, level)) {
-                        return monitor(image);
+                    try (var hold = replay ? new ExportClock(level, sequence, fps, 0) : null) {
+                        if (hold != null) hold.start();
+                        try (NativeImage image = image(sequence, a.num("time",0), radius, aspect, level)) {
+                            return monitor(image);
+                        }
                     }
                 }
                 Path video = Capture.dir("videos").resolve(Capture.safeName(a.str("name","Director")) + "_"
                         + Capture.stamp() + "_" + UUID.randomUUID().toString().substring(0,8) + ".mp4");
-                try (var clock = new ExportClock(level, sequence, fps, a.num("speed", 1))) {
+                try (var clock = new ExportClock(level, sequence, fps, replay ? 0 : a.num("speed", 1))) {
                     clock.start();
                     try (NativeImage first = image(sequence, 0, radius, aspect, level);
                          VideoStream stream = new VideoStream(video, first.getWidth(), first.getHeight(), fps)) {
@@ -193,6 +224,7 @@ final class DirectorTools {
             } finally {
                 try {
                     Game.run(() -> {
+                        SceneReplay.end(sequence);
                         if (DirectorCamera.program == sequence) DirectorCamera.release();
                         Game.setHudHidden(hud);
                     });
@@ -208,6 +240,8 @@ final class DirectorTools {
     private static NativeImage image(DirectorSequence sequence, double time, double radius, double aspect,
                                      net.minecraft.client.multiplayer.ClientLevel level) {
         if (!Double.isFinite(time)) throw new IllegalArgumentException("Invalid playhead");
+        // The two views of a dissolve must see exactly the same replay frame.
+        Game.run(() -> SceneReplay.seek(sequence, time));
         var edit = sequence.transition(time);
         if (edit == null || edit.type().equals("glide")) return view(sequence, time, radius, aspect, level);
         // Both camera samples use the same world tick and partial. Only the outer export loop seeks.
