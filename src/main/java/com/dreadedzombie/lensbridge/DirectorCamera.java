@@ -158,11 +158,14 @@ public final class DirectorCamera {
         if (p == null || !active) {
             return;
         }
-        if (p instanceof com.dreadedzombie.lensbridge.cinema.DirectorSequence && elapsed() >= p.duration()) {
+        double time = elapsed();
+        boolean editor = p instanceof com.dreadedzombie.lensbridge.cinema.DirectorSequence;
+        // Evaluate the last pose for camera takes. An export pins time, including the final frame.
+        com.dreadedzombie.lensbridge.cinema.Shot s = p.eval(time, partialTick, last);
+        if (editor && (s == null || (manualTime == null && time >= p.duration()))) {
             release();
             return;
         }
-        com.dreadedzombie.lensbridge.cinema.Shot s = p.eval(elapsed(), partialTick, last);
         if (s == null) {
             programFinished = true;      // hold the last frame
             return;

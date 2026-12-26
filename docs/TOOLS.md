@@ -1,4 +1,4 @@
-# Lensbridge 0.8.0-dev.1 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1
+# Lensbridge 0.8.0-dev.2 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1
 
 *Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
@@ -211,7 +211,15 @@ Director Mode. Read the visible pose, monitor a frame, play in game, stop playba
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
-| `action` | string | yes | view / frame / play / stop / export |
+| `action` | string | yes | view / subjects / move / frame / play / stop / take / export |
+| `subject` | object |  | From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true). Use hide_player=false for yourself. |
+| `style` | string |  | Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor. |
+| `seconds` | number |  | Move duration 0.5–30, default 4 |
+| `radius` | number |  | Move distance 1–32 blocks, default 5 |
+| `fit` | boolean |  | Check solid blocks when planning a move. Shorten radius if needed (default true). Returns the radius used. |
+| `bearing` | number |  | Starting yaw from subject to camera, default 0 (+Z) |
+| `record` | boolean |  | Play and sample the live camera into editable keys. Returns a take ID. |
+| `take` | string |  | ID returned by play with record. Retrieve after playback with action take. Camera only, no world replay. |
 | `keys` | array |  | 1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut) |
 | `time` | number |  | Playhead in seconds for frame |
 | `aspect` | string |  | native / 16:9 / 2.39:1 / 4:3 / 1:1 / 9:16 |

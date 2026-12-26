@@ -7,7 +7,8 @@ import com.dreadedzombie.lensbridge.Policy;
 import com.dreadedzombie.lensbridge.Stealth;
 import com.dreadedzombie.lensbridge.VideoStream;
 import com.dreadedzombie.lensbridge.cinema.DirectorSequence;
-import com.dreadedzombie.lensbridge.cinema.Shot;
+import com.dreadedzombie.lensbridge.cinema.DirectorTake;
+import com.dreadedzombie.lensbridge.cinema.SubjectTrack;
 import com.dreadedzombie.lensbridge.cinema.Tripods;
 import com.dreadedzombie.lensbridge.mcp.BridgeServer;
 import com.dreadedzombie.lensbridge.mcp.Tool;
@@ -27,10 +28,22 @@ import net.minecraft.world.phys.Vec3;
 
 /** Editor operations. No /tick commands, window resizes, user settings or persistent preview files. */
 final class DirectorTools {
+    // Only the most recent requested recording survives. Never retain a world or an entity here.
+    private static @org.jspecify.annotations.Nullable DirectorTake latest;
+
+
     static void register(BridgeServer server) {
         server.register(new Tool("director", "Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. "
                 + "The world keeps running. The monitor and export support lens sampling. Stop playback before editing.",
-                new Tool.Schema().req("action","string","view | frame | play | stop | export")
+                new Tool.Schema().req("action","string","view | subjects | move | frame | play | stop | take | export")
+                        .prop("subject","object","From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true). Use hide_player=false for yourself.")
+                        .prop("style","string","Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor.")
+                        .prop("seconds","number","Move duration 0.5–30, default 4")
+                        .prop("radius","number","Move distance 1–32 blocks, default 5")
+                        .prop("fit","boolean","Check solid blocks when planning a move. Shorten radius if needed (default true). Returns the radius used.")
+                        .prop("bearing","number","Starting yaw from subject to camera, default 0 (+Z)")
+                        .prop("record","boolean","Play and sample the live camera into editable keys. Returns a take ID.")
+                        .prop("take","string","ID returned by play with record. Retrieve after playback with action take. Camera only, no world replay.")
                         .prop("keys","array","1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut)")
                         .prop("time","number","Playhead in seconds for frame")
                         .prop("aspect","string","native | 16:9 | 2.39:1 | 4:3 | 1:1 | 9:16")
@@ -43,7 +56,7 @@ final class DirectorTools {
         String action = a.str("action");
         if (action.equals("stop")) {
             return Game.call(() -> {
-                if (DirectorCamera.program instanceof DirectorSequence) DirectorCamera.release();
+                if (DirectorCamera.program instanceof DirectorSequence && DirectorCamera.manualTime == null) DirectorCamera.release();
                 return Result.text("Playback stopped");
             });
         }
@@ -66,7 +79,19 @@ final class DirectorTools {
                 return Result.text(k.toString());
             });
         }
-        DirectorSequence sequence = new DirectorSequence(a.arr("keys"));
+        if (action.equals("subjects") || action.equals("move") || action.equals("take")) {
+            return Game.call(() -> {
+                Policy.requireCameras();
+                if (action.equals("subjects")) return Result.text(SubjectTrack.subjects().toString());
+                if (action.equals("take")) {
+                    if (latest == null || !latest.id.equals(a.str("take"))) throw new IllegalArgumentException("Take unavailable");
+                    return Result.text(latest.result().toString());
+                }
+                var subject = new SubjectTrack(a.obj("subject"));
+                return Result.text(subject.move(a.str("style"), a.num("seconds", 4), a.num("radius", 5),
+                        a.num("bearing", 0), a.bool("fit", true)).toString());
+            });
+        }
         double radius = a.num("aperture",0);
         if (!Double.isFinite(radius) || radius < 0 || radius > .25) throw new IllegalArgumentException("Invalid lens radius");
         if (Capture.busy()) throw new IllegalStateException("Wait for the current capture to finish.");
@@ -76,16 +101,22 @@ final class DirectorTools {
             if (DirectorCamera.active) throw new IllegalStateException("Return to your own view before starting Director Mode.");
             return Game.mc().level;
         });
+        SubjectTrack subject = a.has("subject") ? Game.call(() -> new SubjectTrack(a.obj("subject"))) : null;
+        DirectorSequence sequence = new DirectorSequence(a.arr("keys"), subject);
         if (action.equals("play")) {
             if (sequence.duration() == 0) throw new IllegalArgumentException("Add a second key for playback");
-            Game.run(() -> {
+            return Game.call(() -> {
                 if (Game.mc().level != level || DirectorCamera.active || Capture.busy()) {
                     throw new IllegalStateException("Camera or world changed before playback");
                 }
+                boolean record = a.bool("record", false);
                 DirectorCamera.play(sequence);
                 DirectorCamera.preview = true;
+                if (!record) return Result.text("Playing in Minecraft");
+                latest = new DirectorTake(sequence.duration());
+                sequence.record(latest);
+                return Result.text(latest.id);
             });
-            return Result.text("Playing in Minecraft");
         }
         boolean exporting = action.equals("export");
         if (!exporting && !action.equals("frame")) throw new IllegalArgumentException("Unknown director action");
@@ -113,19 +144,27 @@ final class DirectorTools {
             });
             Stealth.begin();
             try {
-                Game.run(() -> Game.setHudHidden(true));
+                Game.run(() -> {
+                    if (DirectorCamera.active || Game.mc().level != level) throw new IllegalStateException("Camera or world changed");
+                    if (subject != null && subject.self() && Capture.hidingPlayer()) {
+                        throw new IllegalArgumentException("To film your character, set hide_player to false");
+                    }
+                    DirectorCamera.play(sequence);
+                    DirectorCamera.manualTime = 0.0;
+                    Game.setHudHidden(true);
+                });
                 if (!exporting) {
-                    try (NativeImage image = image(sequence.at(a.num("time",0)), radius, aspect, level)) {
+                    try (NativeImage image = image(sequence, a.num("time",0), radius, aspect, level)) {
                         return monitor(image);
                     }
                 }
                 Path video = Capture.dir("videos").resolve(Capture.safeName(a.str("name","Director")) + "_"
                         + Capture.stamp() + "_" + UUID.randomUUID().toString().substring(0,8) + ".mp4");
-                try (NativeImage first = image(sequence.at(0), radius, aspect, level);
+                try (NativeImage first = image(sequence, 0, radius, aspect, level);
                      VideoStream stream = new VideoStream(video, first.getWidth(), first.getHeight(), fps)) {
                     stream.write(first);
                     for (int i=1; i<frames; i++) {
-                        try (NativeImage frame = image(sequence.at(sequence.duration()*i/(frames-1)), radius, aspect, level)) {
+                        try (NativeImage frame = image(sequence, sequence.duration()*i/(frames-1), radius, aspect, level)) {
                             stream.write(frame);
                         }
                     }
@@ -137,7 +176,7 @@ final class DirectorTools {
             } finally {
                 try {
                     Game.run(() -> {
-                        if (DirectorCamera.program == null && DirectorCamera.source.equals("director")) DirectorCamera.release();
+                        if (DirectorCamera.program == sequence) DirectorCamera.release();
                         Game.setHudHidden(hud);
                     });
                 } finally {
@@ -150,26 +189,24 @@ final class DirectorTools {
     }
 
     /** Sample the aperture around the optical axis, converging on the focus point. */
-    private static NativeImage image(DirectorSequence.Frame frame, double radius, double aspect,
+    private static NativeImage image(DirectorSequence sequence, double time, double radius, double aspect,
                                      net.minecraft.client.multiplayer.ClientLevel level) {
-        Shot shot = frame.shot();
-        Vec3 forward = Vec3.directionFromRotation(shot.pitch(),shot.yaw());
-        Vec3 side = Vec3.directionFromRotation(0, shot.yaw()+90);
-        Vec3 up = side.cross(forward);
-        Vec3 aim = shot.pos().add(forward.scale(frame.focus()));
+        if (!Double.isFinite(time)) throw new IllegalArgumentException("Invalid playhead");
         int count = radius == 0 ? 1 : 8;
         int width = 0, height = 0, originalWidth = 0, originalHeight = 0;
         int[] sums = null;
         for (int sample=0; sample<count; sample++) {
             double turn = sample * 2.39996323;
             double r = radius * Math.sqrt((sample+.5)/count);
-            Vec3 origin = shot.pos().add(side.scale(r*Math.cos(turn))).add(up.scale(r*Math.sin(turn)));
-            float[] angles = count == 1 ? new float[]{shot.yaw(),shot.pitch()} : DirectorCamera.lookAt(origin,aim);
             Game.run(() -> {
-                if (Game.mc().level != level || DirectorCamera.program != null) throw new IllegalStateException("Camera or world changed");
-                DirectorCamera.set(origin, angles[0], angles[1], shot.roll(),shot.fov());
+                if (Game.mc().level != level || DirectorCamera.program != sequence) {
+                    throw new IllegalStateException("Camera, world or subject changed");
+                }
+                sequence.sampleLens(r * Math.cos(turn), r * Math.sin(turn));
+                DirectorCamera.manualTime = time;
             });
             try (NativeImage source = Capture.grabImage(sample == 0 ? 3 : 2)) {
+                if (DirectorCamera.program != sequence) throw new IllegalStateException("Subject lost or camera interrupted");
                 int w = source.getWidth(), h = source.getHeight();
                 if (sample == 0) {
                     width = (aspect == 0 ? w : Math.min(w, (int)Math.round(h*aspect))) & ~1;

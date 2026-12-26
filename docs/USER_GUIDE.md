@@ -127,6 +127,19 @@ The editor saves a local draft per world and dimension in this browser. **Save s
 
 In the main Camera Manager, choose **Support** (Tripod, Dolly or Jib) and **Finish** (Studio, Polar or Field). Show the cameras with Alt+P. The dolly and jib are visual supports for fixed cameras. They do not move your shot. These session settings affect visible props only.
 
+### Film a moving subject
+
+1. Open **Alt+C → Director Mode → Subjects**. Refresh and choose a living subject by name, distance and entity number. The list includes up to 64 nearby subjects within 64 blocks. **My character** includes your character in the capture. Server camera permissions still apply.
+2. Pick **Aim** to pan and tilt from your existing camera positions. Pick **Follow** for a travelling shot. As the subject moves, the camera path shifts by the same amount along the world axes. The path does not rotate with the subject. Watch for walls between the camera and the action.
+3. Choose **Hold** for a stationary camera or constant following offset, **Push in** to get closer, **Arc** for a 120° sweep, **Orbit** for a full circle, or **Rise** to gain height. Set seconds, radius in blocks and starting angle (0° is south, 90° is west). **Build move** replaces the timeline with editable keys. **Undo** restores the previous shot.
+   - **Fit to space** checks the path against solid blocks at the subject’s current position. If needed, it shortens the radius and shows the new value. If there is less than a block of space, change the angle or move to an open area. Turn it off to keep an exact radius. This check runs when you build the move. It cannot predict obstacles that a moving subject will approach later.
+4. Preview from several keys. While tracking, the subject controls yaw and pitch. **Autofocus** uses the current distance to the subject. Choose a non-pinhole aperture to see the focus effect, or leave pinhole on to avoid multiple exposures of a moving subject. Turn autofocus off for manual focus. Select **Manual camera** to detach tracking.
+5. **Record path in game** plays the shot once and samples the camera positions, angles, field of view and focus. Let it finish, then choose **Use recorded path** to replace the timeline with up to 128 independent keys. These use linear interpolation, so very fast moves and cuts can change. Undo restores live tracking. **Save shot list** keeps the resulting path for another session.
+
+A take records the camera only. The game world, entities and their actions keep running. A live export evaluates tracking while rendering, so moving subjects can advance faster than the video on slower systems. A recorded path can be used even after the subject leaves, though the action in the scene will differ.
+
+The browser draft remembers the local subject binding. Portable JSON contains camera keys only. If the subject disappears, dies or moves out of range, live tracking stops. Refresh and reselect it, or switch to Manual camera. The last completed take is available in the editor until you close Director Mode or record another.
+
 ## 4. The drone (Alt+D)
 
 Press **Alt+D** and your view lifts off as a camera drone. Your character stays where it is.

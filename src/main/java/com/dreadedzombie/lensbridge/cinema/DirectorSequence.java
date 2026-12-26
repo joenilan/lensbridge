@@ -1,5 +1,6 @@
 package com.dreadedzombie.lensbridge.cinema;
 
+import com.dreadedzombie.lensbridge.DirectorCamera;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -13,7 +14,16 @@ public final class DirectorSequence implements CameraProgram {
     private record Key(double time, String ease, Frame frame) {}
     private final List<Key> keys = new ArrayList<>();
 
+    private final @Nullable SubjectTrack subject;
+    private @Nullable DirectorTake take;
+    private double lensX, lensY;
+
     public DirectorSequence(JsonArray input) {
+        this(input, null);
+    }
+
+    public DirectorSequence(JsonArray input, @Nullable SubjectTrack subject) {
+        this.subject = subject;
         if (input.isEmpty() || input.size() > 128) {
             throw new IllegalArgumentException("Use 1 to 128 keys");
         }
@@ -48,8 +58,41 @@ public final class DirectorSequence implements CameraProgram {
     public double duration() { return keys.getLast().time; }
     public String describe() { return "Director Mode · " + keys.size() + " keys"; }
 
-    public Shot eval(double t, float partialTick, @Nullable Shot previous) {
-        return at(t).shot;
+    public static JsonObject key(Frame frame, double time, String ease) {
+        Shot s = frame.shot;
+        JsonObject key = new JsonObject();
+        key.addProperty("time", Math.round(time * 100) / 100.0);
+        key.addProperty("ease", ease);
+        key.addProperty("x", s.pos().x);
+        key.addProperty("y", s.pos().y);
+        key.addProperty("z", s.pos().z);
+        key.addProperty("yaw", s.yaw());
+        key.addProperty("pitch", s.pitch());
+        key.addProperty("roll", s.roll());
+        key.addProperty("fov", s.fov());
+        key.addProperty("focus", frame.focus);
+        return key;
+    }
+
+    public void record(DirectorTake take) { this.take = take; }
+
+    public void sampleLens(double x, double y) {
+        lensX = x;
+        lensY = y;
+    }
+
+    public @Nullable Shot eval(double t, float partialTick, @Nullable Shot previous) {
+        Frame base = at(t);
+        Frame frame = subject == null ? base : subject.track(base, partialTick);
+        if (frame == null) return null;
+        if (take != null) take.sample(t, frame);
+        Shot shot = frame.shot;
+        if (lensX == 0 && lensY == 0) return shot;
+        Vec3 forward = Vec3.directionFromRotation(shot.pitch(), shot.yaw());
+        Vec3 side = Vec3.directionFromRotation(0, shot.yaw() + 90);
+        Vec3 origin = shot.pos().add(side.scale(lensX)).add(side.cross(forward).scale(lensY));
+        float[] angles = DirectorCamera.lookAt(origin, shot.pos().add(forward.scale(frame.focus)));
+        return new Shot(origin, angles[0], angles[1], shot.roll(), shot.fov());
     }
 
     private static float angle(float a, float b, double u) {
