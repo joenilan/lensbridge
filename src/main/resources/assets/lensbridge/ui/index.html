@@ -124,6 +124,32 @@
   #studio .transport button {padding-inline:6px}
   #studio .timeline .bar strong {margin-right:3px}
 }
+#studio #camPanel:not([hidden]) {display:flex;flex:1;flex-direction:column;min-height:0}
+#studio .tabs,#studio .modes {display:flex;gap:5px}
+#studio .tabs button,#studio .modes button {flex:1;padding:7px 3px}
+#studio .tabs button[aria-pressed=true],#studio #castPanel button[aria-pressed=true] {background:#3c2d25;color:var(--hot);border-color:#a66949}
+#studio #castPanel {flex:1;padding:12px 14px 16px;overflow:auto;scrollbar-width:thin;min-height:0}
+#studio #castPanel small {display:block;font-size:11px;margin-top:7px;line-height:1.45}
+#studio #castPanel label {display:block;margin:9px 0;font-size:12px}
+#studio .castTitle {display:flex;align-items:center;justify-content:space-between}
+#studio #who,#studio #makeMove,#studio #recordPath,#studio #useTake {width:100%}
+#studio #who,#studio #useTake {margin:9px 0}
+#studio #useTake {background:var(--cool);color:#0b2622}
+#studio #recordPath {color:var(--hot)}
+#studio .presets,.moveOptions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#studio .presets button {padding:7px 1px;font-size:11px}
+#studio .presets svg {display:block;margin:0 auto 6px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;color:inherit}
+#studio .moveOptions input {display:block;width:100%;margin-top:4px;padding:6px 4px}
+#studio .moveOptions input::-webkit-inner-spin-button {appearance:none}
+#studio #tracking {border-radius:4px;background:#1b3532;max-width:42%;color:var(--cool);font-size:12px;padding:4px 8px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#studio #tracking[hidden],#studio #castPanel[hidden],#studio #camPanel[hidden] {display:none}
+#studio .monitor .bar {flex-wrap:wrap}
+@media(max-width:950px){
+ #studio #castPanel {flex:auto}
+ #studio .presets {grid-template-columns:repeat(5,minmax(0,1fr))}
+ #studio .bin {max-height:none}
+ #studio #camPanel {min-width:0}
+}
 </style>
 </head>
 <body>
@@ -160,12 +186,51 @@
   </div>
   <div class="panes">
     <div class="bin">
-      <div class="bar"><strong>Cameras</strong><span class="spacer"></span><button id="refresh" title="Refresh tripod thumbnails">↻ Refresh</button></div>
-      <div class="sources"><div id="sources"></div></div>
-      <div class="bar"><label><input type="checkbox" id="live"> Auto refresh</label><span class="spacer"></span><small>5 s</small></div>
+      <div class="bar tabs">
+        <button id="camTab" aria-pressed="true">Cameras</button>
+        <button id="castTab" aria-pressed="false">Subjects</button>
+      </div>
+      <div id="camPanel">
+        <div class="sources"><div id="sources"></div></div>
+        <div class="bar"><label><input type="checkbox" id="live"> Auto refresh</label><span class="spacer"></span>
+          <button id="refresh" title="Refresh tripod thumbnails">↻ Refresh</button>
+        </div>
+      </div>
+      <div id="castPanel" hidden>
+        <div class="castTitle"><strong>Track a subject</strong><button id="scan" title="Scan within 64 blocks" aria-label="Refresh subjects">↻</button></div>
+        <select id="who" aria-label="Subject"><option value="">Manual camera</option></select>
+        <fieldset id="rigControls" disabled>
+          <div class="modes">
+            <button id="aim" aria-pressed="true">Aim</button>
+            <button id="follow" aria-pressed="false">Follow</button>
+          </div>
+          <small id="trackingHint">Select a nearby subject to aim the camera.</small>
+          <label><input type="checkbox" id="autoFocus" checked> Autofocus</label>
+          <h3>Camera move</h3>
+          <div class="presets">
+            <button data-style="hold" aria-pressed="false"><svg viewBox="0 0 36 24"><circle cx="18" cy="12" r="6"/><path d="M18 2v5m0 10v5M8 12h5m10 0h5"/></svg>Hold</button>
+            <button data-style="push" aria-pressed="false"><svg viewBox="0 0 36 24"><path d="M5 5l8 7-8 7m10-14 8 7-8 7m14-14v14"/></svg>Push in</button>
+            <button data-style="arc" aria-pressed="true"><svg viewBox="0 0 36 24"><path d="M4 17Q18 -6 32 17l-7-1m7 1v-7"/><circle cx="18" cy="17" r="2"/></svg>Arc</button>
+            <button data-style="orbit" aria-pressed="false"><svg viewBox="0 0 36 24"><path d="M23 20C43 14 31 1 14 5S0 21 16 20l-4-4m4 4-5 3"/><circle cx="18" cy="12" r="2"/></svg>Orbit</button>
+            <button data-style="rise" aria-pressed="false"><svg viewBox="0 0 36 24"><path d="M6 21h24M18 17V3m-6 6 6-6 6 6"/></svg>Rise</button>
+          </div>
+          <div class="moveOptions">
+            <label>Seconds<input type="number" id="seconds" step=".1" value="4" min=".5" max="30"></label>
+            <label>Radius<input type="number" id="radius" step=".25" value="5" min="1" max="32"></label>
+            <label>Angle °<input type="number" id="bearing" step="1" value="0" min="-360" max="360"></label>
+          </div>
+          <label title="Check solid blocks along the planned move and reduce radius if needed"><input id="fitPath" type="checkbox" checked> Fit to space</label>
+          <button id="makeMove" class="hot">Build move</button>
+          <small>Replaces the timeline. Undo restores it.</small>
+          <h3>Camera take</h3>
+          <button id="recordPath">● Record path in game</button>
+          <small>Save the live camera motion as editable keys. The world keeps running.</small>
+        </fieldset>
+        <button id="useTake" hidden>Use recorded path</button>
+      </div>
     </div>
     <div class="monitor">
-      <div class="bar"><strong>Monitor</strong><span class="spacer"></span><select id="aspect" aria-label="Aspect ratio"><option>16:9</option><option>2.39:1</option><option>4:3</option><option>1:1</option><option>9:16</option><option>native</option></select>
+      <div class="bar"><strong>Monitor</strong><span id="tracking" hidden></span><span class="spacer"></span><select id="aspect" aria-label="Aspect ratio"><option>16:9</option><option>2.39:1</option><option>4:3</option><option>1:1</option><option>9:16</option><option>native</option></select>
         <button id="thirds" aria-pressed="false">Thirds</button><button id="safe" aria-pressed="false">Safe area</button>
       </div>
       <div id="matte">
@@ -376,7 +441,88 @@ load().catch(e => console.error(e));
   let keys=[], selected=0, cursor=0, busy=false, playing=false, storeKey='', history=[], video='', drag=null;
   let bank='', started=0;
   const shot = () => ({keys,aspect:el('aspect').value,aperture:+el('aperture').value,fps:+el('fps').value});
-  const snapshot = () => JSON.stringify(shot());
+  // Entity IDs are local to a world session. Only drafts and undo retain the binding.
+  let cast=[],subject=null,style='arc',recording='',take=null;
+  const trackedShot=()=>subject?{...shot(),subject,...(subject.self?{hide_player:false}:{})}:shot();
+  function updateSubject(){
+    const mode=subject?.mode||'aim';
+    for(const m of ['aim','follow'])el(m).setAttribute('aria-pressed',String(mode===m));
+    el('who').value=subject?.uuid||'';
+    el('autoFocus').checked=subject?.autofocus??true;
+    el('trackingHint').textContent=!subject?(cast.length?'Choose a subject within 64 blocks.':'No subjects found. Refresh after moving closer.'):
+      mode==='aim'?'Pan and tilt from your existing camera positions.':'Move the whole path with the subject, keeping the same offset.';
+    el('tracking').hidden=!subject;
+    el('tracking').textContent=subject?(mode==='aim'?'◎ Aim':'◎ Follow')+' · '+subject.name:'';
+    el('k-yaw').disabled=el('k-pitch').disabled=!!subject;
+    el('k-focus').disabled=!!subject?.autofocus;
+    el('ease').title=subject?'Tracking controls yaw and pitch. Change the transition to adjust camera movement.':'';
+    el('useTake').hidden=!take;
+  }
+  function subjectPanel(open){
+    el('castPanel').hidden=!open;el('camPanel').hidden=open;
+    el('camTab').setAttribute('aria-pressed',String(!open));
+    el('castTab').setAttribute('aria-pressed',String(open));
+    if(open)el('live').checked=false;
+  }
+  function subjectsMenu(){
+    el('who').replaceChildren(new Option('Manual camera',''));
+    for(const e of cast)el('who').add(new Option(e.name+' · '+e.distance+' blocks · #'+e.entity,e.uuid));
+    if(subject&&!cast.some(e=>e.uuid===subject.uuid)){
+      el('who').add(new Option(subject.name+' · unavailable',subject.uuid));
+    }
+    updateSubject();
+  }
+  async function scan(){
+    await checkWorld();
+    cast=JSON.parse(await send('subjects'));
+    const found=cast.find(e=>e.uuid===subject?.uuid);
+    if(found)subject={...subject,entity:found.entity,self:found.self,name:found.name};
+    subjectsMenu();
+  }
+  el('castTab').onclick=()=>{
+    subjectPanel(true);
+    if(!playing&&!busy)task('Finding subjects…',scan);
+  };
+  el('camTab').onclick=()=>subjectPanel(false);
+  el('scan').onclick=()=>task('Finding subjects…',scan);
+  el('who').onchange=e=>{
+    checkpoint();
+    const chosen=cast.find(x=>x.uuid===e.target.value);
+    subject=chosen?{...chosen,mode:subject?.mode||'aim',autofocus:subject?.autofocus??true}:null;
+    subjectsMenu();changed(selected);
+  };
+  for(const mode of ['aim','follow'])el(mode).onclick=()=>{
+    if(!subject||subject.mode===mode)return;
+    checkpoint();subject={...subject,mode};changed(selected);
+  };
+  el('autoFocus').onchange=e=>{
+    checkpoint();subject={...subject,autofocus:e.target.checked};changed(selected);
+  };
+  const presets=[...document.querySelectorAll('#castPanel [data-style]')];
+  for(const button of presets)button.onclick=()=>{
+    style=button.dataset.style;
+    for(const b of presets)b.setAttribute('aria-pressed',String(b===button));
+  };
+  el('makeMove').onclick=()=>task('Planning camera move…',async()=>{
+    await checkWorld();
+    for(const k of ['radius','seconds','bearing']){
+      if(el(k).value===''||!el(k).checkValidity())throw Error('Check '+k+' and try again.');
+    }
+    const requested=+el('radius').value;
+    const result=JSON.parse(await send('move',{subject,style,radius:requested,fit:el('fitPath').checked,
+      seconds:+el('seconds').value,bearing:+el('bearing').value}));
+    checkpoint();subject={...subject,anchor:result.anchor};keys=result.keys;
+    save();select(0);await frame();
+    el('radius').value=result.radius;
+    if(result.radius<requested)tell('Fit to space · radius '+requested+' → '+result.radius+' blocks');
+  });
+  el('recordPath').onclick=()=>startPlayback(true);
+  el('useTake').onclick=()=>{
+    if(!take||busy||playing)return;
+    checkpoint();subject=null;keys=take;subjectsMenu();changed(0);
+    el('camTab').focus();
+  };
+  const snapshot = () => JSON.stringify({...shot(),subject});
   function checkpoint(){
     history.push(snapshot());
     if(history.length>48) history.shift();
@@ -387,7 +533,7 @@ load().catch(e => console.error(e));
       el('saveState').textContent='Draft saved in this browser';
     } catch { el('saveState').textContent='Local storage unavailable · Save shot list to keep edits'; }
   }
-  function restore(json){
+  function restore(json,local=true){
     const doc=JSON.parse(json);
     if(!Array.isArray(doc.keys)||doc.keys.length>128) throw Error('Use a Lensbridge shot list with up to 128 keys.');
     const list=doc.keys.map((k,i)=>{
@@ -405,6 +551,8 @@ load().catch(e => console.error(e));
       if(![...el(id).options].some(o=>id==='aspect'?o.value===doc[id]:+o.value===doc[id])) throw Error('Invalid '+id);
     }
     for(const id of options) el(id).value=[...el(id).options].find(o=>id==='aspect'?o.value===doc[id]:+o.value===doc[id]).value;
+    subject=local?doc.subject||null:null;
+    subjectsMenu();
     keys=list;
     select(0);
   }
@@ -420,6 +568,9 @@ load().catch(e => console.error(e));
   }
   function controls(){
     const locked=busy||playing;
+    el('rigControls').disabled=locked||!subject;
+    el('recordPath').disabled=locked||keys.length<2;
+    for(const id of ['who','scan','useTake','camTab','castTab'])el(id).disabled=locked;
     for(const id of ['add','open','reset','releaseCam','refresh','live',...options]) el(id).disabled=locked;
     for(const id of ['copyKey','drop','prev','next','save','preview']) el(id).disabled=locked||!keys.length;
     el('undo').disabled=locked||!history.length;
@@ -429,9 +580,10 @@ load().catch(e => console.error(e));
     el('play').textContent=playing?'■ Stop':'▶ Play in game';
     el('back').disabled=busy;
     el('working').hidden=!locked;
-    if(playing)el('working').textContent='Playing in Minecraft';
+    if(playing)el('working').textContent=recording?'● Recording camera path in Minecraft':'Playing in Minecraft';
   }
   function draw(scale=span()){
+    updateSubject();
     const key=keys[selected];
     for(const id in fields) el('k-'+id).value=key?+key[id].toFixed(4):'';
     el('at').value=key?.time??'';
@@ -483,7 +635,7 @@ load().catch(e => console.error(e));
   async function frame(){
     if(!keys.length)return;
     await checkWorld();
-    const data=await send('frame',{...shot(),time:cursor}).catch(e=>{el("screen").hidden=true; throw e;});
+    const data=await send('frame',{...trackedShot(),time:cursor}).catch(e=>{el("screen").hidden=true; throw e;});
     el('still').src='data:image/jpeg;base64,'+data;
     el('blank').hidden=true;el('screen').hidden=false;
   }
@@ -527,7 +679,7 @@ load().catch(e => console.error(e));
   el('refresh').onclick=()=>task('Refreshing cameras…',refresh);
   el('live').title='Refresh the first four cameras every five seconds';
   setInterval(()=>{
-    if(el('studio').hidden||document.hidden||playing||busy||drag)return;
+    if(el('studio').hidden||!el('castPanel').hidden||document.hidden||playing||busy||drag)return;
     cameras();
     if(el('live').checked)task('Refreshing cameras…',refresh);
   },5000);
@@ -599,26 +751,45 @@ load().catch(e => console.error(e));
   el('next').onclick=()=>{const i=keys.findIndex(k=>k.time>cursor);select(i<0?keys.length-1:i);preview();};
   el('preview').onclick=preview;
   el('releaseCam').onclick=()=>task('Returning…',async()=>{await api('exit_camera');await frame();});
-  function stop(){
+  function stop(completed=false){
     if(!playing)return;
     playing=false;
-    return task('Stopping…',async()=>{await send('stop');await frame();});
+    const id=recording;recording='';
+    return task('Returning to camera…',async()=>{
+      if(id&&completed){
+        // The browser clock can finish a frame before Minecraft evaluates the last pose.
+        for(let attempt=0;attempt<10;attempt++){
+          const state=JSON.parse(await api('tripod_all'));
+          if(!state.preview||state.camera==='off')break;
+          await new Promise(resolve=>setTimeout(resolve,80));
+        }
+        const result=JSON.parse(await send('take',{take:id}));
+        take=result.keys;
+        updateSubject();
+        tell('Take ready · '+take.length+' keys');
+        el('useTake').scrollIntoView({block:'nearest'});
+      }else await send('stop');
+      await frame();
+    });
   }
   function tick(){
     if(!playing)return;
     cursor=Math.min(duration(),(performance.now()-started)/1000);clock();
-    if(cursor>=duration())stop();else requestAnimationFrame(tick);
+    if(cursor>=duration())stop(true);else requestAnimationFrame(tick);
   }
-  el('play').onclick=()=>{
-    if(playing)return stop();
+  function startPlayback(record){
+    if(playing||busy)return;
     task('Starting playback…',async()=>{
-      await checkWorld();await send('play',shot());
+      await checkWorld();
+      const result=await send('play',{...trackedShot(),record});
+      recording=record?result:'';
       playing=true;started=performance.now();requestAnimationFrame(tick);
     });
-  };
+  }
+  el('play').onclick=()=>playing?stop():startPlayback(false);
   el('render').onclick=()=>task('Exporting MP4 · Alt+Backspace in game to cancel',async()=>{
     await checkWorld();
-    video=await send('export',shot());tell(video);el('download').hidden=false;
+    video=await send('export',trackedShot());tell(video);el('download').hidden=false;
   });
   function download(blob,name){
     const a=document.createElement('a');
@@ -630,7 +801,10 @@ load().catch(e => console.error(e));
     if(!response.ok)throw Error('Open '+video+' in the game capture directory.');
     download(await response.blob(),video.split('/').pop());
   });
-  el('save').onclick=()=>download(new Blob([snapshot()],{type:'application/json'}),'lensbridge-shot.json');
+  el('save').onclick=()=>{
+    download(new Blob([JSON.stringify(shot())],{type:'application/json'}),'lensbridge-shot.json');
+    if(subject)tell('Saved keys only. Use a recorded path to keep live motion.');
+  };
   el('open').onclick=()=>el('import').click();
   el('import').onchange=async e=>{
     const file=e.target.files[0];e.target.value='';
@@ -638,18 +812,23 @@ load().catch(e => console.error(e));
     if(file.size>100000)return tell('Shot list is too large.');
     await task('Opening shot list…',async()=>{
       const previous=snapshot();
-      restore(await file.text());history.push(previous);save();draw();await frame();
+      restore(await file.text(),false);history.push(previous);save();draw();await frame();
     });
   };
-  el('reset').onclick=()=>{checkpoint();keys=[];changed(0);tell('');};
+  el('reset').onclick=()=>{checkpoint();subject=null;subjectsMenu();keys=[];changed(0);tell('');};
   el('directorMode').onclick=()=>{
     el('manager').hidden=true;el('studio').hidden=false;
+    subject=null;cast=[];take=null;subjectPanel(false);subjectsMenu();
     keys=[];history=[];storeKey='';bank='';select(0);
     task('Opening Director Mode…',async()=>{
       await checkWorld();await load();cameras();
       let draft;
       try{draft=localStorage.getItem(storeKey);}catch{}
-      if(draft){restore(draft);await frame();}
+      if(draft){
+        restore(draft);
+        if(subject){subjectPanel(true);await scan();}
+        await frame();
+      }
     });
   };
   el('back').onclick=async()=>{

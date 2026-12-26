@@ -2,6 +2,22 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.2 · Moving subjects
+
+- [x] Subject picker, identity checks, live aim, translated follow paths and autofocus.
+- [x] Hold, push, arc, orbit and rise presets produce standard editable keys.
+- [x] Capture the camera during a live take and detach its sampled path from the subject.
+- [x] Fit generated camera moves to solid-block clearance at planning time.
+- [ ] Replaying world events and reacting to obstacles during playback are separate future work.
+
+On 2026-12-26 both loaders entered and exited offline test worlds on Mesa llvmpipe OpenGL.
+On 26.4 without shaders we checked the editor, recorded a six-block flight, lost the subject
+and replayed the saved camera path. On 26.4.1 with Complementary Reimagined r5.9.3 we checked
+all five generators, an arc export, playback and manual framing. Fit reduced the garden orbit
+from 4 to 2.75 blocks in all four runs. Reloading the garden data pack logged missing
+`trade_rebalance` villager tags. The camera tests passed. These were development clients.
+Installed jars, hardware rendering, Vulkan and dedicated servers remain unverified for dev.2.
+
 ## 0.8.0-dev.1 · Director Mode
 
 - [x] Editable timed shots, six transitions, local drafts, portable JSON and in-game playback.

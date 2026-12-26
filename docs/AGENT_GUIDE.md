@@ -19,9 +19,18 @@ Adjust coordinates and angles for the actual scene. The response includes an inl
 
 The `props` tool accepts `rig` and `skin` for session-wide support and finish. Parked drones accept optional pitch and bank after yaw. Include `director` in the crew for behind-the-scenes monitor frames. Cameras near the lens are hidden to avoid shooting through a prop.
 
+### Subject tracking and camera takes
+
+With camera permission, call `director` with `action: "subjects"`. Pick the intended loaded subject from the returned array and retain its `entity`, `uuid` and `anchor` together. Use the following sequence with the same `subject` object.
+
+1. Set `mode` to `aim` (keyed positions) or `follow` (world-space displacement from the anchor). Optional `autofocus` defaults to true.
+2. Send `action: "move"` with `subject`, `style` (`hold`, `push`, `arc`, `orbit`, `rise`), `seconds`, `radius` and `bearing`. Use the returned `keys` and update the subject's `anchor` with the returned anchor. The default `fit: true` samples solid-block clearance and may reduce `radius`. Read back the actual radius. Check the path again after edits or subject movement.
+3. Pass both `keys` and `subject` to `frame`, `play` or `export`. Use `hide_player: false` for a requested shot of the local player. An unavailable subject ends tracking. Recheck identity before attaching a new subject.
+4. When authorized for live playback, `play` with `record: true` returns a take ID. After playback ends, send `action: "take"` with that ID in `take`. Use the result's `keys` without a subject to reproduce the sampled camera move. Only the most recent requested recording is retained. Stopping early invalidates that recording. This does not save or replay world state.
+
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.1 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.2 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

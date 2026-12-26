@@ -1,0 +1,167 @@
+package com.dreadedzombie.lensbridge.cinema;
+
+import com.dreadedzombie.lensbridge.DirectorCamera;
+import com.dreadedzombie.lensbridge.Game;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import org.jspecify.annotations.Nullable;
+
+/** Resolve a cast member once. All methods touching entities run on the client thread. */
+public final class SubjectTrack {
+    private final ClientLevel level;
+    private final LivingEntity entity;
+    private final Vec3 anchor;
+    private final boolean follow;
+    private final boolean autofocus;
+
+    private static boolean available(Entity e) {
+        var player = Game.mc().player;
+        return player != null && e instanceof LivingEntity && e.isAlive() && !e.isRemoved()
+                && !e.isInvisibleTo(player) && !e.isSpectator() && e.distanceToSqr(player) <= 64 * 64;
+    }
+
+    private static Vec3 center(Entity e, float pt) {
+        return e.getPosition(pt).add(0, e.getBbHeight() * .56, 0);
+    }
+
+    private static JsonArray coordinates(Vec3 p) {
+        JsonArray a = new JsonArray();
+        a.add(p.x); a.add(p.y); a.add(p.z);
+        return a;
+    }
+
+    public static JsonArray subjects() {
+        var mc = Game.mc();
+        if (mc.level == null || mc.player == null) throw new IllegalStateException("Join a world first");
+        List<Entity> nearby = new ArrayList<>();
+        for (var e : mc.level.entitiesForRendering()) {
+            if (available(e)) nearby.add(e);
+        }
+        nearby.sort(Comparator.comparingDouble(e -> e.distanceToSqr(mc.player)));
+        JsonArray cast = new JsonArray();
+        for (var e : nearby) {
+            JsonObject info = new JsonObject();
+            info.addProperty("entity", e.getId());
+            info.addProperty("uuid", e.getUUID().toString());
+            info.addProperty("self", e == mc.player);
+            info.addProperty("name", e == mc.player ? "My character" : e.getName().getString());
+            info.addProperty("distance", Math.round(e.distanceTo(mc.player) * 10) / 10.0);
+            info.add("anchor", coordinates(center(e, 1)));
+            cast.add(info);
+            if (cast.size() == 64) break;
+        }
+        return cast;
+    }
+
+    public SubjectTrack(JsonObject spec) {
+        level = Game.mc().level;
+        if (level == null || !spec.has("entity") || !spec.has("uuid")) {
+            throw new IllegalArgumentException("Choose a subject in this world first");
+        }
+        Entity chosen = level.getEntity(spec.get("entity").getAsInt());
+        if (!(chosen instanceof LivingEntity living) || !chosen.getUUID().toString().equals(spec.get("uuid").getAsString())
+                || !available(chosen)) {
+            throw new IllegalStateException("Subject unavailable. Refresh the subject list and choose again.");
+        }
+        entity = living;
+        String mode = spec.has("mode") ? spec.get("mode").getAsString() : "aim";
+        if (!mode.equals("aim") && !mode.equals("follow")) throw new IllegalArgumentException("Use aim or follow");
+        follow = mode.equals("follow");
+        autofocus = !spec.has("autofocus") || spec.get("autofocus").getAsBoolean();
+        if (follow && !spec.has("anchor")) throw new IllegalArgumentException("Follow needs the original subject anchor");
+        if (spec.has("anchor")) {
+            var a = spec.getAsJsonArray("anchor");
+            if (a.size() != 3) throw new IllegalArgumentException("Invalid subject anchor");
+            anchor = new Vec3(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble());
+            if (!(anchor.lengthSqr() <= 3 * 3e7 * 3e7)) throw new IllegalArgumentException("Invalid subject anchor");
+        } else anchor = center(entity, 1);
+    }
+
+    public boolean self() { return entity == Game.mc().player; }
+
+    public DirectorSequence.@Nullable Frame track(DirectorSequence.Frame base, float pt) {
+        if (Game.mc().level != level || level.getEntity(entity.getId()) != entity || !available(entity)) return null;
+        Vec3 aim = center(entity, pt);
+        Shot shot = base.shot();
+        Vec3 pos = follow ? shot.pos().add(aim.subtract(anchor)) : shot.pos();
+        double d = pos.distanceTo(aim);
+        if (d < .01 || Math.abs(pos.x) > 3e7 || Math.abs(pos.y) > 3e7 || Math.abs(pos.z) > 3e7) return null;
+        float[] angles = DirectorCamera.lookAt(pos, aim);
+        return new DirectorSequence.Frame(new Shot(pos, angles[0], angles[1], shot.roll(), shot.fov()),
+                autofocus ? Math.clamp(d, .2, 512) : base.focus());
+    }
+
+    /** Return ordinary editable keys. The anchor is refreshed when generating a new move. */
+    public JsonObject move(String style, double seconds, double radius, double bearing, boolean fit) {
+        if (!Double.isFinite(seconds) || seconds < .5 || seconds > 30 || !Double.isFinite(bearing)
+                || !Double.isFinite(radius) || radius < 1 || radius > 32) {
+            throw new IllegalArgumentException("Use 0.5–30 seconds, a 1–32 block radius and a finite bearing");
+        }
+        int intervals = switch (style) {
+            case "orbit" -> 8;
+            case "arc" -> 4;
+            case "rise", "push", "hold" -> 1;
+            default -> throw new IllegalArgumentException("Unknown move");
+        };
+        Vec3 aim = center(entity, 1);
+        JsonArray keys = path(style, intervals, aim, seconds, radius, bearing);
+        if (fit) {
+            double safe = clearance(new DirectorSequence(keys), aim, radius, intervals);
+            if (safe < radius) {
+                radius = Math.floor(safe * 4) / 4;
+                if (radius < 1) throw new IllegalArgumentException("No clear shot. Change the angle or move to an open area.");
+                keys = path(style, intervals, aim, seconds, radius, bearing);
+            }
+        }
+        JsonObject result = new JsonObject();
+        result.add("keys", keys);
+        result.add("anchor", coordinates(aim));
+        result.addProperty("radius", radius);
+        return result;
+    }
+
+    // Generated paths scale about the subject. Shortening all rays by the same fraction
+    // preserves the shape, even between the spline keys. Never change user-edited keys.
+    private double clearance(DirectorSequence path, Vec3 aim, double radius, int intervals) {
+        int samples = Math.max(12, (int)Math.ceil(radius * intervals * 4));
+        double limit = radius;
+        for (int i = 0; i <= samples; i++) {
+            Vec3 position = path.at(path.duration() * i / samples).shot().pos();
+            Vec3 delta = position.subtract(aim);
+            double distance = delta.length();
+            Vec3 end = position.add(delta.scale(.30 / distance));
+            HitResult hit = level.clip(new ClipContext(aim, end, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, CollisionContext.empty()));
+            if (hit.getType() == HitResult.Type.BLOCK) {
+                double clear = aim.distanceTo(hit.getLocation()) - .30;
+                limit = Math.min(limit, radius * clear / distance);
+            }
+        }
+        return limit;
+    }
+
+    private static JsonArray path(String style, int intervals, Vec3 aim, double seconds, double radius, double bearing) {
+        JsonArray keys = new JsonArray();
+        for (int i = 0; i <= intervals; i++) {
+            double u = (double)i / intervals;
+            double angle = Math.toRadians(bearing + (style.equals("orbit") ? 360 : style.equals("arc") ? 120 : 0) * u);
+            double distance = radius * (style.equals("push") ? 1 - .54 * u : 1);
+            double lift = style.equals("rise") ? radius * (.05 + u) : radius * .20;
+            Vec3 pos = aim.add(-Math.sin(angle) * distance, lift, Math.cos(angle) * distance);
+            float[] look = DirectorCamera.lookAt(pos, aim);
+            var frame = new DirectorSequence.Frame(new Shot(pos, look[0], look[1], 0, 48), pos.distanceTo(aim));
+            keys.add(DirectorSequence.key(frame, seconds * u, intervals > 1 ? "spline" : "smooth"));
+        }
+        return keys;
+    }
+}
