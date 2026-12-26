@@ -6,6 +6,17 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ## Director Mode in the 0.8 preview
 
+### Scene replay
+
+Only record when authorized to advance the private world. Require camera and control access and `/tick` permission. Stage the action within 32 blocks of the player. Leave the player in their own view and keep the game unpaused. A frozen world is fine. Real simulation steps happen even if a recording later fails.
+
+- Inspect `director {"action":"scene_info"}` first. An empty object means no take. A successful `director {"action":"record_scene","seconds":4,"fps":24}` replaces the last take and returns `id`, `fps`, `frames`, `actors` and `poses`. Stay within 1–60 fps, 0.5–30 seconds, 2–720 frames, 24 actors and 12,000 poses.
+- Add `replay` with the exact returned ID to `frame` or `export` alongside ordinary keys or shots. Optional `inFrame` is zero-based. With `reverse:true` it defaults to the final sample. Source index is the in point plus or minus `floor(time × source fps)`. The monitor holds the nearest endpoint. Exports reject overruns before opening a video. Both sides of a transition share one source sample. Replay holds the world clock, overriding `speed`.
+- Reuse a recorded mob's live binding for tracking while it remains available. Use detached keys for vanished actors. Mobs, item drops and projectiles are visual samples only. Players, particles, terrain changes and audio are excluded. The server stays at its current state. Live `play` does not accept a replay.
+- Discard your own take with `director {"action":"discard_scene","replay":"<id>"}` when finished. Reloading resources or leaving the world expires it. Never treat a replay ID as portable.
+
+### Camera views and exports
+
 Use `director` with `action: "view"` to inspect the visible pose. Only use a player angle when explicitly requested. Compose with independent world coordinates or saved tripod poses. Release active free cameras before requesting a frame. A small request for a stationary scene looks like this.
 
 ```json
@@ -62,7 +73,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.6 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.7 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

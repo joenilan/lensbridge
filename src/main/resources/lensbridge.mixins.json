@@ -10,6 +10,7 @@
     "ParticleEngineMixin",
     "DisplayAccessor",
     "EntityRenderDispatcherMixin",
+    "LevelExtractorMixin",
     "GameRendererMixin",
     "ItemDisplayAccessor",
     "KeyMappingAccessor",

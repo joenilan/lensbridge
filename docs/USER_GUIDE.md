@@ -151,6 +151,20 @@ Transitions use 2 frames up to the length of the incoming shot. Shortening a sho
 
 A film supports up to 24 shots with 1–128 keys each, at most 300 seconds and 7,200 frames. An MP4 needs at least two frames. Lensbridge stops the capture if an active subject disappears.
 
+### Record and refilm a scene
+
+Use **Director Mode → Replay** to catch a short action once and try different camera moves. This requires a private singleplayer world, camera and control access, and permission to use `/tick`. Use a test set or a copy of your world. Recording advances the actual world at normal simulation speed, even from a frozen start. Cancelling cannot undo ticks already spent.
+
+1. Place yourself within 32 blocks of the action. Release any active camera. Choose a frame rate, open **Replay**, set the duration and click **Record scene**. Four seconds at 24 fps gives 96 frames numbered 0 through 95. The recording can take longer than four seconds to finish.
+2. Add a camera move or select a recorded mob under **Subjects**. With **Use replay** on, drag **In frame** or enter a frame number. The monitor shows the start of the move at that point. Scrub the camera timeline to advance through the action. **Reverse** starts at the opposite end and runs the actors backwards while the camera moves forwards.
+3. Choose **Fit shot** to retime the current move to the remaining source frames at the recording rate. For example, starting at frame 51 leaves 45 frames. The monitor holds the end pose if you scrub too far. To export, fit the shot or shorten the film to stay inside the recording.
+4. Use **Export MP4**. Change angles and export again, or add shots to **Film**. The whole film shares one replay timeline across cuts and dissolves. The world holds still during each preview and export, then returns to its previous running or frozen state. It can advance normally **between** captures. Disable **Use replay** to switch back to live action and in-game playback.
+5. Export before leaving. Lensbridge keeps one recording in memory. **Discard**, leaving the world or reloading resources clears it. Shot and film files store the camera edit only.
+
+A scene holds visible mobs, dropped items and projectiles, including actors outside the original camera view. Players, particles, terrain, weather, sound and shader effects are outside the recording. The current world supplies the backdrop and other actors. Aim and Follow require a recorded mob still available in the world. Use an independent camera for a subject that has disappeared.
+
+Limits are 0.5–30 seconds, 2–720 frames, 24 distinct actors and 12,000 total poses. For a busy set, move away from extra actors or use a shorter take.
+
 ### Set the world speed
 
 **Sync · 1×** gives you normal motion in private singleplayer with permission to use `/tick`. For example, four seconds at 24 fps produces 96 frames. The world and particles advance 80 ticks. Each frame uses the matching camera time and interpolated pose. Extra rendering time and the eight samples of a wide lens add no simulation ticks.
