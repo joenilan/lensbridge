@@ -9,6 +9,7 @@
     "ClientPacketListenerMixin",
     "DynamicFpsMixin",
     "DeltaTrackerTimerMixin",
+    "ParticleEngineMixin",
     "DisplayAccessor",
     "EntityRenderDispatcherMixin",
     "GameRendererMixin",

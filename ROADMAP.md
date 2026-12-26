@@ -2,6 +2,23 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.3 · Frame-synchronized Director exports
+
+- [x] Match world steps and client particle ticks to the MP4 frame clock in private singleplayer. Interpolate tick-driven animation between steps.
+- [x] Keep one simulation instant across lens samples and restore the original freeze setting.
+- [x] Add slow motion, fast motion, hold and an explicit Live mode. Show the tick budget before exporting.
+- [ ] World replay, player movement independent of vanilla freeze rules, and shader-specific clocks remain separate work.
+
+On 2026-12-26 the [timing check](docs/DIRECTOR_SYNC_CHECK.md) ran in offline
+development clients on Mesa llvmpipe OpenGL. Fabric 26.4 exported the garden flight at
+24 fps. Four seconds at 1× took 35 seconds to render and produced 96 frames, 80 server
+ticks, 80 particle updates and a dropped diamond aged 80 ticks. NeoForge 26.4
+passed the eight-sample lens and lost-subject recovery checks. With Complementary
+Reimagined r5.9.3 on 26.4.1, Fabric at 8 fps and NeoForge at 4 fps both advanced
+25 ticks at 1× and 13 at ½× during a 1.25-second arc. The test garden reload still
+logged missing `trade_rebalance` tags. Installed jars, physical GPUs, Vulkan and
+dedicated servers were not tested for this preview.
+
 ## 0.8.0-dev.2 · Moving subjects
 
 - [x] Subject picker, identity checks, live aim, translated follow paths and autofocus.

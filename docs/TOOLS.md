@@ -1,4 +1,4 @@
-# Lensbridge 0.8.0-dev.2 tool reference for the Fabric preview on Minecraft 26.4 and 26.4.1
+# Lensbridge 0.8.0-dev.3 tool reference for the Fabric preview on Minecraft 26.4 and 26.4.1
 
 *Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
@@ -207,7 +207,7 @@ Camera props for behind-the-scenes shots: visible models of the tripods (camera 
 
 ### `director`
 
-Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. The world keeps running. The monitor and export support lens sampling. Stop playback before editing.
+Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. Export synchronizes private singleplayer worlds with /tick permission by default. The monitor and export support lens sampling. Stop playback before editing.
 
 | Argument | Type | Required | Notes |
 |---|---|---|---|
@@ -224,6 +224,7 @@ Director Mode. Read the visible pose, monitor a frame, play in game, stop playba
 | `time` | number |  | Playhead in seconds for frame |
 | `aspect` | string |  | native / 16:9 / 2.39:1 / 4:3 / 1:1 / 9:16 |
 | `aperture` | number |  | Lens radius in blocks, 0–0.25. Nonzero uses eight views per frame. Best for still scenes. |
+| `speed` | number |  | Export world speed relative to the camera: 1 (default), 0.25, 0.5, 2, 4 or 0 (hold). Private singleplayer with /tick only. -1 = Live, no clock control. |
 | `fps` | integer |  | 1–60 for export, maximum 7200 frames |
 | `name` | string |  | Export file prefix |
 | `hide_player` | boolean |  | Leave your own character out of the picture: model, held items, armour, cape, name tag, shadow and first-person hand. Shown again when the capture ends, even if it fails. Default: the config's hidePlayerInCaptures (false). |
