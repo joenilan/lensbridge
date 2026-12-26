@@ -23,6 +23,9 @@ public final class SubjectTrack {
     private final Vec3 anchor;
     private final boolean follow;
     private final boolean autofocus;
+    private final boolean avoid;
+    private final int framing;
+    private final double aspect;
 
     private static boolean available(Entity e) {
         var player = Game.mc().player;
@@ -63,7 +66,17 @@ public final class SubjectTrack {
         return cast;
     }
 
-    public SubjectTrack(JsonObject spec) {
+    public SubjectTrack(JsonObject spec) { this(spec, 0); }
+
+    public SubjectTrack(JsonObject spec, double aspect) {
+        this.aspect = aspect;
+        avoid = spec.has("avoid") && spec.get("avoid").getAsBoolean();
+        framing = switch (spec.has("framing") ? spec.get("framing").getAsString() : "center") {
+            case "left" -> -1;
+            case "right" -> 1;
+            case "center" -> 0;
+            default -> throw new IllegalArgumentException("Use left, center or right framing");
+        };
         level = Game.mc().level;
         if (level == null || !spec.has("entity") || !spec.has("uuid")) {
             throw new IllegalArgumentException("Choose a subject in this world first");
@@ -96,9 +109,22 @@ public final class SubjectTrack {
         Vec3 pos = follow ? shot.pos().add(aim.subtract(anchor)) : shot.pos();
         double d = pos.distanceTo(aim);
         if (d < .01 || Math.abs(pos.x) > 3e7 || Math.abs(pos.y) > 3e7 || Math.abs(pos.z) > 3e7) return null;
+        if (avoid) {
+            if (d > 64) return null;
+            pos = TrackingRig.clear(aim, pos, box -> level.getBlockCollisionsFromContext(CollisionContext.empty(), box));
+            d = pos.distanceTo(aim);
+            if (d < .20) return null;
+        }
         float[] angles = DirectorCamera.lookAt(pos, aim);
-        return new DirectorSequence.Frame(new Shot(pos, angles[0], angles[1], shot.roll(), shot.fov()),
-                autofocus ? Math.clamp(d, .2, 512) : base.focus());
+        Shot view = new Shot(pos, angles[0], angles[1], shot.roll(), shot.fov());
+        if (framing != 0) {
+            var window = Game.mc().getWindow();
+            double nativeAspect = (double)window.getWidth() / Math.max(1, window.getHeight());
+            view = TrackingRig.frame(view, framing, aspect == 0 ? nativeAspect : Math.min(aspect, nativeAspect));
+            // Focus is measured along the new optical axis.
+            d = aim.subtract(pos).dot(Vec3.directionFromRotation(view.pitch(), view.yaw()));
+        }
+        return new DirectorSequence.Frame(view, autofocus ? Math.clamp(d, .2, 512) : base.focus());
     }
 
     /** Return ordinary editable keys. The anchor is refreshed when generating a new move. */

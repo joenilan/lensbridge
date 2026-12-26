@@ -76,7 +76,9 @@ public final class DirectorSequence implements CameraProgram {
     }
 
     /** Build on the client thread so subject IDs are resolved in one world snapshot. */
-    public DirectorSequence(JsonArray shots, int fps) {
+    public DirectorSequence(JsonArray shots, int fps) { this(shots, fps, 0); }
+
+    public DirectorSequence(JsonArray shots, int fps, double aspect) {
         subject = null;
         if (shots.isEmpty() || shots.size() > 24 || fps < 1 || fps > 60) {
             throw new IllegalArgumentException("Use 1–24 shots and 1–60 fps");
@@ -89,7 +91,7 @@ public final class DirectorSequence implements CameraProgram {
                 throw new IllegalArgumentException("Use whole frames, at most 7200 frames and 300 seconds in total");
             }
             if (!doc.has("keys") || doc.has("shots")) throw new IllegalArgumentException("Each shot needs a key list");
-            SubjectTrack track = doc.has("subject") ? new SubjectTrack(doc.getAsJsonObject("subject")) : null;
+            SubjectTrack track = doc.has("subject") ? new SubjectTrack(doc.getAsJsonObject("subject"), aspect) : null;
             var move = new DirectorSequence(doc.getAsJsonArray("keys"), track);
             String type = "cut";
             int span = 0;

@@ -36,7 +36,7 @@ final class DirectorTools {
         server.register(new Tool("director", "Director Mode. Read the visible pose, monitor a frame, play in game, stop playback or export an MP4. "
                 + "Export synchronizes private singleplayer worlds with /tick permission by default. The monitor and export support lens sampling. Stop playback before editing.",
                 new Tool.Schema().req("action","string","view | subjects | move | frame | play | stop | take | export")
-                        .prop("subject","object","From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true). Use hide_player=false for yourself.")
+                        .prop("subject","object","From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself.")
                         .prop("style","string","Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor.")
                         .prop("seconds","number","Move duration 0.5–30, default 4")
                         .prop("radius","number","Move distance 1–32 blocks, default 5")
@@ -108,13 +108,22 @@ final class DirectorTools {
         if (film && (a.has("keys") || a.has("subject") || a.bool("record", false))) {
             throw new IllegalArgumentException("Put keys and optional tracking inside each shot. Record individual moves before editing.");
         }
+        double aspect = switch (a.str("aspect","native")) {
+            case "native" -> 0;
+            case "16:9" -> 16.0/9;
+            case "2.39:1" -> 2.39;
+            case "1:1" -> 1;
+            case "4:3" -> 4.0/3;
+            case "9:16" -> 9.0/16;
+            default -> throw new IllegalArgumentException("Unknown aspect ratio");
+        };
         DirectorSequence sequence = Game.call(() -> {
             if (Game.mc().level != level) throw new IllegalStateException("World changed");
             if (film) {
                 if (a.num("fps",24) != fps) throw new IllegalArgumentException("Use a whole frame rate");
-                return new DirectorSequence(a.arr("shots"), fps);
+                return new DirectorSequence(a.arr("shots"), fps, aspect);
             }
-            return new DirectorSequence(a.arr("keys"), a.has("subject") ? new SubjectTrack(a.obj("subject")) : null);
+            return new DirectorSequence(a.arr("keys"), a.has("subject") ? new SubjectTrack(a.obj("subject"), aspect) : null);
         });
         if (action.equals("play")) {
             if (sequence.duration() == 0) throw new IllegalArgumentException("Add a second key for playback");
@@ -137,15 +146,6 @@ final class DirectorTools {
         if (exporting && (fps < 1 || fps > 60 || frames < 2 || frames > 7200)) {
             throw new IllegalArgumentException("Choose 1–60 fps and a duration of 2–7200 frames.");
         }
-        double aspect = switch (a.str("aspect","native")) {
-            case "native" -> 0;
-            case "16:9" -> 16.0/9;
-            case "2.39:1" -> 2.39;
-            case "1:1" -> 1;
-            case "4:3" -> 4.0/3;
-            case "9:16" -> 9.0/16;
-            default -> throw new IllegalArgumentException("Unknown aspect ratio");
-        };
         Capture.lock();
         try {
             boolean hud = Game.call(() -> {
@@ -252,7 +252,7 @@ final class DirectorTools {
                 DirectorCamera.manualTime = time;
             });
             try (NativeImage source = Capture.grabImage(sample == 0 ? 3 : 2)) {
-                if (DirectorCamera.program != sequence) throw new IllegalStateException("Subject lost or camera interrupted");
+                if (DirectorCamera.program != sequence) throw new IllegalStateException("Subject lost, camera interrupted or no clear view within 64 blocks");
                 int w = source.getWidth(), h = source.getHeight();
                 if (sample == 0) {
                     width = (aspect == 0 ? w : Math.min(w, (int)Math.round(h*aspect))) & ~1;

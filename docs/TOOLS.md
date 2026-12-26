@@ -1,4 +1,4 @@
-# Lensbridge 0.8.0-dev.5 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1
+# Lensbridge 0.8.0-dev.6 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1
 
 *Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 
@@ -212,7 +212,7 @@ Director Mode. Read the visible pose, monitor a frame, play in game, stop playba
 | Argument | Type | Required | Notes |
 |---|---|---|---|
 | `action` | string | yes | view / subjects / move / frame / play / stop / take / export |
-| `subject` | object |  | From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true). Use hide_player=false for yourself. |
+| `subject` | object |  | From subjects: entity, uuid, mode (aim or follow), anchor [x,y,z] for follow, autofocus (default true), avoid (dynamic block clearance, default false, up to 64 blocks), framing (left, center or right, default center). Use hide_player=false for yourself. |
 | `style` | string |  | Move preset: orbit, arc, rise, push or hold. Returns keys and a new subject anchor. |
 | `seconds` | number |  | Move duration 0.5–30, default 4 |
 | `radius` | number |  | Move distance 1–32 blocks, default 5 |

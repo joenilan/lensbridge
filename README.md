@@ -49,7 +49,7 @@ The rest of this file is the technical overview.
 
 Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
 
-**Subjects** can keep a moving animal, character or mob in frame. Aim pans from your keys. Follow moves the entire path alongside the subject. Start with an orbit, arc, push-in, rise or hold, then adjust the keys. Record a camera take to keep the motion for another pass. [How to film a moving subject](docs/USER_GUIDE.md#film-a-moving-subject).
+**Subjects** can keep a moving animal, character or mob in frame. Aim pans from your keys. Follow moves the entire path alongside the subject. Choose the left or right third to leave space ahead, or enable **Avoid obstacles** to move in as a post or wall comes between you and the action. Start with an orbit, arc, push-in, rise or hold, then adjust the keys. Record a camera take to keep the motion for another pass. [How to film a moving subject](docs/USER_GUIDE.md#film-a-moving-subject).
 
 **Film** joins up to 24 shots in Director Mode. Build a filmstrip from the scene, drag the shot edges and preview a dissolve, a dip to black or white, or a camera glide before exporting one MP4. You can cut from a wide shot to a tracked close-up and back without restarting the action. [Assemble a film](docs/USER_GUIDE.md#assemble-a-film).
 
@@ -57,7 +57,7 @@ Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to 
 
 The Camera Manager also offers three equipment finishes, a wheeled dolly and a counterweighted jib. The drone has a separate gimbal and four spinning rotors. All equipment is client-side.
 
-This branch builds **0.8.0-dev.5**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+This branch builds **0.8.0-dev.6**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
 
 ## Install
 

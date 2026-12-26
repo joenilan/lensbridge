@@ -2,15 +2,28 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.0-dev.6 · Tracking and choreography
+
+- [x] Check block clearance for each tracked view. Move closer as an obstacle approaches and return to the authored distance without changing the keys.
+- [x] Place a tracked subject on either horizontal third of a level shot. Preserve the choice in local drafts, films, undo and camera takes.
+- [x] Fix Fabric camera projection so the selected field of view reaches the projection matrix. Leave camera restoration on the player’s own lens.
+- [x] Coordinate up to eight tagged bees from one data pack with separate paths and start delays.
+- [x] Give private test world creation its minute-long wait during initial generation. Keep the default ten-second wait for other game calls.
+- [ ] Add automatic lead room and multi-subject framing, then extend the set tools to other creatures, actions and lighting.
+
+On 2026-12-26, offline Fabric and NeoForge 26.4 both passed direction, undo, draft and mobile controls. On both, landmark matching put the frame center at 33.3% and 66.7% after reframing, and changing the field of view from 72 to 32 degrees gave 2.534× magnification. Matched Fabric shots with and without avoidance each exported 96 frames and advanced the world and particles by 80 ticks. The post obscured the subject at F56 only with avoidance off.
+
+The two-bee edit reached both endpoints after 80 world and particle ticks on NeoForge 26.4 (96 frames at 24 fps) and Fabric 26.4.1 with Sodium, Iris, Dynamic FPS and Complementary Reimagined r5.9.3 (80 frames at 20 fps). An initial world creation timed out before the timeout change. One shader run lost its private X display after 49 frames. The new display at 640×360 completed the whole run. All disposable sets were removed. These software OpenGL development runs did not test installed jars, dedicated servers, Vulkan or physical GPUs. NeoForge 26.4.1 was not rerun for dev.6.
+
 ## 0.8.0-dev.5 · Editing and flight
 
 - [x] Add incoming dissolves, black and white dips and smooth camera glides. Step through transitions and export without changing the world clock.
 - [x] Build thumbnails from real camera samples, show cut positions and drag shot lengths and transition handles. Keep edits portable and undoable.
 - [x] Provide a source tool for staging one bee on a timed path with natural wing animation.
-- [ ] Improve camera composition, continuous obstacle avoidance and tracking.
+- [x] Add horizontal thirds and continuous block avoidance for tracked shots in dev.6.
 - [ ] Record and rewind world action for repeat takes from other angles.
 - [ ] Add motion blur, graded colour, exposure, letterboxing and richer focus pulls.
-- [ ] Extend choreography to multiple actors, actions, weather and lighting.
+- [ ] Extend the multi-bee choreography to other actors, actions, weather and lighting.
 - [ ] Mix synchronized game audio, ambience, narration and supplied music with waveform tracks in the editor.
 
 Production target: film a nature short with fireflies at dusk, moths at lanterns, a mantis in foliage and drifting particles.
@@ -55,7 +68,7 @@ dedicated servers were not tested for this preview.
 - [x] Hold, push, arc, orbit and rise presets produce standard editable keys.
 - [x] Capture the camera during a live take and detach its sampled path from the subject.
 - [x] Fit generated camera moves to solid-block clearance at planning time.
-- [ ] Replaying world events and reacting to obstacles during playback are separate future work.
+- [ ] Replay world events. Tracked shots gained obstacle checks in dev.6.
 
 On 2026-12-26 both loaders entered and exited offline test worlds on Mesa llvmpipe OpenGL.
 On 26.4 without shaders we checked the editor, recorded a six-block flight, lost the subject
