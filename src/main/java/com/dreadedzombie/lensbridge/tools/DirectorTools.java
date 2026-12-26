@@ -17,6 +17,7 @@ import com.dreadedzombie.lensbridge.mcp.Tool.Result;
 import com.dreadedzombie.lensbridge.cinema.ColorGrade;
 import com.dreadedzombie.lensbridge.cinema.Exposure;
 import com.dreadedzombie.lensbridge.cinema.Atmosphere;
+import com.dreadedzombie.lensbridge.cinema.Effects;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
@@ -56,6 +57,7 @@ final class DirectorTools {
                         .prop("keys","array","1–128 keys with time in seconds from 0, x/y/z, yaw/pitch/roll, fov, focus in blocks and outgoing ease (smooth, spline, linear, in, out, cut)")
                         .prop("time","number","Playhead in seconds for frame")
                         .prop("aspect","string","native | 16:9 | 2.39:1 | 4:3 | 1:1 | 9:16")
+                        .prop("effects","array","Optional 1–8 world-space effects for frame/export in a private singleplayer Overworld. Each needs kind (pollen, fireflies, embers, shafts or mist) and x,y,z base. Optional radius and height 0.1–16 blocks (3), strength 0–1 (1), rate 0–4 (1), integer seed 0–65535 (1), from/to 0–1 of output duration (0/1).")
                         .prop("atmosphere","array","Optional global sky track for frame/export in a private singleplayer Overworld. 1–24 keys {at,day,rain?,fog?,light?,ease?}. Positions start at 0 and strictly increase through 1 across the shot or film. Day ticks 0–23999, shortest arc. Rain and fog 0–1, light 0.2–1.5. Ease smooth, linear or hold. Visual only. Shader packs may replace effects.")
                         .prop("shutter","number","Replay only, frame/export. 0–360 degrees, default 0. Four time samples per frame or lensSamples joint samples with aperture. Opens at the output timestamp. Use a high recording fps for moving actors.")
                         .prop("lensSamples","integer","Views per open aperture, 8 (default) or 32 for smoother defocus. Ignored at pinhole.")
@@ -125,6 +127,10 @@ final class DirectorTools {
         if (a.has("atmosphere") && (!a.json().get("atmosphere").isJsonArray()
                 || (!action.equals("frame") && !action.equals("export"))))
             throw new IllegalArgumentException("Use an atmosphere array with frame or export.");
+        if (a.has("effects") && (!a.json().get("effects").isJsonArray()
+                || (!action.equals("frame") && !action.equals("export"))))
+            throw new IllegalArgumentException("Use an effects array with frame or export.");
+        var effects = a.has("effects") ? new Effects(a.arr("effects")) : null;
         var sky = a.has("atmosphere") ? new Atmosphere(a.arr("atmosphere")) : null;
         double radius = a.num("aperture",0);
         if (!Double.isFinite(radius) || radius < 0 || radius > .25) throw new IllegalArgumentException("Invalid lens radius");
@@ -206,7 +212,7 @@ final class DirectorTools {
                     if (sequence.filmsSelf() && Capture.hidingPlayer()) {
                         throw new IllegalArgumentException("To film your character, set hide_player to false");
                     }
-                    if (sky != null) StudioSky.begin(level,sequence,sky);
+                    if (sky != null || effects != null) StudioSky.begin(level,sequence,sky,effects);
                     if (replay) {
                         boolean reverse = a.bool("reverse", false);
                         Integer start = a.has("inFrame") ? a.i("inFrame", 0) : null;

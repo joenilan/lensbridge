@@ -4,6 +4,7 @@ import com.dreadedzombie.lensbridge.DirectorCamera;
 import com.dreadedzombie.lensbridge.Game;
 import com.dreadedzombie.lensbridge.Policy;
 import com.dreadedzombie.lensbridge.cinema.Atmosphere;
+import com.dreadedzombie.lensbridge.cinema.Effects;
 import com.dreadedzombie.lensbridge.cinema.DirectorSequence;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -25,17 +26,20 @@ public final class StudioSky implements ClockInstance {
     private static volatile @Nullable StudioSky pending;
     public final ClientLevel level;
     private final DirectorSequence owner;
-    private final Atmosphere track;
+    private final @Nullable Atmosphere track;
+    private final @Nullable Effects effects;
+    private double outputTime;
     private final Timeline daylight;
     private final Map<EnvironmentAttribute<?>,Object> values = new IdentityHashMap<>();
     public Atmosphere.Sky sky;
     public double weatherTicks;
 
-    private StudioSky(ClientLevel level, DirectorSequence owner, Atmosphere track) {
+    private StudioSky(ClientLevel level, DirectorSequence owner, @Nullable Atmosphere track, @Nullable Effects effects) {
         this.level = level;
         this.owner = owner;
         this.track = track;
-        this.sky = track.at(0);
+        this.effects = effects;
+        this.sky = track == null ? new Atmosphere.Sky(0,0,0,1) : track.at(0);
         daylight = level.registryAccess().lookupOrThrow(Registries.TIMELINE).getValueOrThrow(Timelines.OVERWORLD_DAY);
     }
 
@@ -44,18 +48,19 @@ public final class StudioSky implements ClockInstance {
     public float rate() { return 0; }
     public boolean isPaused() { return true; }
 
-    static void begin(ClientLevel level, DirectorSequence sequence, Atmosphere track) {
+    static void begin(ClientLevel level, DirectorSequence sequence, @Nullable Atmosphere track, @Nullable Effects effects) {
         var server = Game.mc().getSingleplayerServer();
         Policy.requireControl("Studio atmosphere");
         if (server == null || server.isPublished() || level.dimension() != Level.OVERWORLD)
-            throw new IllegalStateException("Atmosphere needs a private singleplayer Overworld.");
-        pending = new StudioSky(level,sequence,track);
+            throw new IllegalStateException("Sky and effects need a private singleplayer Overworld.");
+        pending = new StudioSky(level,sequence,track,effects);
     }
 
     static void seek(DirectorSequence sequence, double seconds) {
         var s = pending;
         if (s == null || s.owner != sequence) return;
-        s.sky = s.track.at(sequence.duration() == 0 ? 0 : seconds/sequence.duration());
+        s.outputTime = seconds;
+        if (s.track != null) s.sky = s.track.at(sequence.duration() == 0 ? 0 : seconds/sequence.duration());
         s.weatherTicks = seconds*20;
         s.values.clear();
     }
@@ -76,7 +81,19 @@ public final class StudioSky implements ClockInstance {
         try { draw.run(); } finally { RENDER.remove(); }
     }
 
-    public static @Nullable StudioSky current() { return pending == null ? null : RENDER.get(); }
+    public static @Nullable StudioSky current() {
+        var s = pending == null ? null : RENDER.get();
+        return s == null || s.track == null ? null : s;
+    }
+
+    static @Nullable StudioSky effectsScope() {
+        var s = pending == null ? null : RENDER.get();
+        return s == null || s.effects == null ? null : s;
+    }
+
+    void sampleEffects(Effects.Sink sink) {
+        if (effects != null) effects.sample(outputTime,owner.duration(),sink);
+    }
 
     public Object visual(EnvironmentAttribute<?> key, Object original) {
         if (key != SKY_COLOR && key != CLOUD_COLOR && key != FOG_COLOR && key != SUN_ANGLE && key != MOON_ANGLE

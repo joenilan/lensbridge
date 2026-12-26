@@ -313,6 +313,21 @@
  #skyRail{padding:0 11px}
  #studio #skyDesk .bar{gap:5px}
 }
+#skyTabs{display:flex;gap:5px;padding-top:10px}
+#skyTabs button{flex:1}
+#studio #skySide :is(#skyTabs,#fxPanel) button[aria-pressed=true]{color:var(--hot);border-color:var(--hot)}
+#studio #fxPanel .bar{gap:6px;flex-wrap:nowrap}
+#fxTypes{display:flex;gap:5px;flex-wrap:wrap}
+#studio #fxTypes button{border-left:3px solid var(--tint);font-size:12px;padding:7px}
+#studio #fxList{flex:1;min-width:0;width:0}
+.fxRow{display:flex;gap:6px;align-items:end;margin-bottom:10px}
+#fxPanel .fxRow label{min-width:0;flex:1;margin:0}
+#studio #fxPanel input[type=number]{margin-top:4px;width:100%;height:33px;min-width:0;padding:4px 6px;display:block}
+#studio #fxPanel input:invalid{border-color:#ef8767}
+#fxHelp{display:block;line-height:1.5;clear:both}
+#fxBand{height:8px;position:relative;margin:7px 8px;background:#30343c;border-radius:4px}
+#fxBand i{position:absolute;height:100%;background:#ffc582;border-radius:4px}
+#skySide{min-width:0}
 </style>
 </head>
 <body>
@@ -344,7 +359,7 @@
       <circle cx="16" cy="16" r="14"/><path d="M6 6l15 0L11 24M30 16L22 29 12 11M6 26L2 15 9 4m-7 12L10 3l10 18M26 26H11l10-18M26 6l4 10-6 11M4 11h19m5 10H9"/>
     </svg>
     <b>Lensbridge</b><span class="sub">Director Mode</span><span class="spacer"></span>
-    <button id="skyButton" aria-pressed="false" aria-haspopup="dialog">Sky</button>
+    <button id="skyButton" aria-pressed="false" aria-haspopup="dialog">Sky &amp; FX</button>
     <button id="sceneButton" aria-pressed="false" aria-controls="replayPanel">Replay</button>
     <button id="filmMode" aria-pressed="false">Film · 0</button>
     <span id="feedback" role="status"></span><button id="download" hidden>Save video</button>
@@ -440,15 +455,32 @@
           <div id="skyRail">
             <div class="bar"><output id="skyFrame"></output><span class="spacer"></span><button id="skyDrop">Remove key</button><button id="skyAdd">＋ Add key</button></div>
             <div id="skyStrip"><div id="skyMarks"></div><div id="skyPin"></div></div>
+            <div id="fxBand" hidden><i></i></div>
             <input id="skySeek" type="range" min="0" max="1000" step="1" aria-label="Atmosphere playhead">
           </div>
         </div>
         <div id="skySide">
+          <div id="skyTabs"><button id="skyTab">Sky</button><button id="fxTab">Effects</button></div>
+          <div id="fxPanel" hidden>
+            <div class="bar"><strong>World effects</strong><span class="spacer"></span><button id="fxBypass" aria-pressed="false">Bypass</button></div>
+            <div id="fxTypes"></div>
+            <div class="bar"><select aria-label="Selected effect" id="fxList"></select><button id="fxRemove">Remove</button></div>
+            <div id="fxParams">
+              <div class="fxRow"><label>Depth<input id="fxDepth" type="number" value="6" min=".5" max="64" step=".5"></label><button id="fxPlace">Place ahead of first key</button></div>
+              <div class="fxRow" id="fxXYZ"></div>
+              <div class="fxRow" id="fxBounds"></div>
+              <div id="fxMix"></div>
+              <div class="fxRow" id="fxTime"></div>
+            </div>
+            <small id="fxHelp"></small>
+          </div>
+          <div id="skyPanel">
           <div class="bar"><strong>Light &amp; weather</strong><span class="spacer"></span><button id="skyOff">Use world</button></div>
           <div id="skyPresets"></div>
           <div id="skyDials"></div>
           <label>To next key <select id="skyEase"><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="hold">Hold</option></select></label>
           <small id="skyTip"></small>
+          </div>
         </div>
       </div>
     </fieldset>
@@ -841,7 +873,7 @@ load().catch(e => console.error(e));
     if(usingReplay && (action==='frame'||action==='export')){
       extra={...extra,...replaySettings(),shutter:+el('shutter').value};
     }
-    if(action==='play')delete extra.atmosphere;
+    if(action==='play'){delete extra.atmosphere;delete extra.effects;}
     return api('director',{action,...extra});
   };
   function replayControls(locked){
@@ -1067,9 +1099,113 @@ load().catch(e => console.error(e));
   };
 
   // Like aspect and frame rate, one atmosphere spans the entire output.
+  let effects=[],fxDraft=[],fxIndex=0,fxMuted=false;
+  const fxKinds={
+    pollen:['Pollen','#ffd47a',3,3], fireflies:['Fireflies','#daf998',3,2],
+    embers:['Embers','#ff8054',.7,2.5], mist:['Mist','#aec6ed',3,.8], shafts:['Shafts','#ffe8c4',2,6]
+  };
+  const fxFields={
+    x:['X',-30000000,30000000],y:['Base Y',-2048,2048],z:['Z',-30000000,30000000],
+    radius:['Radius',.1,16,3],height:['Height',.1,16,3],seed:['Seed',0,65535,1],
+    strength:['Strength',0,1,1],rate:['Speed',0,4,1],from:['Start %',0,1,0],to:['End %',0,1,1]
+  };
+  function readEffects(items){
+    if(items===undefined)return [];
+    const bad=()=>{throw Error('Use 1–8 valid world effects with a start before the end.');};
+    if(!Array.isArray(items)||!items.length||items.length>8)bad();
+    return items.map(item=>{
+      if(!item||typeof item.kind!=='string'||!Object.hasOwn(fxKinds,item.kind)
+          ||Object.keys(item).some(k=>k!=='kind'&&!Object.hasOwn(fxFields,k)))bad();
+      const value={kind:item.kind};
+      for(const [key,[,min,max,def]] of Object.entries(fxFields)){
+        const n=item[key]===undefined?def:item[key];
+        if(!Number.isFinite(n)||n<min||n>max)bad();
+        value[key]=n;
+      }
+      if(!Number.isInteger(value.seed)||value.from>=value.to)bad();
+      return value;
+    });
+  }
+  const fxSelected=()=>fxDraft[fxIndex];
+  function fxTab(on){
+    el('fxPanel').hidden=!on;el('skyPanel').hidden=on;
+    el('fxTab').setAttribute('aria-pressed',String(on));
+    el('skyTab').setAttribute('aria-pressed',String(!on));
+    el('skyAdd').hidden=el('skyDrop').hidden=on;
+    el('fxBand').hidden=!on||!fxSelected();
+    el('skyMarks').hidden=on;
+    fxDraw();
+  }
+  function fxDraw(){
+    const item=fxSelected();
+    el('fxTab').textContent='Effects'+(fxDraft.length?' · '+fxDraft.length:'');
+    el('fxList').replaceChildren(...fxDraft.map((f,i)=>new Option((i+1)+' · '+fxKinds[f.kind][0],i)));
+    el('fxList').value=fxIndex;
+    el('fxRemove').disabled=el('fxList').disabled=el('fxBypass').disabled=!item;
+    el('fxParams').hidden=!item;
+    el('fxBypass').setAttribute('aria-pressed',String(fxMuted));
+    el('fxBypass').textContent=fxMuted?'Show FX':'Bypass';
+    for(const b of el('fxTypes').children)b.disabled=fxDraft.length>=8;
+    el('fxBand').hidden=el('fxPanel').hidden||!item;
+    el('fxHelp').textContent=!item?'Add an effect. It stays anchored in the world as the camera moves.':
+      (fxMuted?'Preview only · effects hidden. ':skyAt<item.from||skyAt>item.to?'Outside this effect’s time range. ':'')+
+      'Position and size in blocks. The gold bar shows the active part of the film. Scrub to preview. Play in game skips effects.';
+    if(!item)return;
+    const bar=el('fxBand').firstElementChild;
+    bar.style.left=100*item.from+'%';bar.style.width=100*(item.to-item.from)+'%';
+    for(const field of Object.keys(fxFields)){
+      const range=field==='strength'||field==='rate';
+      const scaled=range||field==='from'||field==='to';
+      el('fx-'+field).value=scaled?round(item[field]*100):item[field];
+      if(range)el('fx-'+field+'-out').value=field==='rate'?item[field]+'×':Math.round(100*item[field])+'%';
+    }
+  }
+  function fxPlace(f){
+    const first=(filmOn?reel[0].keys:keys)[0];
+    const depth=clamp(+el('fxDepth').value||6,.5,64);
+    el('fxDepth').value=depth;
+    const yaw=first.yaw*Math.PI/180,pitch=first.pitch*Math.PI/180;
+    f.x=round(first.x-Math.sin(yaw)*Math.cos(pitch)*depth);
+    f.z=round(first.z+Math.cos(yaw)*Math.cos(pitch)*depth);
+    f.y=round(first.y-Math.sin(pitch)*depth-f.height/2);
+  }
+  for(const [kind,[title,tint,radius,height]] of Object.entries(fxKinds)){
+    const b=document.createElement('button');
+    b.textContent='＋ '+title;b.style.setProperty('--tint',tint);
+    b.onclick=()=>{
+      const f={kind,radius,height,rate:1,seed:1+fxDraft.length*37,from:0,to:1,strength:1};
+      fxPlace(f);fxIndex=fxDraft.push(f)-1;fxMuted=false;skyProof();
+    };
+    el('fxTypes').append(b);
+  }
+  for(const [field,[title,min,max]] of Object.entries(fxFields)){
+    const range=field==='strength'||field==='rate',timing=field==='from'||field==='to';
+    const id='fx-'+field,scale=range||timing?100:1;
+    const label=document.createElement('label');
+    const parent=range?'fxMix':timing?'fxTime':['x','y','z'].includes(field)?'fxXYZ':'fxBounds';
+    label.innerHTML=title+(range?'<output id="'+id+'-out"></output>':'')+
+      '<input id="'+id+'" type="'+(range?'range':'number')+'" min="'+min*scale+'" max="'+max*scale+'" step="'+(range||field==='seed'||timing?1:'any')+'">';
+    el(parent).append(label);
+    const input=el(id);
+    if(range)input.oninput=()=>{fxSelected()[field]=+input.value/scale;fxDraw();};
+    input.onchange=()=>{
+      const item=fxSelected(),value=+input.value/scale;
+      if(!input.value||!Number.isFinite(value)||value<min||value>max||(field==='seed'&&!Number.isInteger(value))
+          ||(field==='from'&&value>=item.to)||(field==='to'&&value<=item.from)){
+        fxDraw();el('fxHelp').textContent='Check '+title+' ('+min*scale+'–'+max*scale+'). Start must come before end.';return;
+      }
+      item[field]=value;fxMuted=false;skyProof();
+    };
+  }
+  el('fxPlace').onclick=()=>{fxPlace(fxSelected());fxMuted=false;skyProof();};
+  el('fxList').onchange=e=>{fxIndex=+e.target.value;fxDraw();};
+  el('fxRemove').onclick=()=>{fxDraft.splice(fxIndex,1);fxIndex=Math.max(0,fxIndex-1);fxMuted=false;skyProof();};
+  el('fxBypass').onclick=()=>{fxMuted=!fxMuted;skyProof();};
+  el('skyTab').onclick=()=>fxTab(false);
+  el('fxTab').onclick=()=>fxTab(true);
   let sky=[],draftSky=[],skyAt=0;
   const skyDesk=el('skyDesk'),skyForm=el('skyForm');
-  const skyFields=()=>sky.length?{atmosphere:sky}:{};
+  const skyFields=()=>({...sky.length?{atmosphere:sky}:{},...effects.length?{effects}:{}});
   const skyKey=(at,day,rain=0,fog=0,light=1,ease='smooth')=>({at,day,rain,fog,light,ease});
   const skyRecipes=[
     ['Amber hour','#ffb166',[skyKey(0,8400),skyKey(.4,11750,0,.12,1.13),skyKey(.69,12600,0,.17,1.04),skyKey(1,16500,0,.06,.85)]],
@@ -1093,8 +1229,8 @@ load().catch(e => console.error(e));
   function skyControls(locked){
     const b=el('skyButton');
     b.disabled=locked||!(filmOn?reel:keys).length;
-    b.textContent=sky.length?'Sky · '+sky.length:'Sky';
-    b.setAttribute('aria-pressed',String(!!sky.length));
+    b.textContent='Sky & FX'+(sky.length+effects.length?' · '+(sky.length+effects.length):'');
+    b.setAttribute('aria-pressed',String(!!(sky.length||effects.length)));
   }
   function sampleSky(at){
     if(!draftSky.length)return skyKey(0,6000);
@@ -1115,6 +1251,7 @@ load().catch(e => console.error(e));
   const skySelected=()=>draftSky.find(k=>k.at===skyAt);
   const skyDials=[['day','Time of day',0,23999],['rain','Precipitation',0,100],['fog','Mist',0,100],['light','Skylight',20,150]];
   function skyDraw(){
+    fxDraw();
     const active=skySelected(),key=sampleSky(skyAt),n=draftSky.length;
     el('skySeek').value=skyAt*1000;
     el('skySeek').disabled=!skyLength();
@@ -1155,6 +1292,8 @@ load().catch(e => console.error(e));
       const opts=filmOn?filmData():trackedShot();
       if(draftSky.length)opts.atmosphere=draftSky;
       else delete opts.atmosphere;
+      if(fxDraft.length&&!fxMuted)opts.effects=fxDraft;
+      else delete opts.effects;
       const jpeg=await send('frame',{...opts,time:skyTime()});
       el('skyImage').src='data:image/jpeg;base64,'+jpeg;
       el('skyImage').hidden=false;el('skyWait').textContent='';
@@ -1186,6 +1325,7 @@ load().catch(e => console.error(e));
   el('skyOff').onclick=()=>{draftSky=[];skyProof();};
   el('skyButton').onclick=()=>{
     draftSky=structuredClone(sky);
+    fxDraft=structuredClone(effects);fxIndex=0;fxMuted=false;fxTab(!!fxDraft.length);
     skyAt=filmOn?head/total():duration()?cursor/duration():0;
     el('skyScope').value=(filmOn?'Film':'Shot')+' · '+skyLength().toFixed(2)+' s';
     el('skyImage').hidden=true;skyDesk.showModal();skyProof();
@@ -1196,10 +1336,10 @@ load().catch(e => console.error(e));
     skyDesk.close();
     if(filmOn)filmEdit(i=>{
       const at=head;
-      replaceReel(reel,i,readOptions({...filmOptions(),atmosphere:draftSky.length?draftSky:undefined}));
+      replaceReel(reel,i,readOptions({...filmOptions(),atmosphere:draftSky.length?draftSky:undefined,effects:fxDraft.length?fxDraft:undefined}));
       head=at;filmDraw();
     });
-    else{checkpoint();sky=draftSky;save();draw();preview();}
+    else{checkpoint();sky=draftSky;effects=fxDraft;save();draw();preview();}
   };
   const shot = () => ({keys,grade,...skyFields(),aspect:el('aspect').value,lensSamples:+el('lensSamples').value,aperture:+el('aperture').value,fps:+el('fps').value,speed:+el('speed').value});
   // Entity IDs are local to a world session. Only drafts and undo retain the binding.
@@ -1450,9 +1590,9 @@ load().catch(e => console.error(e));
   const strips=new Map();
   // Repeating a camera at a later cut may show a different moment, including a dissolve.
   let stripSource='';
-  const stripKey=(s,i)=>(usingReplay||sky.length)?i:JSON.stringify([s.keys,s.subject,el('aspect').value]);
+  const stripKey=(s,i)=>(usingReplay||sky.length||effects.length)?i:JSON.stringify([s.keys,s.subject,el('aspect').value]);
   function drawStrip(){
-    const context=(usingReplay||sky.length)?JSON.stringify([filmData(),usingReplay?replaySettings():null]):'';
+    const context=(usingReplay||sky.length||effects.length)?JSON.stringify([filmData(),usingReplay?replaySettings():null]):'';
     if(context!==stripSource){strips.clear();stripSource=context;}
     const n=total();
     el('segments').innerHTML=reel.map((c,i)=>{
@@ -1473,8 +1613,8 @@ load().catch(e => console.error(e));
       if(strips.has(id))continue;
       el('filmStatus').textContent='Sampling shot '+(i+1)+' of '+reel.length;
       const pics=[];
-      for(const fraction of ((usingReplay||sky.length)?s.frames===1:s.keys.length===1)?[0]:[.1,.5,.9]){
-        const jpeg=await send('frame',(usingReplay||sky.length)?
+      for(const fraction of ((usingReplay||sky.length||effects.length)?s.frames===1:s.keys.length===1)?[0]:[.1,.5,.9]){
+        const jpeg=await send('frame',(usingReplay||sky.length||effects.length)?
           {...filmData(),time:(first(i)+Math.round((s.frames-1)*fraction))/rate()}:
           {keys:s.keys,...(s.subject?{subject:s.subject}:{}),aspect:el('aspect').value,
           hide_player:!filmsSelf(s.subject),time:s.keys.at(-1).time*fraction});
@@ -1560,7 +1700,7 @@ load().catch(e => console.error(e));
     if(next.length>24||frames>7200)throw Error('Use up to 24 shots and 7200 frames.');
     filmUndo.push({reel,head,settings:readOptions(filmOptions())});
     if(filmUndo.length>24)filmUndo.shift();
-    if(settings){sky=settings.atmosphere;for(const id of options)el(id).value=settings[id];save();}
+    if(settings){sky=settings.atmosphere;effects=settings.effects;for(const id of options)el(id).value=settings[id];save();}
     // Edits can move an incoming transition to the start, or shorten its host.
     reel=next.map((s,i)=>{
       if(!s.transition)return s;
@@ -1589,7 +1729,7 @@ load().catch(e => console.error(e));
   el('queue').onclick=el('queueFromEditor').onclick=addCurrent;
   el('undoFilm').onclick=()=>filmEdit(()=>{
     const prev=filmUndo.pop();reel=prev.reel;head=prev.head;
-    sky=prev.settings.atmosphere;
+    sky=prev.settings.atmosphere;effects=prev.settings.effects;
     for(const id of options)el(id).value=prev.settings[id];
     save();filmSave();filmDraw();
   });
@@ -1678,7 +1818,7 @@ load().catch(e => console.error(e));
     });
   }
   function readOptions(doc){
-    const result={atmosphere:readSky(doc.atmosphere)};
+    const result={atmosphere:readSky(doc.atmosphere),effects:readEffects(doc.effects)};
     doc.speed ??= 1;
     doc.lensSamples ??= 8;
     for(const id of options){
@@ -1690,7 +1830,7 @@ load().catch(e => console.error(e));
   }
   function restore(json,local=true){
     const doc=JSON.parse(json),list=readKeys(doc.keys),values=readOptions(doc);
-    grade=readGrade(doc.grade);sky=values.atmosphere;
+    grade=readGrade(doc.grade);sky=values.atmosphere;effects=values.effects;
     for(const id of options)el(id).value=values[id];
     subject=local?doc.subject||null:null;
     subjectsMenu();
@@ -1977,11 +2117,11 @@ load().catch(e => console.error(e));
       restore(await file.text(),false);history.push(previous);save();draw();await frame();
     });
   };
-  el('reset').onclick=()=>{checkpoint();grade={};sky=[];subject=null;subjectsMenu();keys=[];changed(0);tell('');};
+  el('reset').onclick=()=>{checkpoint();grade={};sky=[];effects=[];subject=null;subjectsMenu();keys=[];changed(0);tell('');};
   el('directorMode').onclick=()=>{
     el('manager').hidden=true;el('studio').hidden=false;
     filmOn=false;reel=[];filmUndo=[];head=0;el('studio').classList.remove('editingFilm');
-    grade={};sky=[];subject=null;cast=[];take=null;subjectPanel(false);subjectsMenu();
+    grade={};sky=[];effects=[];subject=null;cast=[];take=null;subjectPanel(false);subjectsMenu();
     keys=[];history=[];storeKey='';bank='';setScene(null,false);select(0);replayOpen(false);
     task('Opening Director Mode…',async()=>{
       await checkWorld();await load();cameras();
