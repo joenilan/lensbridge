@@ -136,7 +136,20 @@ The editor saves a local draft per world and dimension in this browser. **Save s
 
 The film draft is saved separately in this browser for the current world and dimension. **Save film** writes a portable file. **Open film** loads it and restores the shared export settings. Subject identities stay in the local draft. To keep tracked movement in a portable edit, record the camera path first and add the recorded keys. Otherwise, reselect a subject on the destination world. Use **New film** to clear the list.
 
-The first version supports hard cuts, up to 24 shots with 1–128 keys each, at most 300 seconds and 7,200 frames. An MP4 needs at least two frames. Lensbridge stops the capture if an active subject disappears.
+Choose **Build filmstrip** to sample your current scene at three positions along each camera move, or once for a still. Rebuild after changing the set. These small images stay in memory for this session only. A moving subject is sampled where it is now. The thumbnails cannot predict its future position.
+
+Drag the right edge of a shot to retime it, or enter an exact **Frames** count. Select any shot after the first and choose **Transition in**. Drag the orange handle or enter the transition length in frames. This length comes out of the incoming shot, keeping the film length and world timing intact.
+
+- **Cut** switches straight to the incoming camera.
+- **Dissolve** blends the outgoing camera’s end pose with the new view. Each blended frame takes two camera renders. With Sync, both see the same instant.
+- **Dip to black** and **Dip to white** pass through a solid colour between angles.
+- **Camera glide** moves through the space between cameras. Check the path for walls.
+
+Changing a transition shows its middle frame. Scrub or step to inspect the rest. **Play in game** shows glides and uses cuts for image blends. The frame monitor and MP4 show all four effects. Use Sync or Hold for precise timing. In Live mode the world can change between the two exposures.
+
+Transitions use 2 frames up to the length of the incoming shot. Shortening a shot clamps its transition. Moving it to first place or shortening it to one frame clears the effect. Use **Undo** to bring it back.
+
+A film supports up to 24 shots with 1–128 keys each, at most 300 seconds and 7,200 frames. An MP4 needs at least two frames. Lensbridge stops the capture if an active subject disappears.
 
 ### Set the world speed
 

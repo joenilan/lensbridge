@@ -29,6 +29,18 @@ For `director` actions `frame`, `play` and `export`, pass `shots` instead of top
 
 This samples the first frame of Detail. The cut is at F24. A move stretches across its assigned length, and a one-key shot holds. Use one fps for preview, playback and export. Limits are 24 shots, 128 keys per shot, 7,200 frames and 300 seconds total. The editor saves names and drops world-local bindings from portable JSON. A synchronized film export steps the world continuously through cuts. Check both sides of a cut using times `(F-1)/fps` and `F/fps` in a frozen world.
 
+On a shot after the first, add `"transition":{"type":"dissolve","frames":10}`. Other types are `black`, `white` and `glide`. Omit the field for a cut. Use 2 through the shot’s frame count, inclusive. These frames are inside the new shot. The outgoing camera holds its end pose and keeps tracking while the new shot moves. With Sync, both views use the same world instant. Live gameplay shows camera glides and hard cuts. Use `frame` or `export` for image blends. For a dip starting on frame F of length N, inspect the solid frame at `(F + floor(N/2) - 1)/fps`.
+
+### Stage a flying bee in a disposable set
+
+Minecraft 26.4 marks a teleported bee grounded. A stationary grounded bee holds its wings still even when the script moves it every tick. For a staged flight, restore `OnGround:0b` **after** every teleport in the same function. Leave ordinary bees and the player’s settings alone.
+
+The optional source tool `python3 tools/bee_flight.py flight.zip` generates a data pack for one bee, with no automatic startup. The default path runs for 80 ticks near (0, 8, 0). For a different set add `--keys path.json`, a list of 2–128 absolute `[tick,x,y,z,yaw]` keys. Begin at tick zero and increase to at most 1200. Check the interpolated route for obstructions and keep it in loaded chunks.
+
+1. Work only in a fresh private Overworld set, freeze the world, put the new zip in its datapacks folder and reload. Spawn exactly one staged bee with `summon bee -2.72 7.7 0 {NoAI:1b,NoGravity:1b,Tags:["lb_flight"]}`.
+2. Run `function lb_flight:start` once. Export a synchronized film covering the full path before running it again. At 24 fps, 80 ticks take 96 frames at 1× or 192 frames at ½×.
+3. Inspect consecutive close-up frames and check the final position. The actor remains at the end. Leave and delete the disposable world when done.
+
 ### Timing an MP4
 
 For `director` with `action: "export"`, the default `speed: 1` advances 20 simulation ticks per video second. Use `0.25`, `0.5`, `2`, `4` or `0` (hold) to retime the world independently of the camera. These require private singleplayer with control and `/tick` permission. Time advances even from a frozen start. On exit the original freeze setting is restored. No world state is rewound. For LAN, remote servers or worlds without permission, explicitly choose `speed: -1` (Live) only when real-time advancement during a slow render is acceptable.
@@ -46,7 +58,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.4 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+This branch adds Director Mode in 0.8.0-dev.5 to the Lensbridge 0.7.3 NeoForge beta for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

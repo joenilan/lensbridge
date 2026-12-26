@@ -15,7 +15,20 @@ public final class DirectorSequence implements CameraProgram {
     private final List<Key> keys = new ArrayList<>();
 
     // Half-open frame intervals. Each shot owns its interpolation, local time and tracking.
-    private record Clip(double start, double end, DirectorSequence move) {
+    public record Transition(String type, double previousTime, double progress) {}
+    private record Clip(double start, double end, DirectorSequence move, String type, int span, int fps) {
+        @Nullable Transition transition(double time) {
+            if (span == 0) return null;
+            // N frames inside the new shot. The final frame lands exactly on the new view.
+            double phase = (time - start) * fps + 1;
+            if (phase >= span - 1e-8) return null;
+            if (type.equals("black") || type.equals("white")) {
+                int middle = span / 2;
+                phase = phase <= middle ? phase / (2 * middle) : .5 + (phase - middle) / (2 * (span - middle));
+            } else phase /= span;
+            return new Transition(type, Math.nextDown(start), phase);
+        }
+
         double local(double time) {
             return Math.clamp((time - start) / (end - start), 0, 1) * move.duration();
         }
@@ -78,7 +91,20 @@ public final class DirectorSequence implements CameraProgram {
             if (!doc.has("keys") || doc.has("shots")) throw new IllegalArgumentException("Each shot needs a key list");
             SubjectTrack track = doc.has("subject") ? new SubjectTrack(doc.getAsJsonObject("subject")) : null;
             var move = new DirectorSequence(doc.getAsJsonArray("keys"), track);
-            clips.add(new Clip((double)offset / fps, (offset + frames) / fps, move));
+            String type = "cut";
+            int span = 0;
+            if (doc.has("transition")) {
+                if (offset == 0 || !doc.get("transition").isJsonObject())
+                    throw new IllegalArgumentException("Only shots after the first take a transition object");
+                var edit = doc.getAsJsonObject("transition");
+                type = edit.has("type") ? edit.get("type").getAsString() : "";
+                if (!List.of("dissolve", "black", "white", "glide").contains(type))
+                    throw new IllegalArgumentException("Use dissolve, black, white or glide, or omit transition for a cut");
+                double length = number(edit, "frames", Double.NaN, 2, frames);
+                if (length != Math.floor(length)) throw new IllegalArgumentException("Use whole transition frames");
+                span = (int)length;
+            }
+            clips.add(new Clip((double)offset / fps, (offset + frames) / fps, move, type, span, fps));
             offset += (int)frames;
         }
     }
@@ -86,6 +112,10 @@ public final class DirectorSequence implements CameraProgram {
     private Clip clip(double time) {
         for (var clip : clips) if (time < clip.end) return clip;
         return clips.getLast();
+    }
+
+    public @Nullable Transition transition(double time) {
+        return clips.isEmpty() ? null : clip(time).transition(time);
     }
 
     public boolean filmsSelf() {
@@ -126,7 +156,11 @@ public final class DirectorSequence implements CameraProgram {
         if (!clips.isEmpty()) {
             var clip = clip(t);
             clip.move.sampleLens(lensX, lensY);
-            return clip.move.eval(clip.local(t), partialTick, null);
+            Shot current = clip.move.eval(clip.local(t), partialTick, null);
+            var edit = clip.transition(t);
+            if (current == null || edit == null || !edit.type.equals("glide")) return current;
+            Shot before = eval(edit.previousTime, partialTick, null);
+            return before == null ? null : glide(before, current, edit.progress);
         }
         Frame base = at(t);
         Frame frame = subject == null ? base : subject.track(base, partialTick);
@@ -141,6 +175,13 @@ public final class DirectorSequence implements CameraProgram {
         return new Shot(origin, angles[0], angles[1], shot.roll(), shot.fov());
     }
 
+    private static Shot glide(Shot a, Shot b, double progress) {
+        double u = CameraProgram.ease(progress);
+        return new Shot(a.pos().lerp(b.pos(), u), angle(a.yaw(), b.yaw(), u),
+                (float)(a.pitch() + (b.pitch() - a.pitch()) * u), angle(a.roll(), b.roll(), u),
+                (float)(a.fov() + (b.fov() - a.fov()) * u));
+    }
+
     private static float angle(float a, float b, double u) {
         return (float) (a + (((b - a) % 360 + 540) % 360 - 180) * u);
     }
@@ -149,7 +190,12 @@ public final class DirectorSequence implements CameraProgram {
         if (!Double.isFinite(time)) throw new IllegalArgumentException("Invalid playhead");
         if (!clips.isEmpty()) {
             var clip = clip(time);
-            return clip.move.at(clip.local(time));
+            Frame current = clip.move.at(clip.local(time));
+            var edit = clip.transition(time);
+            if (edit == null || !edit.type.equals("glide")) return current;
+            Frame before = at(edit.previousTime);
+            return new Frame(glide(before.shot, current.shot, edit.progress),
+                    before.focus + (current.focus - before.focus) * CameraProgram.ease(edit.progress));
         }
         if (time <= 0) return keys.getFirst().frame;
         if (time >= duration()) return keys.getLast().frame;
