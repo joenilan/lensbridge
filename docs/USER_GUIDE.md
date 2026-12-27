@@ -11,7 +11,7 @@ This guide is for players. It needs no coding.
 
 ---
 
-The installation steps cover the published 0.7.3 edition. Director Mode and the new camera supports require the 0.8 development build.
+Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses Fabric and Java 25.
 
 ## 1. Install
 
@@ -24,7 +24,7 @@ The Fabric release uses Java 25. Install Fabric Loader 0.20.0 or newer and Fabri
 
 ### Add Lensbridge
 
-Put `lensbridge-fabric-0.7.3+mc26.4.jar` in `mods` alongside Fabric API. Remove older Lensbridge jars from that profile and leave the new jar zipped. One Fabric file covers both versions. Servers can install Lensbridge to set permissions.
+Put `lensbridge-fabric-0.8.0+mc26.4.jar` in `mods` alongside Fabric API. Remove older Lensbridge jars from that profile and leave the new jar zipped. One Fabric file covers both versions. Servers can install Lensbridge to set permissions.
 
 The Fabric bridge now closes when Minecraft quits.
 
@@ -116,7 +116,7 @@ The thumbnail updates on its own when you save.
 
 ### Director Mode
 
-In the development build, open **Alt+C → Director Mode** while you are in a world.
+Open **Alt+C → Director Mode** while you are in a world.
 
 1. Choose **Add current view**, or click a camera tile to append its saved position and angles. A tile uses the saved pose even for a tracking camera. **Refresh** takes new thumbnails. **Auto refresh** updates up to four cameras every five seconds while the tab is visible and idle.
 2. Move and add another view. If you were flying the drone, choose **Back to my view** before previewing. Each new key adds two seconds by default. Drag a diamond or type the time. The first key stays at zero.

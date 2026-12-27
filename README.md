@@ -45,7 +45,7 @@
 
 The rest of this file is the technical overview.
 
-## Director Mode · 0.8 development preview
+## Director Mode · 0.8.0
 
 Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
 
@@ -71,19 +71,15 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **[Stage world effects](docs/USER_GUIDE.md#stage-world-effects)** in Director Mode. Let pollen settle through shafts of light and bring in fireflies as the sun sets. Put the lights behind a subject to keep its silhouette clear. Check the same frame with and without effects before exporting.
 
-The 0.8 preview is in stabilization. Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
+Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
 
-This branch builds **0.8.0-dev.14**. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses Fabric and Java 25. Use Fabric 0.20.0 or newer for your exact Minecraft version. Install Fabric API for the same Minecraft version.
 
 ## Install
 
-The **Fabric release** supports Minecraft **26.4 and 26.4.1** with Java 25. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.169.4+26.4 on 26.4 and 0.170.0+26.4.1 on 26.4.1.
-
-We tested world changes, camera controls, video export and shutdown on software OpenGL, both with and without Sodium, Iris, Dynamic FPS and Complementary Reimagined. We haven’t tested dedicated servers.
-
 The two 26.4 editions live on `mc/26.4` (NeoForge) and `mc/26.4-fabric` (Fabric). Earlier NeoForge builds remain on `main` (1.21.11) and `mc/26.3` (26.3).
 
-1. Put `lensbridge-fabric-0.7.3+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
+1. Put `lensbridge-fabric-0.8.0+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json
@@ -316,7 +312,7 @@ See [ROADMAP.md](ROADMAP.md) for what's next.
 ## Build
 
 ```bash
-./gradlew build      # → build/libs/lensbridge-<version>.jar
+./gradlew build      # → build/libs/lensbridge-fabric-0.8.0+mc26.4.jar
 ```
 
 ## License

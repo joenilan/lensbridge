@@ -4,7 +4,7 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ---
 
-## Director Mode in the 0.8 preview
+## Director Mode in Lensbridge 0.8.0
 
 ### Export recovery
 
@@ -155,7 +155,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-This branch adds Director Mode in 0.8.0-dev.14 to the Lensbridge 0.7.3 Fabric release for Minecraft 26.4 and 26.4.1. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses Fabric and Java 25. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.

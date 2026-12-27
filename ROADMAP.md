@@ -4,7 +4,7 @@ Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod te
 
 ## 0.8.0 release checklist
 
-The 26.4.x Studio feature set ends at dev.13. Dev.14 is a stabilization build. Close these checks before proposing publication.
+The 0.8.0 builds retain the code and assets tested in dev.14. Only the packaged guides and version metadata changed.
 
 - [x] Run both Java 25 builds, archive and model checks, and deterministic regressions including encoder failure recovery.
 - [x] Exercise both directions of Shot and Film Undo, effect placement at the coordinate limits, and draft recovery.
@@ -12,9 +12,23 @@ The 26.4.x Studio feature set ends at dev.13. Dev.14 is a stabilization build. C
 - [x] Verify the patch clients with Sodium, Iris, Dynamic FPS and Complementary. Keep the renderer and limitations in the test report.
 - [x] Package and test 26.3 with NeoForge on Java 25.
 - [x] Port, package and test 1.21.11 with NeoForge on Java 21.
+- [x] Build all four 0.8.0 jars. Compare contents against the eight dev.14 client runs and verify version ranges, the generated reference and release metadata.
+- [x] Start and stop six dedicated servers with the packaged jars. Verify the class source, list players and save the world before shutdown.
+- [x] Prepare the site, wiki, release notes and CurseForge dry runs. Exclude Modrinth while the project is unavailable.
 - [ ] Confirm release text, site updates and owner approval before publishing. For 26.4.x, use Release on tested Fabric builds and Beta on NeoForge until a matching stable loader is confirmed and tested.
 
 The dated lists below preserve development history. Broader world history, audio mixing, new camera rigs, new creature choreography and letterboxing are follow-up ideas outside this checklist. Reopen feature work only for a concrete regression or an explicit scope change.
+
+### 2026-12-27 · Dedicated server checks
+
+All six local servers loaded Lensbridge 0.8.0 from the installed jar. Each accepted the list command, saved its disposable world and exited successfully. No players connected. The tests cover startup and shutdown only.
+
+| Minecraft | NeoForge | Fabric Loader 0.20.1 |
+|---|---|---|
+| 1.21.11 | 21.11.48 | — |
+| 26.3 | 26.3.0.119 | — |
+| 26.4 | 26.4.0.34-beta | API 0.169.4+26.4 |
+| 26.4.1 | 26.4.1.7-beta | API 0.170.0+26.4.1 |
 
 ## 0.8.0-dev.14 · Stability
 
