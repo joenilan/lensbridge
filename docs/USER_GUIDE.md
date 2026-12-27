@@ -11,13 +11,13 @@ This guide is for players. It needs no coding.
 
 ---
 
-Director Mode requires the **0.8.0-dev.14** preview for Minecraft 26.3 on NeoForge with Java 25. The installation notes below cover the published edition.
+Lensbridge **0.8.0** for Minecraft **26.3** uses NeoForge and Java 25.
 
 ## 1. Install
 
 ### Get Minecraft 26.3 with NeoForge
 
-This is the 26.3 edition of Lensbridge (there's also one for 1.21.11; get the one that matches your game). NeoForge 26.3 runs on Java 25, which the launchers install for you.
+Choose the 26.3 edition of Lensbridge. NeoForge 26.3 runs on Java 25, which the launchers install for you.
 
 Pick the launcher you use:
 - **Prism Launcher:** Add Instance → Minecraft **26.3** → Mod loader **NeoForge** → OK. Right-click the instance → **Folder** → open `mods`.
@@ -26,7 +26,7 @@ Pick the launcher you use:
 - **Official launcher:** run the NeoForge 26.3 installer from neoforged.net → **Install client**, start the **neoforge** profile once, then open `.minecraft/mods` (`%APPDATA%\.minecraft\mods` on Windows, `~/Library/Application Support/minecraft/mods` on macOS, `~/.minecraft/mods` on Linux).
 
 ### Add Lensbridge
-- Put `lensbridge-<version>.jar` in that `mods` folder (don't unzip it).
+- Put `lensbridge-0.8.0+mc26.3.jar` in that `mods` folder (don't unzip it).
 - Lensbridge only runs on **your** computer (the client). Servers don't need it, and it works on any server.
 
 ### Install ffmpeg (for video)
@@ -111,7 +111,7 @@ The thumbnail updates on its own when you save.
 
 ### Director Mode
 
-In the development build, open **Alt+C → Director Mode** while you are in a world.
+Open **Alt+C → Director Mode** while you are in a world.
 
 1. Choose **Add current view**, or click a camera tile to append its saved position and angles. A tile uses the saved pose even for a tracking camera. **Refresh** takes new thumbnails. **Auto refresh** updates up to four cameras every five seconds while the tab is visible and idle.
 2. Move and add another view. If you were flying the drone, choose **Back to my view** before previewing. Each new key adds two seconds by default. Drag a diamond or type the time. The first key stays at zero.

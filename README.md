@@ -45,7 +45,7 @@
 
 The rest of this file is the technical overview.
 
-## Director Mode · 0.8 development preview
+## Director Mode · 0.8.0
 
 Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
 
@@ -71,13 +71,13 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **[Stage world effects](docs/USER_GUIDE.md#stage-world-effects)** in Director Mode. Let pollen settle through shafts of light and bring in fireflies as the sun sets. Put the lights behind a subject to keep its silhouette clear. Check the same frame with and without effects before exporting.
 
-The 0.8 preview is in stabilization. Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
+Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
 
-This branch builds **0.8.0-dev.14** for NeoForge on Minecraft 26.3 with Java 25. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+Lensbridge **0.8.0** for Minecraft **26.3** uses NeoForge and Java 25. Use NeoForge 26.3.0.102 or newer for your exact Minecraft version.
 
 ## Install
 
-1. Put `lensbridge-<version>+mc26.3.jar` in your client's `mods/` folder (NeoForge 26.3.x, MC 26.3, Java 25; the 1.21.11 edition is on the `main` branch). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
+1. Put `lensbridge-0.8.0+mc26.3.jar` in your client's `mods/` folder (NeoForge 26.3.x, MC 26.3, Java 25; the 1.21.11 edition is on the `main` branch). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json
@@ -305,7 +305,7 @@ See [ROADMAP.md](ROADMAP.md) for what's next.
 ## Build
 
 ```bash
-./gradlew build      # → build/libs/lensbridge-<version>.jar
+./gradlew build      # → build/libs/lensbridge-0.8.0+mc26.3.jar
 ```
 
 ## License
