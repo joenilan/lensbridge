@@ -116,7 +116,7 @@ On a shot after the first, add `"transition":{"type":"dissolve","frames":10}`. O
 
 ### Stage a flying bee in a disposable set
 
-Minecraft 26.4 marks a teleported bee grounded. A stationary grounded bee holds its wings still even when the script moves it every tick. For a staged flight, restore `OnGround:0b` **after** every teleport in the same function. Leave ordinary bees and the player’s settings alone.
+Teleporting a bee can mark it grounded. A stationary grounded bee holds its wings still even when the script moves it every tick. For a staged flight, restore `OnGround:0b` **after** every teleport in the same function. Leave ordinary bees and the player’s settings alone.
 
 The optional source tool `python3 tools/bee_flight.py flight.zip` generates a data pack for one bee, with no automatic startup. The default path runs for 80 ticks near (0, 8, 0). For a different set add `--keys path.json`, a list of 2–128 absolute `[tick,x,y,z,yaw]` keys. Begin at tick zero and increase to at most 1200. Check the interpolated route for obstructions and keep it in loaded chunks.
 
@@ -155,7 +155,7 @@ With camera permission, call `director` with `action: "subjects"`. Pick the inte
 
 ## 0. Connect
 
-Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses Fabric and Java 25. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
+Lensbridge **0.8.0** for Minecraft **26.3** uses Fabric and Java 25. Save completed captures before quitting. After a restart, check `/health` and call `status` again before sending camera commands.
 
 - MCP Streamable HTTP: `http://127.0.0.1:25599/mcp` with header `Authorization: Bearer <token>`. The token is in `<game dir>/config/lensbridge.json`.
 - REST mirror for scripts: `POST /api/<tool>` with the JSON arguments as the body. `GET /api/` lists tools and schemas. `GET /health` needs no token.
@@ -256,7 +256,7 @@ digits, `_`, `.` and `-`.
 ## 4. Staging a scene (fast)
 
 - Write a **datapack** into the world's `datapacks/` folder, then `reload` and run `function <ns>:build`. One command builds hundreds of blocks and entities instantly.
-  - Data pack format for 26.4: `pack_format` 129 (`min_format` 129).
+  - For 26.3, use data pack format 121.
   - Functions can't use `/tick` (permission level). Send `tick freeze` as its own `command`.
 - Display mobs: summon with `NoAI:1b,PersistenceRequired:1b,Invulnerable:1b,Silent:1b` and an explicit `Rotation` so they face the camera.
 - **Killing then freezing leaves corpses.** Mobs killed right before `tick freeze` stay mid-death forever: red tint, tipped over, overlapping the new ones. Run your clear step, let ~3 s of normal ticks pass, *then* build and freeze.

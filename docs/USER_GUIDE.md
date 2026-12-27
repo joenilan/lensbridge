@@ -11,20 +11,20 @@ This guide is for players. It needs no coding.
 
 ---
 
-Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses Fabric and Java 25.
+Lensbridge **0.8.0** for Minecraft **26.3** uses Fabric and Java 25.
 
 ## 1. Install
 
-### Choose Minecraft 26.4 or 26.4.1 with Fabric
+### Choose Minecraft 26.3 with Fabric
 
-The Fabric release uses Java 25. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.169.4+26.4 on 26.4 and 0.170.0+26.4.1 on 26.4.1.
+The Fabric release uses Java 25. Install Fabric Loader 0.20.0 or newer and Fabric API for your exact game version. We tested Loader 0.20.1 with API 0.170.0+26.3.
 
 - In **Prism Launcher**, **CurseForge** or **Modrinth App**, create a profile with the game version you play and select **Fabric**. Open the profile folder and find `mods`.
 - In the **official launcher**, run the Fabric installer for your game version, start that profile once, then close the game and open its `mods` folder.
 
 ### Add Lensbridge
 
-Put `lensbridge-fabric-0.8.0+mc26.4.jar` in `mods` alongside Fabric API. Remove older Lensbridge jars from that profile and leave the new jar zipped. One Fabric file covers both versions. Servers can install Lensbridge to set permissions.
+Put `lensbridge-fabric-0.8.0+mc26.3.jar` in `mods` alongside Fabric API. Remove older Lensbridge jars from that profile and leave the new jar zipped. Servers can install Lensbridge to set permissions.
 
 The Fabric bridge now closes when Minecraft quits.
 
@@ -382,7 +382,7 @@ your AI has confirmed it received it, so one sent while the AI was between two c
 
 ### Keep an eye on someone: `/lensbridge inset <player>`
 
-> **26.4 edition:** the inset is not available yet. It is in the 1.21.11 edition. The command and the AI tools answer
+> **26.3 edition:** the inset is not available yet. It is in the 1.21.11 edition. The command and the AI tools answer
 > with that explanation. Everything else in this guide applies.
 
 A small live picture of another player (or a named mob, or the nearest mob of a type such as `villager`) appears
@@ -446,7 +446,7 @@ Screenshots of your own view, recording what you see, placing cameras and the Ca
 
 ### For server owners
 
-On Fabric, put `lensbridge-fabric-<version>+mc26.4.jar` and Fabric API in the server's `mods` folder (NeoForge servers use the NeoForge jar). Players without Lensbridge can still join. After the first start, edit `config/lensbridge-server.toml`:
+On Fabric, put `lensbridge-fabric-<version>+mc26.3.jar` and Fabric API in the server's `mods` folder (NeoForge servers use the NeoForge jar). Players without Lensbridge can still join. After the first start, edit `config/lensbridge-server.toml`:
 
 ```toml
 freeCameras = "OPS"   # OPS (operators and spectators), EVERYONE or NOBODY

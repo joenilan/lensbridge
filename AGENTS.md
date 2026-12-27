@@ -12,7 +12,7 @@ Read **[docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md)** first, then use [docs/TOOLS.
 
 ## Working on Lensbridge (changing the code)
 
-- This branch (`mc/26.4-fabric`) builds the Minecraft **26.4 / 26.4.1 Fabric** edition (Fabric Loom 1.19.7, Fabric API 0.169.4+26.4, Loader 0.20.1, Java 25); `main` is NeoForge 1.21.11 (Java 21), `mc/26.3` is NeoForge 26.3, and `mc/26.4` is the NeoForge 26.4 beta edition. A client mod with an optional server side (`server/LensbridgeServer`: config + permissions, sent to clients over an optional channel; must not touch client classes); on Fabric the entrypoints are `fabric.LensbridgeFabric` (main) and `fabric.client.LensbridgeFabricClient` (client). Build: `./gradlew build` → `build/libs/lensbridge-fabric-<version>+mc26.4.jar`.
+- This branch (`mc/26.3-fabric`) builds Minecraft **26.3 Fabric** with Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3. A client mod with an optional server side (`server/LensbridgeServer`: config + permissions, sent to clients over an optional channel; must not touch client classes); on Fabric the entrypoints are `fabric.LensbridgeFabric` (main) and `fabric.client.LensbridgeFabricClient` (client). Build: `./gradlew build` → `build/libs/lensbridge-fabric-<version>+mc26.3.jar`.
 - **Map:**
 
   | Package | Contents |
