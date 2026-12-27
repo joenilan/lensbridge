@@ -36,16 +36,13 @@ Lensbridge **0.8.0** for Minecraft **1.21.11** uses NeoForge and Java 21. Use Ne
 
 ## Choose your Minecraft edition
 
-Lensbridge 0.8.0 supports **Minecraft 26.4 and 26.4.1** with Java 25. [Download one jar for your loader](https://apps.zombie.digital/lensbridge). Each jar works on both game versions.
+Choose one [download](https://apps.zombie.digital/lensbridge) for your game and loader. All six editions include Director Mode. Fabric requires Fabric Loader 0.20.0 or newer and Fabric API for the exact game version. Each 26.4 jar also works on 26.4.1.
 
-| Edition | Requirements | Guide |
-| --- | --- | --- |
-| Fabric Release | Fabric Loader 0.20.0 or newer and Fabric API for your Minecraft version | [Fabric guide](https://github.com/joenilan/lensbridge/blob/mc/26.4-fabric/docs/USER_GUIDE.md) |
-| NeoForge Beta | NeoForge for your Minecraft version. Use 26.4.0.34-beta or newer for 26.4 and a matching 26.4.1 loader for 26.4.1 | [NeoForge guide](https://github.com/joenilan/lensbridge/blob/mc/26.4/docs/USER_GUIDE.md) |
-
-Director Mode, scene replay and film export are available in every 0.8.0 edition.
-
-**Older editions** have separate NeoForge downloads. This branch covers **1.21.11**. For **26.3**, see the [26.3 branch](https://github.com/joenilan/lensbridge/tree/mc/26.3).
+| Minecraft | Java | Fabric Release | NeoForge |
+|---|---|---|---|
+| 1.21.11 | 21 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/1.21.11-fabric) | [Release](https://github.com/joenilan/lensbridge/tree/main) |
+| 26.3 | 25 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/26.3-fabric) | [Release](https://github.com/joenilan/lensbridge/tree/mc/26.3) |
+| 26.4 and 26.4.1 | 25 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/26.4-fabric) | [Beta](https://github.com/joenilan/lensbridge/tree/mc/26.4) |
 
 <p align="center"><a href="https://www.youtube.com/watch?v=lBERlzQyIzo"><img src="docs/images/drone-reveal.gif" width="640" alt="A drone reveal rising over a floating garden at night"></a><br><sub>▶ Watch the behind-the-scenes video: every shot was set up and recorded through Lensbridge</sub></p>
 

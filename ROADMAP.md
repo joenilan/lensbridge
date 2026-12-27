@@ -4,7 +4,7 @@ Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod te
 
 ## 0.8.0 release checklist
 
-The 0.8.0 builds retain the code and assets tested in dev.14. Only the packaged guides and version metadata changed.
+The original four 0.8.0 builds retain the code and assets tested in dev.14. Only the packaged guides and version metadata changed.
 
 - [x] Run both Java 25 builds, archive and model checks, and deterministic regressions including encoder failure recovery.
 - [x] Exercise both directions of Shot and Film Undo, effect placement at the coordinate limits, and draft recovery.
@@ -12,23 +12,35 @@ The 0.8.0 builds retain the code and assets tested in dev.14. Only the packaged 
 - [x] Verify the patch clients with Sodium, Iris, Dynamic FPS and Complementary. Keep the renderer and limitations in the test report.
 - [x] Package and test 26.3 with NeoForge on Java 25.
 - [x] Port, package and test 1.21.11 with NeoForge on Java 21.
-- [x] Build all four 0.8.0 jars. Compare contents against the eight dev.14 client runs and verify version ranges, the generated reference and release metadata.
-- [x] Start and stop six dedicated servers with the packaged jars. Verify the class source, list players and save the world before shutdown.
+- [x] Build the original four 0.8.0 jars. Compare contents against the eight dev.14 client runs and verify version ranges, the generated reference and release metadata.
+- [x] Build both older Fabric editions and check their final jars in plain and shader clients.
+- [x] Start and stop eight dedicated servers with the packaged jars. Verify the class source, list players and save the world before shutdown.
 - [x] Prepare the site, wiki, release notes and CurseForge dry runs. Exclude Modrinth while the project is unavailable.
-- [ ] Confirm release text, site updates and owner approval before publishing. For 26.4.x, use Release on tested Fabric builds and Beta on NeoForge until a matching stable loader is confirmed and tested.
+- [x] Confirm release text, site updates and owner approval before publishing. For 26.4.x, use Release on tested Fabric builds and Beta on NeoForge until a matching stable loader is confirmed and tested.
 
 The dated lists below preserve development history. Broader world history, audio mixing, new camera rigs, new creature choreography and letterboxing are follow-up ideas outside this checklist. Reopen feature work only for a concrete regression or an explicit scope change.
 
 ### 2026-12-27 · Dedicated server checks
 
-All six local servers loaded Lensbridge 0.8.0 from the installed jar. Each accepted the list command, saved its disposable world and exited successfully. No players connected. The tests cover startup and shutdown only.
+All eight local servers loaded Lensbridge 0.8.0 from the installed jar. Each accepted the list command, saved its disposable world and exited successfully. No players connected. The tests cover startup and shutdown only.
 
 | Minecraft | NeoForge | Fabric Loader 0.20.1 |
 |---|---|---|
-| 1.21.11 | 21.11.48 | — |
-| 26.3 | 26.3.0.119 | — |
+| 1.21.11 | 21.11.48 | API 0.141.6+1.21.11 |
+| 26.3 | 26.3.0.119 | API 0.170.0+26.3 |
 | 26.4 | 26.4.0.34-beta | API 0.169.4+26.4 |
 | 26.4.1 | 26.4.1.7-beta | API 0.170.0+26.4.1 |
+
+### 2026-12-27 · Fabric 1.21.11 and 26.3
+
+Tested the remapped 1.21.11 jar on Java 21 and the 26.3 jar on Java 25 with Fabric Loader 0.20.1 in private offline worlds on Mesa llvmpipe OpenGL. Both plain clients edited a film, restored a draft, replayed two subjects, exported 40 frames, cancelled a stalled encoder and captured again. Both shader clients exported 12 frames with Complementary Reimagined r5.9.3. All four worlds were removed and the clients exited normally.
+
+| Minecraft | Sodium | Iris | Dynamic FPS |
+|---|---|---|---|
+| 1.21.11 | 0.8.15 | 1.10.8 | 3.11.6 |
+| 26.3 | 0.9.4 | 1.12.3 | 3.11.11 |
+
+No account logins, multiplayer joins, native GPU tests or Vulkan runs. Offline account services were unavailable. On 26.3 the garden datapack reload logged missing vanilla villager trade tags, also seen in the earlier NeoForge run.
 
 ## 0.8.0-dev.14 · Stability
 
