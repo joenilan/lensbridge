@@ -73,13 +73,19 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
 
-Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses Fabric and Java 25. Use Fabric 0.20.0 or newer for your exact Minecraft version. Install Fabric API for the same Minecraft version.
+Lensbridge **0.8.0** for Minecraft **1.21.11** uses Fabric and Java 21. Use Fabric 0.20.0 or newer for your exact Minecraft version. Install Fabric API for the same Minecraft version.
 
 ## Install
 
-The two 26.4 editions live on `mc/26.4` (NeoForge) and `mc/26.4-fabric` (Fabric). Earlier NeoForge builds remain on `main` (1.21.11) and `mc/26.3` (26.3).
+Choose one [download](https://apps.zombie.digital/lensbridge) for your game and loader. All six editions include Director Mode. Fabric requires Fabric Loader 0.20.0 or newer and Fabric API for the exact game version. Each 26.4 jar also works on 26.4.1.
 
-1. Put `lensbridge-fabric-0.8.0+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
+| Minecraft | Java | Fabric Release | NeoForge |
+|---|---|---|---|
+| 1.21.11 | 21 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/1.21.11-fabric) | [Release](https://github.com/joenilan/lensbridge/tree/main) |
+| 26.3 | 25 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/26.3-fabric) | [Release](https://github.com/joenilan/lensbridge/tree/mc/26.3) |
+| 26.4 and 26.4.1 | 25 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/26.4-fabric) | [Beta](https://github.com/joenilan/lensbridge/tree/mc/26.4) |
+
+1. Put `lensbridge-fabric-0.8.0+mc1.21.11.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json
@@ -312,7 +318,7 @@ See [ROADMAP.md](ROADMAP.md) for what's next.
 ## Build
 
 ```bash
-./gradlew build      # → build/libs/lensbridge-fabric-0.8.0+mc26.4.jar
+./gradlew build      # → build/libs/lensbridge-fabric-0.8.0+mc1.21.11.jar
 ```
 
 ## License
