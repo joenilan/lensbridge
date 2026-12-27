@@ -8,15 +8,16 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Hands-on camera work for players: fly the drone (K), drop a tripod at your view (Y), cycle through
@@ -25,20 +26,20 @@ import net.minecraft.resources.Identifier;
 public final class UserControls {
     static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Lensbridge.MODID, "camera"));
     // Alt + key by default: plain letters collide with map/minimap mods (M = map, U/Y = Xaero, J = JourneyMap).
-    // 26.4 vanilla KeyMapping has no modifier or conflict-context field (NeoForge added those); the default key is
+    // Vanilla KeyMapping has no modifier or conflict-context field; the default key is
     // registered normally and onTick() below only accepts it while Alt is held and no screen is open.
     private static KeyMapping alt(String name, int key) {
-        return new KeyMapping(name, InputConstants.Type.KEYBOARD, key, CATEGORY);
+        return new KeyMapping(name, InputConstants.Type.KEYSYM, key, CATEGORY);
     }
 
-    static final KeyMapping DRONE = alt("key.lensbridge.drone", InputConstants.KEY_D);
-    static final KeyMapping TRIPOD = alt("key.lensbridge.tripod", InputConstants.KEY_T);
-    static final KeyMapping CYCLE = alt("key.lensbridge.cycle", InputConstants.KEY_N);
-    static final KeyMapping RECORD = alt("key.lensbridge.record", InputConstants.KEY_R);
-    static final KeyMapping MANAGER = alt("key.lensbridge.manager", InputConstants.KEY_C);
-    static final KeyMapping PROPS = alt("key.lensbridge.props", InputConstants.KEY_P);
-    static final KeyMapping REMOVE = alt("key.lensbridge.remove", InputConstants.KEY_X);
-    static final KeyMapping PANIC = alt("key.lensbridge.panic", InputConstants.KEY_BACKSPACE);
+    static final KeyMapping DRONE = alt("key.lensbridge.drone", GLFW.GLFW_KEY_D);
+    static final KeyMapping TRIPOD = alt("key.lensbridge.tripod", GLFW.GLFW_KEY_T);
+    static final KeyMapping CYCLE = alt("key.lensbridge.cycle", GLFW.GLFW_KEY_N);
+    static final KeyMapping RECORD = alt("key.lensbridge.record", GLFW.GLFW_KEY_R);
+    static final KeyMapping MANAGER = alt("key.lensbridge.manager", GLFW.GLFW_KEY_C);
+    static final KeyMapping PROPS = alt("key.lensbridge.props", GLFW.GLFW_KEY_P);
+    static final KeyMapping REMOVE = alt("key.lensbridge.remove", GLFW.GLFW_KEY_X);
+    static final KeyMapping PANIC = alt("key.lensbridge.panic", GLFW.GLFW_KEY_BACKSPACE);
 
     private static boolean piloting;
     private static float lockYaw;
@@ -66,14 +67,14 @@ public final class UserControls {
     }
 
     static void registerKeys() {
-        KeyMappingHelper.registerKeyMapping(DRONE);
-        KeyMappingHelper.registerKeyMapping(TRIPOD);
-        KeyMappingHelper.registerKeyMapping(CYCLE);
-        KeyMappingHelper.registerKeyMapping(RECORD);
-        KeyMappingHelper.registerKeyMapping(MANAGER);
-        KeyMappingHelper.registerKeyMapping(PROPS);
-        KeyMappingHelper.registerKeyMapping(REMOVE);
-        KeyMappingHelper.registerKeyMapping(PANIC);
+        KeyBindingHelper.registerKeyBinding(DRONE);
+        KeyBindingHelper.registerKeyBinding(TRIPOD);
+        KeyBindingHelper.registerKeyBinding(CYCLE);
+        KeyBindingHelper.registerKeyBinding(RECORD);
+        KeyBindingHelper.registerKeyBinding(MANAGER);
+        KeyBindingHelper.registerKeyBinding(PROPS);
+        KeyBindingHelper.registerKeyBinding(REMOVE);
+        KeyBindingHelper.registerKeyBinding(PANIC);
     }
 
     private static final java.util.Map<KeyMapping, Boolean> HOTKEY_DOWN = new java.util.HashMap<>();
@@ -81,9 +82,9 @@ public final class UserControls {
     /** Edge-triggered Alt + the mapping's bound key, in game (vanilla KeyMapping has no modifier support on Fabric). */
     private static boolean hotkey(KeyMapping mapping) {
         Minecraft mc = Minecraft.getInstance();
-        InputConstants.Key bound = ((com.dreadedzombie.lensbridge.mixin.KeyMappingAccessor) mapping).lensbridge$getKey();
-        boolean down = mc.gui.screen() == null && mc.hasAltDown()
-                && bound.getType() == InputConstants.Type.KEYBOARD && InputConstants.isKeyDown(bound.getValue());
+        InputConstants.Key bound = KeyBindingHelper.getBoundKeyOf(mapping);
+        boolean down = mc.screen == null && mc.hasAltDown()
+                && bound.getType() == InputConstants.Type.KEYSYM && InputConstants.isKeyDown(mc.getWindow(), bound.getValue());
         boolean was = Boolean.TRUE.equals(HOTKEY_DOWN.put(mapping, down));
         return down && !was;
     }
@@ -230,7 +231,7 @@ public final class UserControls {
         Capture.abortRunning();   // the capture thread stops at its next frame and runs its own clean-up
         Recorder.stop();
         Stealth.reset();          // the screen shows frames again right away
-        Game.setHudHidden(false);
+        mc.options.hideGui = false;
         editing = null;
         stopPilot();              // also releases the camera
         InputDriver.releaseAll();
@@ -262,7 +263,7 @@ public final class UserControls {
     private static void say(String msg) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p != null) {
-            p.sendOverlayMessage(Component.literal("[Lensbridge] " + msg));
+            p.displayClientMessage(Component.literal("[Lensbridge] " + msg), true);
         }
     }
 
@@ -478,9 +479,9 @@ public final class UserControls {
             String why = Lensbridge.unavailableReason();
             if (why != null) {
                 // no working connection: say why in chat instead of opening a dead page (or another program's)
-                Minecraft.getInstance().gui.chatListener().handleSystemMessage(Component.literal("[Lensbridge] " + why), false);
+                p.displayClientMessage(Component.literal("[Lensbridge] " + why), false);
             } else {
-                com.mojang.blaze3d.Blaze3D.openUri(java.net.URI.create(Lensbridge.managerUrl()));
+                net.minecraft.util.Util.getPlatform().openUri(Lensbridge.managerUrl());
                 say("Opened the camera manager in your browser");
             }
         }
@@ -499,12 +500,10 @@ public final class UserControls {
                 String name = "rec_" + Capture.stamp();
                 // HUD left as it is: the "REC" line is part of the HUD, and hidden with it the player had no sign that
                 // a recording was running. F1 before Alt+R gives a clean video.
-                boolean started = Recorder.start(name, 30, Game.hudHidden(), 0, (ok, result) -> Minecraft.getInstance().execute(() -> {
+                boolean started = Recorder.start(name, 30, mc.options.hideGui, 0, (ok, result) -> Minecraft.getInstance().execute(() -> {
                     LocalPlayer pl = Minecraft.getInstance().player;
                     if (pl != null) {
-                        // a client-side chat line (remote = false: not logged as a server message)
-                        Minecraft.getInstance().gui.chatListener().handleSystemMessage(ok
-                                ? Component.literal("[Lensbridge] Saved video: " + result)
+                        pl.displayClientMessage(ok ? Component.literal("[Lensbridge] Saved video: " + result)
                                 : Component.literal("[Lensbridge] Recording failed: " + result)
                                         .withStyle(net.minecraft.ChatFormatting.RED), false);
                     }
@@ -516,11 +515,11 @@ public final class UserControls {
 
         // editing a tripod: Enter saves, Backspace cancels (edge-triggered); leaving pilot mode (K) cancels
         if (editing != null) {
-            boolean enter = InputConstants.isKeyDown(InputConstants.KEY_RETURN) || InputConstants.isKeyDown(InputConstants.KEY_NUMPADENTER);
-            boolean back = InputConstants.isKeyDown(InputConstants.KEY_BACKSPACE);
-            if (mc.gui.screen() == null && enter && !enterWas) {
+            boolean enter = InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_ENTER) || InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_KP_ENTER);
+            boolean back = InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_BACKSPACE);
+            if (mc.screen == null && enter && !enterWas) {
                 finishEdit(true);
-            } else if (mc.gui.screen() == null && back && !backWas) {
+            } else if (mc.screen == null && back && !backWas) {
                 finishEdit(false);
             } else if (!piloting()) {
                 editing = null;
@@ -530,14 +529,14 @@ public final class UserControls {
         }
 
         // Backspace also leaves a previewed camera / the drone (Esc is handled in onScreenOpening)
-        if (editing == null && DirectorCamera.active && DirectorCamera.preview && mc.gui.screen() == null) {
-            boolean back = InputConstants.isKeyDown(InputConstants.KEY_BACKSPACE);
+        if (editing == null && DirectorCamera.active && DirectorCamera.preview && mc.screen == null) {
+            boolean back = InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_BACKSPACE);
             if (back && !backWas) {
                 exitCameraMode(false);
             }
             backWas = back;
         } else if (editing == null) {
-            backWas = InputConstants.isKeyDown(InputConstants.KEY_BACKSPACE);
+            backWas = InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_BACKSPACE);
         }
 
         // drone pilot: keys -> sticks, mouse -> yaw/gimbal (the player stays put and keeps its rotation)
@@ -582,9 +581,9 @@ public final class UserControls {
         DirectorCamera.source = t.name();
     }
 
-    static void onHud(GuiGraphicsExtractor g) {
+    static void onHud(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
-        if (Game.hudHidden() || mc.player == null) {
+        if (mc.options.hideGui || mc.player == null) {
             return;
         }
         List<String> lines = new ArrayList<>();
@@ -607,7 +606,7 @@ public final class UserControls {
         }
         int y = 4;
         for (String line : lines) {
-            g.text(mc.font, line, 4, y, 0xFFFFD27A, true);
+            g.drawString(mc.font, line, 4, y, 0xFFFFD27A, true);
             y += 10;
         }
     }

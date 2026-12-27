@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MouseHandlerMixin {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void lensbridge$scroll(long window, double xOffset, double yOffset, CallbackInfo ci) {
-        if (Minecraft.getInstance().gui.screen() == null && UserControls.onScroll(yOffset)) {
+        if (Minecraft.getInstance().screen == null && UserControls.onScroll(yOffset)) {
             ci.cancel();
         }
     }

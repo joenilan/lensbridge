@@ -59,10 +59,11 @@ public final class DirectorCamera {
         if (mc.level == null || mc.player == null) {
             return;
         }
+        net.minecraft.world.entity.Entity own = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
         restoringPlayerView = true;
         try {
-            // 26.x: update() places the camera on the player again (CameraMixin leaves it alone while this runs)
-            mc.gameRenderer.mainCamera().update(mc.getDeltaTracker());
+            mc.gameRenderer.getMainCamera().setup(mc.level, own, !mc.options.getCameraType().isFirstPerson(),
+                    mc.options.getCameraType().isMirrored(), partialTick);
         } finally {
             restoringPlayerView = false;
         }
@@ -97,19 +98,15 @@ public final class DirectorCamera {
         return active && (preview || Stealth.active() || !Lensbridge.config().stealthCapture || CaptureNotice.showCameraView());
     }
 
-    /**
-     * Advance live programs every frame (even while not shown, so drones keep flying). Called from MinecraftMixin just
-     * before the camera is placed: since 26.x RenderFrameEvent.Pre fires only after the camera and entities have been
-     * extracted for the frame, so using it would show every shot (and prop) one frame late.
-     */
+    /** Advance live programs every frame (even while not shown, so drones keep flying). */
     public static void beforeCamera(float pt) {
         if (active && !Policy.camerasAllowed()) {
             UserControls.stopPilot();
             release();
             net.minecraft.client.player.LocalPlayer pl = net.minecraft.client.Minecraft.getInstance().player;
             if (pl != null) {
-                pl.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
-                        "[Lensbridge] Free cameras aren't allowed for you here - back to your view"));
+                pl.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "[Lensbridge] Free cameras aren't allowed for you here - back to your view"), true);
             }
         }
         if (active) {
@@ -151,7 +148,7 @@ public final class DirectorCamera {
         return m != null ? m : (System.nanoTime() - programStart) / 1e9;
     }
 
-    /** Called every frame from beforeCamera, before the camera is applied. Render thread. */
+    /** Called by beforeCamera before the camera is applied. Render thread. */
     public static void frame(float partialTick) {
         com.dreadedzombie.lensbridge.cinema.CameraProgram p = program;
         if (p == null || !active) {
@@ -186,5 +183,5 @@ public final class DirectorCamera {
         return new float[]{y, p};
     }
 
-    // Camera rotation, roll and FOV are applied by CameraMixin (Fabric has no NeoForge ViewportEvent).
+    // CameraMixin applies rotation and roll. GameRendererMixin applies FOV.
 }

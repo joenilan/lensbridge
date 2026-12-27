@@ -141,7 +141,7 @@ public final class SubjectTrack {
         if (d < .01 || Math.abs(pos.x) > 3e7 || Math.abs(pos.y) > 3e7 || Math.abs(pos.z) > 3e7) return null;
         if (avoid) {
             if (d > 64) return null;
-            pos = TrackingRig.clear(aim, pos, box -> level.getBlockCollisionsFromContext(CollisionContext.empty(), box));
+            pos = TrackingRig.clear(aim, pos, box -> level.getBlockCollisions(null, box));
             d = pos.distanceTo(aim);
             if (d < .20) return null;
         }

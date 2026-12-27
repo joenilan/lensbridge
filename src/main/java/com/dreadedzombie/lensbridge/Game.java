@@ -25,14 +25,12 @@ public final class Game {
 
     /** Whether the HUD is hidden (F1). Client thread. */
     public static boolean hudHidden() {
-        return mc().gui.hud.isHidden();
+        return mc().options.hideGui;
     }
 
-    /** Hide or show the HUD (F1). 26.x only offers a toggle (the old {@code options.hideGui} field is gone). Client thread. */
+    /** Hide or show the HUD (F1). Client thread. */
     public static void setHudHidden(boolean hidden) {
-        if (mc().gui.hud.isHidden() != hidden) {
-            mc().gui.hud.toggle();
-        }
+        mc().options.hideGui = hidden;
     }
 
     /** Run on the client thread and wait for the result (throws on timeout / error). */

@@ -2,6 +2,7 @@ package com.dreadedzombie.lensbridge.tools;
 
 import com.dreadedzombie.lensbridge.DirectorCamera;
 import com.dreadedzombie.lensbridge.Game;
+import com.dreadedzombie.lensbridge.Inset;
 import com.dreadedzombie.lensbridge.Policy;
 import com.dreadedzombie.lensbridge.cinema.Atmosphere;
 import com.dreadedzombie.lensbridge.cinema.Effects;
@@ -10,18 +11,16 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.attribute.EnvironmentAttribute;
 import static net.minecraft.world.attribute.EnvironmentAttributes.*;
-import net.minecraft.world.clock.ClockInstance;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.timeline.Timeline;
 import net.minecraft.world.timeline.Timelines;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 /** Render-only clock. Never set level time, weather, game rules or the player's camera probe. */
-public final class StudioSky implements ClockInstance {
+public final class StudioSky {
     private static final ThreadLocal<StudioSky> RENDER = new ThreadLocal<>();
     private static volatile @Nullable StudioSky pending;
     public final ClientLevel level;
@@ -40,13 +39,8 @@ public final class StudioSky implements ClockInstance {
         this.track = track;
         this.effects = effects;
         this.sky = track == null ? new Atmosphere.Sky(0,0,0,1) : track.at(0);
-        daylight = level.registryAccess().lookupOrThrow(Registries.TIMELINE).getValueOrThrow(Timelines.OVERWORLD_DAY);
+        daylight = level.registryAccess().lookupOrThrow(Registries.TIMELINE).getValueOrThrow(Timelines.DAY);
     }
-
-    public long totalTicks() { return sky.day(); }
-    public float partialTick() { return 0; }
-    public float rate() { return 0; }
-    public boolean isPaused() { return true; }
 
     static void begin(ClientLevel level, DirectorSequence sequence, @Nullable Atmosphere track, @Nullable Effects effects) {
         var server = Game.mc().getSingleplayerServer();
@@ -73,7 +67,8 @@ public final class StudioSky implements ClockInstance {
     public static void render(Runnable draw) {
         StudioSky s = pending;
         if (s == null || DirectorCamera.program != s.owner || DirectorCamera.manualTime == null
-                || !DirectorCamera.shown() || Game.mc().level != s.level || RENDER.get() != null) {
+                || !DirectorCamera.shown() || Inset.thisFrame || Inset.fullFrame
+                || Game.mc().level != s.level || RENDER.get() != null) {
             draw.run();
             return;
         }
@@ -95,26 +90,27 @@ public final class StudioSky implements ClockInstance {
         if (effects != null) effects.sample(outputTime,owner.duration(),sink);
     }
 
-    public Object visual(EnvironmentAttribute<?> key, Object original) {
+    /** A render override for the camera probe, leaving its cached world values intact. */
+    public @Nullable Object visual(EnvironmentAttribute<?> key) {
         if (key != SKY_COLOR && key != CLOUD_COLOR && key != FOG_COLOR && key != SUN_ANGLE && key != MOON_ANGLE
                 && key != STAR_ANGLE && key != STAR_BRIGHTNESS && key != SUNRISE_SUNSET_COLOR
-                && key != SKY_LIGHT_FACTOR && key != SKY_LIGHT_COLOR) return original;
+                && key != SKY_LIGHT_FACTOR && key != SKY_LIGHT_COLOR) return null;
         return values.computeIfAbsent(key, this::sample);
     }
 
     private <T> Object sample(EnvironmentAttribute<T> key) {
-        var camera = Game.mc().gameRenderer.mainCamera();
+        var camera = Game.mc().gameRenderer.getMainCamera();
         T base = level.dimensionType().attributes().applyModifier(key,key.defaultValue());
         base = level.getBiome(camera.blockPosition()).value().getAttributes().applyModifier(key,base);
         T value = daylight.attributes().contains(key)
-                ? daylight.createTrackSampler(key, clock -> this).applyTimeBased(base,sky.day()) : base;
+                ? daylight.createTrackSampler(key, sky::day).applyTimeBased(base, sky.day()) : base;
         float rain = sky.rain();
         if (key == SKY_LIGHT_FACTOR) return (Float)value * sky.light() * (1-.48f*rain);
         if (key == STAR_BRIGHTNESS) return (Float)value * (1-rain);
         if (key == SKY_COLOR || key == FOG_COLOR) {
-            var c = new Vector3f((Vector3fc)value);
-            float grey = (.3f*c.x+.59f*c.y+.11f*c.z)*.69f;
-            return c.lerp(new Vector3f(grey,grey,grey),rain);
+            int color = (Integer)value;
+            int grey = Math.round((.3f * ARGB.red(color) + .59f * ARGB.green(color) + .11f * ARGB.blue(color)) * .69f);
+            return ARGB.srgbLerp(rain, color, ARGB.color(ARGB.alpha(color), grey, grey, grey));
         }
         return value;
     }

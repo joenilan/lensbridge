@@ -190,7 +190,7 @@ public final class ShowcaseTools {
                             for (Item it : BuiltInRegistries.ITEM) {
                                 Identifier id = BuiltInRegistries.ITEM.getKey(it);
                                 if (id.getNamespace().equals(ns) && !(it instanceof BlockItem) && !exclude.contains(id.toString())) {
-                                    items.add(new Exhibit("item", id.toString(), it.getName(it.getDefaultInstance()).getString(), "", 0, 0, 0, 1, 1));
+                                    items.add(new Exhibit("item", id.toString(), it.getName().getString(), "", 0, 0, 0, 1, 1));
                                 }
                             }
                         }
@@ -447,7 +447,7 @@ public final class ShowcaseTools {
                         boolean hud;
                         boolean shadows;
                         try {
-                            hud = Game.call(Game::hudHidden);
+                            hud = Game.call(() -> Game.mc().options.hideGui);
                             shadows = Game.call(() -> Game.mc().options.entityShadows().get());
                         } catch (RuntimeException e) {
                             Capture.unlock();
@@ -456,7 +456,7 @@ public final class ShowcaseTools {
                         Stealth.begin();
                         try {
                             Game.run(() -> {
-                                Game.setHudHidden(true);
+                                Game.mc().options.hideGui = true;
                                 Game.mc().options.entityShadows().set(false);   // floating exhibits don't need a shadow far below
                             });
                             for (Exhibit e : list) {
@@ -521,7 +521,7 @@ public final class ShowcaseTools {
                             Stealth.end();
                             try {
                                 Game.run(() -> {
-                                    Game.setHudHidden(hud);
+                                    Game.mc().options.hideGui = hud;
                                     Game.mc().options.entityShadows().set(shadows);
                                 });
                             } finally {

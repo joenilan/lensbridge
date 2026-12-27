@@ -52,8 +52,7 @@ public final class Restore {
     public static synchronized void noteWindow() {
         if (windowBefore == null) {
             var w = Minecraft.getInstance().getWindow();
-            windowBefore = new int[]{w.getWidth(), w.getHeight(),
-                    ((com.dreadedzombie.lensbridge.mixin.WindowAccessor) (Object) w).lensbridge$isFullscreen() ? 1 : 0};
+            windowBefore = new int[]{w.getWidth(), w.getHeight(), w.isFullscreen() ? 1 : 0};
         }
     }
 
@@ -88,8 +87,8 @@ public final class Restore {
         if (windowBefore != null) {
             var w = mc.getWindow();
             if (windowBefore[2] == 1) {
-                if (!((com.dreadedzombie.lensbridge.mixin.WindowAccessor) (Object) w).lensbridge$isFullscreen()) {
-                    w.setFullscreen(true);
+                if (!w.isFullscreen()) {
+                    w.toggleFullScreen();
                     mc.options.fullscreen().set(true);
                 }
                 done.add("window back to fullscreen");

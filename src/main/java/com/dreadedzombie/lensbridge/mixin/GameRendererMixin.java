@@ -1,46 +1,52 @@
 package com.dreadedzombie.lensbridge.mixin;
 
+import com.dreadedzombie.lensbridge.DirectorCamera;
 import com.dreadedzombie.lensbridge.Inset;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * 26.x: renderItemInHand still asks CameraType.isFirstPerson() (through the options render state), so the same hook applies.
  * No first-person hand over a frame that isn't the person's own view: full-view watching (another camera), and captures
  * asked to leave the player out ({@code hide_player}).
  */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-    @Shadow @Final private Minecraft minecraft;
-    @Shadow @Final private GuiRenderer guiRenderer;
+    @Shadow @Final net.minecraft.client.gui.render.state.GuiRenderState guiRenderState;
+    @Shadow @Final private net.minecraft.client.gui.render.GuiRenderer guiRenderer;
+    @Shadow @Final private net.minecraft.client.renderer.fog.FogRenderer fogRenderer;
+    @Shadow @Final private net.minecraft.client.Minecraft minecraft;
 
     /**
-     * What the player sees while an AI works (CaptureNotice): after the frame's own GUI pass, keep a clean copy of the
-     * frame for captures, then draw the overlay over the window's picture in a second GUI pass. 26.x: the GUI state is
-     * extracted before render() and reset by GuiRenderer.render(), so the second pass extracts into the now empty
-     * state and renders it again, before the GUI renderer's endFrame and before Minecraft blits to the window surface.
+     * The "Lensbridge is filming, don't touch" card (CaptureNotice): after the frame's own GUI pass, keep a clean copy of
+     * the frame for captures, then draw the card over the window's picture in a second GUI pass.
      */
-    @Inject(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/render/GuiRenderer;endFrame()V"))
-    private void lensbridge$captureNotice(CallbackInfo ci) {
+    @Inject(method = "render", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/client/gui/render/GuiRenderer;incrementFrameNumber()V"))
+    private void lensbridge$captureNotice(net.minecraft.client.DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
         com.dreadedzombie.lensbridge.CaptureNotice.afterFrame(this.minecraft, draw -> {
-            net.minecraft.client.renderer.state.gui.GuiRenderState state =
-                    ((GameRenderer) (Object) this).gameRenderState().guiRenderState;
-            state.reset();
-            draw.accept(new GuiGraphicsExtractor(this.minecraft, state, -1, -1));
-            this.guiRenderer.render();
+            this.guiRenderState.reset();
+            net.minecraft.client.gui.GuiGraphics g = new net.minecraft.client.gui.GuiGraphics(this.minecraft, this.guiRenderState, -1, -1);
+            draw.accept(g);
+            this.guiRenderer.render(this.fogRenderer.getBuffer(net.minecraft.client.renderer.fog.FogRenderer.FogMode.NONE));
         });
+    }
+
+    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
+    private void lensbridge$directorFov(Camera camera, float partialTick, boolean useSetting, CallbackInfoReturnable<Float> cir) {
+        if (!DirectorCamera.restoringPlayerView && !Inset.thisFrame && !Inset.fullFrame
+                && DirectorCamera.shown() && DirectorCamera.fov > 0) {
+            cir.setReturnValue(DirectorCamera.fov);
+        }
     }
 
     @WrapOperation(method = "renderItemInHand", require = 0, at = @At(value = "INVOKE",

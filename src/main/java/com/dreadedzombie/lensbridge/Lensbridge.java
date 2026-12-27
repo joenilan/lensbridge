@@ -17,11 +17,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 
@@ -73,11 +71,9 @@ public final class Lensbridge {
         });
         // in-game HUD status lines (NeoForge's RenderGuiEvent.Post)
         UserControls.registerKeys();
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MODID, "controls"), new HudElement() {
-            @Override
-            public void extractRenderState(GuiGraphicsExtractor g) {
-                UserControls.onHud(g);
-            }
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MODID, "controls"), (graphics, delta) -> {
+            UserControls.onHud(graphics);
+            Inset.onHud(graphics);
         });
         // server -> client payloads (optional: only a server running Lensbridge sends them)
         ClientPlayNetworking.registerGlobalReceiver(PolicyPayload.TYPE, (payload, ctx) -> ctx.client().execute(() -> {

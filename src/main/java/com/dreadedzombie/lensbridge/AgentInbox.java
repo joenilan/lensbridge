@@ -5,13 +5,13 @@ import com.dreadedzombie.lensbridge.server.ServerAgent;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.ArrayDeque;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -42,10 +42,10 @@ public final class AgentInbox {
     }
 
     static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-        dispatcher.register(ClientCommands.literal("agent")
+        dispatcher.register(ClientCommandManager.literal("agent")
                 .executes(ctx -> status(ctx.getSource()))
-                .then(ClientCommands.argument("request", StringArgument.greedyString())
-                        .executes(ctx -> ask(ctx.getSource(), StringArgument.getString(ctx, "request")))));
+                .then(ClientCommandManager.argument("request", StringArgumentType.greedyString())
+                        .executes(ctx -> ask(ctx.getSource(), StringArgumentType.getString(ctx, "request")))));
     }
 
     public static boolean listening() {
@@ -174,6 +174,6 @@ public final class AgentInbox {
     public static void say(String text) {
         MutableComponent line = Component.literal("[AI] ").withStyle(ChatFormatting.LIGHT_PURPLE)
                 .append(Component.literal(text).withStyle(ChatFormatting.WHITE));
-        Game.run(() -> Minecraft.getInstance().gui.chatListener().handleSystemMessage(line, false));
+        Game.run(() -> Minecraft.getInstance().gui.getChat().addMessage(line));
     }
 }

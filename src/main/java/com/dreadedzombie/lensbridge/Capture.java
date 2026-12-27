@@ -1,5 +1,6 @@
 package com.dreadedzombie.lensbridge;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -176,9 +177,9 @@ public final class Capture {
             }
         }
         CompletableFuture<NativeImage> image = new CompletableFuture<>();
-        // the clean copy when the "don't touch" overlay covers the window's picture (CaptureNotice)
+        // the clean copy when the "don't touch" card covers the window's picture (CaptureNotice)
         Game.run(() -> {
-            com.mojang.blaze3d.pipeline.RenderTarget target = CaptureNotice.captureTarget(Game.mc());
+            RenderTarget target = CaptureNotice.captureTarget(Game.mc());
             Screenshot.takeScreenshot(target, image::complete);
             CaptureNotice.grabbed(Game.mc(), target);
         });
@@ -194,7 +195,7 @@ public final class Capture {
 
     /** Start a streamed MP4 sized to the current window. */
     public static VideoStream stream(String name, int fps) {
-        int[] size = Game.call(() -> new int[]{Game.mc().gameRenderer.mainRenderTarget().width, Game.mc().gameRenderer.mainRenderTarget().height});
+        int[] size = Game.call(() -> new int[]{Game.mc().getMainRenderTarget().width, Game.mc().getMainRenderTarget().height});
         return new VideoStream(dir("videos").resolve(safeName(name) + ".mp4"), size[0], size[1], fps);
     }
 
@@ -234,15 +235,15 @@ public final class Capture {
     }
 
     private static Path grabCleanInner(Path file, boolean hideHud, int settleFrames) {
-        boolean before = Game.call(Game::hudHidden);
+        boolean before = Game.call(() -> Game.mc().options.hideGui);
         if (hideHud != before) {
-            Game.run(() -> Game.setHudHidden(hideHud));
+            Game.run(() -> Game.mc().options.hideGui = hideHud);
         }
         try {
             return grab(file, Math.max(settleFrames, hideHud != before ? 2 : 0));
         } finally {
             if (hideHud != before) {
-                Game.run(() -> Game.setHudHidden(before));
+                Game.run(() -> Game.mc().options.hideGui = before);
             }
         }
     }

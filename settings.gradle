@@ -7,8 +7,8 @@ pluginManagement {
         }
     }
     plugins {
-        // Minecraft 26.x isn't obfuscated, so Fabric uses plain Loom (no remapping, no mappings).
-        id 'net.fabricmc.fabric-loom' version '1.19.7'
+        // Minecraft 1.21.11 uses Mojang names in development and intermediary names in Fabric releases.
+        id 'net.fabricmc.fabric-loom-remap' version '1.15.5'
     }
 }
 

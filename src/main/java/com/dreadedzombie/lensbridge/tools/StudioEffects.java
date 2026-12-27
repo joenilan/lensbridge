@@ -5,8 +5,8 @@ import com.dreadedzombie.lensbridge.cinema.Effects;
 import java.util.Locale;
 import net.minecraft.client.Camera;
 import net.minecraft.client.particle.SingleQuadParticle;
-import net.minecraft.client.renderer.state.level.ParticlesRenderState;
-import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import net.minecraft.client.renderer.state.ParticlesRenderState;
+import net.minecraft.client.renderer.state.QuadParticleRenderState;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import org.joml.Quaternionf;
@@ -45,6 +45,6 @@ public final class StudioEffects {
             batch.add(SingleQuadParticle.Layer.TRANSLUCENT,dx,dy,dz,q.x,q.y,q.z,q.w,(float)size,
                     mask.getU0(),mask.getU1(),mask.getV0(),mask.getV1(),((int)Math.round(255*alpha)<<24)|rgb,0xf000f0);
         });
-        if (!batch.isEmpty()) particles.add(batch);
+        particles.add(batch);
     }
 }

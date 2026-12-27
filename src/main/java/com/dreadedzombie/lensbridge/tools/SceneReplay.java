@@ -3,6 +3,7 @@ package com.dreadedzombie.lensbridge.tools;
 import com.dreadedzombie.lensbridge.Capture;
 import com.dreadedzombie.lensbridge.DirectorCamera;
 import com.dreadedzombie.lensbridge.Game;
+import com.dreadedzombie.lensbridge.Inset;
 import com.dreadedzombie.lensbridge.Policy;
 import com.dreadedzombie.lensbridge.api.LensbridgeClient;
 import com.dreadedzombie.lensbridge.cinema.DirectorSequence;
@@ -23,7 +24,7 @@ import java.util.UUID;
 import java.util.function.DoubleToIntFunction;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.state.LevelRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -45,7 +46,9 @@ public final class SceneReplay {
     private final ClientLevel level;
     private final int fps, epoch;
     private final Set<UUID> cast = new HashSet<>();
-    private final List<Map<UUID, EntityRenderState>> frames = new ArrayList<>();
+    private final List<Map<UUID, Pose>> frames = new ArrayList<>();
+
+    private record Pose(EntityRenderState state, int outline) {}
     private int poses, cursor;
     private DoubleToIntFunction timing = time -> 0;
 
@@ -107,10 +110,10 @@ public final class SceneReplay {
         var dispatcher = mc.getEntityRenderDispatcher();
         var camera = dispatcher.camera;
         var picked = dispatcher.crosshairPickEntity;
-        Map<UUID, EntityRenderState> frame = new LinkedHashMap<>();
+        Map<UUID, Pose> frame = new LinkedHashMap<>();
         try {
             // Capture outside the original frustum too. Each extraction builds a fresh state.
-            dispatcher.prepare(mc.gameRenderer.mainCamera(), null);
+            dispatcher.prepare(mc.gameRenderer.getMainCamera(), null);
             for (Entity e : level.entitiesForRendering()) {
                 if (!(e instanceof Mob || e instanceof ItemEntity || e instanceof Projectile)
                         || e.isRemoved() || e.distanceToSqr(mc.player) > 32 * 32 || e.isInvisibleTo(mc.player)
@@ -118,7 +121,8 @@ public final class SceneReplay {
                 cast.add(e.getUUID());
                 if (cast.size() > MAX_ACTORS || ++poses > MAX_POSES)
                     throw new IllegalStateException("Replay limit: 24 actors or 12000 poses. Use a smaller set or shorter take.");
-                frame.put(e.getUUID(), dispatcher.extractEntity(e, Rendering.forcedPartial));
+                var state = dispatcher.extractEntity(e, Rendering.forcedPartial);
+                frame.put(e.getUUID(), new Pose(state, state.outlineColor));
             }
             frames.add(frame);
         } finally {
@@ -191,7 +195,8 @@ public final class SceneReplay {
 
     private static boolean active() {
         return saved != null && owner != null && DirectorCamera.program == owner
-                && DirectorCamera.manualTime != null && Game.mc().level == saved.level && DirectorCamera.shown();
+                && DirectorCamera.manualTime != null && Game.mc().level == saved.level && DirectorCamera.shown()
+                && !Inset.thisFrame && !Inset.fullFrame;
     }
 
     public static boolean replaces(Entity entity) {
@@ -201,19 +206,24 @@ public final class SceneReplay {
     public static PairRig.@Nullable Actor actor(Entity entity, Vec3 live) {
         if (!active()) return new PairRig.Actor(live, entity.getBbWidth(), entity.getBbHeight());
         var pose = saved.frames.get(saved.cursor).get(entity.getUUID());
-        return pose == null ? null : new PairRig.Actor(
-                new Vec3(pose.x, pose.y + pose.boundingBoxHeight * .56, pose.z),
-                pose.boundingBoxWidth, pose.boundingBoxHeight);
+        if (pose == null) return null;
+        var state = pose.state();
+        return new PairRig.Actor(new Vec3(state.x, state.y + state.boundingBoxHeight * .56, state.z),
+                state.boundingBoxWidth, state.boundingBoxHeight);
     }
 
-    public static void append(LevelRenderState state) {
+    public static void append(LevelRenderState state, boolean showOutlines) {
         if (!active()) return;
         var take = saved;
         for (var entry : take.frames.get(take.cursor).entrySet()) {
             var live = take.level.getEntity(entry.getKey());
             if (live != null && (Solo.hides(live) || LensbridgeClient.isEntityHidden(live))) continue;
-            state.entityRenderStates.add(entry.getValue());
+            var pose = entry.getValue();
+            var actor = pose.state();
+            // The old renderer may reset the submitted outline color in place.
+            actor.outlineColor = showOutlines ? pose.outline() : 0;
+            state.haveGlowingEntities |= actor.appearsGlowing();
+            state.entityRenderStates.add(actor);
         }
-        state.lastEntityRenderStateCount = state.entityRenderStates.size();
     }
 }

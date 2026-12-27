@@ -62,7 +62,7 @@ def build_cast(output, actors, *, single=False):
     length = max(delay + len(path) for _, delay, path in tracks)
     with ZipFile(output, 'x', compression=ZIP_DEFLATED) as pack:
         pack.writestr('pack.mcmeta', json.dumps({'pack': {'description': 'Lensbridge bee flight',
-                                                          'min_format': 129, 'max_format': 129}}))
+                                                          'min_format': 94, 'max_format': 94}}))
         for i in range(length):
             lines = []
             for actor, delay, path in tracks:

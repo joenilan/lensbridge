@@ -2,11 +2,14 @@ package com.dreadedzombie.lensbridge;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -28,13 +31,8 @@ import org.jspecify.annotations.Nullable;
  * <p>None of it reaches the captured files: GameRendererMixin calls {@link #afterFrame} once the frame (world and
  * HUD) is finished. If there is anything to show, the finished frame is first copied to a clean target, and only then
  * is the overlay drawn over the main target in a second GUI pass. {@link Capture#grabImage} reads the clean copy
- * whenever the last frame had the overlay on it. During a stealth capture MinecraftMixin presents such frames instead
- * of the held copy of the player's last frame, because a held, unchanging picture is exactly what looked frozen.
- *
- * <p>26.x: GUI drawing is split into extraction ({@link GuiGraphicsExtractor} fills the GUI render state) and a
- * render pass ({@code GuiRenderer.render()}, which resets the state when done), and the window is a swapchain surface
- * that is blitted and presented every frame. The second pass is hooked just before {@code GuiRenderer.endFrame()} in
- * {@code GameRenderer.render()}, so the overlay is on the main target before Minecraft blits it to the surface.
+ * whenever the last frame had the overlay on it. MinecraftMixin and RenderSystemMixin present such frames even during
+ * a stealth capture, because a held, unchanging picture is exactly what looked frozen.
  */
 public final class CaptureNotice {
     /** The full card only for captures longer than this, so a single quick screenshot doesn't flash it. */
@@ -45,6 +43,8 @@ public final class CaptureNotice {
     /** How long a shot stays in the corner, and how long its white flash lasts. */
     private static final long SHOT_FOR_MS = 6000;
     private static final long FLASH_MS = 500;
+
+    private static final Identifier SHOT_ID = Identifier.fromNamespaceAndPath("lensbridge", "last_shot");
 
     /** The tool being run (set by BridgeServer.call). */
     public static volatile @Nullable String task;
@@ -102,8 +102,8 @@ public final class CaptureNotice {
 
     /** The target captures should read: the clean copy when the overlay covers the main one. Render thread. */
     public static RenderTarget captureTarget(Minecraft mc) {
-        return lastFrameCovered && clean != null && clean.width == mc.gameRenderer.mainRenderTarget().width
-                && clean.height == mc.gameRenderer.mainRenderTarget().height ? clean : mc.gameRenderer.mainRenderTarget();
+        return lastFrameCovered && clean != null && clean.width == mc.getMainRenderTarget().width
+                && clean.height == mc.getMainRenderTarget().height ? clean : mc.getMainRenderTarget();
     }
 
     /** The overlay is on the frame being presented. Render thread. */
@@ -138,7 +138,7 @@ public final class CaptureNotice {
      * End of GameRenderer.render, after the GUI pass. Decides what to show, keeps a clean copy of the frame and draws
      * the overlay with {@code drawGui}, which runs a second GUI pass over the main target. Render thread.
      */
-    public static void afterFrame(Minecraft mc, java.util.function.Consumer<java.util.function.Consumer<GuiGraphicsExtractor>> drawGui) {
+    public static void afterFrame(Minecraft mc, java.util.function.Consumer<java.util.function.Consumer<GuiGraphics>> drawGui) {
         lastFrameCovered = false;
         if (!Lensbridge.config().captureNotice || mc.level == null) {
             sessionShown = false;
@@ -214,7 +214,7 @@ public final class CaptureNotice {
         }
         probed += "|" + phase;
         java.nio.file.Path out = probeDir(mc).resolve("notice_" + phase + "_" + now + ".png");
-        net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), img -> {
+        net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget(), img -> {
             try (img) {
                 img.writeToFile(out);
             } catch (Exception e) {
@@ -230,18 +230,18 @@ public final class CaptureNotice {
     // ---- pictures ---------------------------------------------------------------------------------------------
 
     private static boolean copyClean(Minecraft mc) {
-        RenderTarget main = mc.gameRenderer.mainRenderTarget();
+        RenderTarget main = mc.getMainRenderTarget();
         if (main.getColorTexture() == null) {
             return false;
         }
         try {
             if (clean == null) {
-                // 26.x: a target is made with its formats; colour only, in the main target's format so the copy fits
-                clean = new TextureTarget("lensbridge clean frame", main.width, main.height, main.getColorTexture().getFormat(), null);
+                clean = new TextureTarget("lensbridge clean frame", main.width, main.height, false);
             } else if (clean.width != main.width || clean.height != main.height) {
                 clean.resize(main.width, main.height);
             }
-            clean.copyColorFrom(main);
+            RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(main.getColorTexture(), clean.getColorTexture(),
+                    0, 0, 0, 0, 0, main.width, main.height);
             return true;
         } catch (RuntimeException e) {
             Lensbridge.LOGGER.warn("Capture notice: couldn't keep a clean copy of the frame, not showing the notice", e);
@@ -251,7 +251,7 @@ public final class CaptureNotice {
 
     /** Width of the corner picture's texture; its height follows the frame. */
     private static final int THUMB_W = 480;
-    private static @Nullable TextureResources shotTexture;
+    private static @Nullable DynamicTexture shotTexture;
     private static long lastThumb;
 
     /**
@@ -270,24 +270,31 @@ public final class CaptureNotice {
         int th = Math.max(1, Math.round(THUMB_W * (float) full.getHeight() / full.getWidth()));
         com.mojang.blaze3d.platform.NativeImage small = new com.mojang.blaze3d.platform.NativeImage(THUMB_W, th, false);
         try {
-            // 26.x: Screenshot.takeScreenshot already makes every pixel opaque, so the sky needs no alpha fix here
             full.resizeSubRectTo(0, 0, full.getWidth(), full.getHeight(), small);
+            for (int y = 0; y < th; y++) {
+                for (int x = 0; x < THUMB_W; x++) {
+                    small.setPixel(x, y, small.getPixel(x, y) | 0xFF000000);   // the sky has no alpha in a frame
+                }
+            }
         } catch (RuntimeException e) {
             small.close();
             Lensbridge.LOGGER.debug("Capture notice: couldn't make the corner picture", e);
             return;
         }
         Game.run(() -> {
-            // 26.4 removed DynamicTexture/AbstractTexture and TextureManager.register: a TextureResources is the
-            // GPU texture + view + sampler, created and uploaded straight from the NativeImage.
-            TextureResources next = TextureResources.from2dImage(() -> "lensbridge last shot", small);
-            TextureResources old = shotTexture;
-            shotTexture = next;
+            Minecraft mc = Game.mc();
+            if (shotTexture != null && shotTexture.getPixels() != null && shotTexture.getPixels().getHeight() == th) {
+                shotTexture.setPixels(small);
+                shotTexture.upload();
+            } else {
+                if (shotTexture != null) {
+                    mc.getTextureManager().release(SHOT_ID);
+                }
+                shotTexture = new DynamicTexture(() -> "lensbridge last shot", small);
+                mc.getTextureManager().register(SHOT_ID, shotTexture);
+            }
             shotW = THUMB_W;
             shotH = th;
-            if (old != null) {
-                old.close();
-            }
         });
     }
 
@@ -303,7 +310,7 @@ public final class CaptureNotice {
         return 0.6f + 0.4f * (float) Math.sin(System.currentTimeMillis() / 250.0);
     }
 
-    private static void drawBanner(Minecraft mc, GuiGraphicsExtractor g, long now, int count) {
+    private static void drawBanner(Minecraft mc, GuiGraphics g, long now, int count) {
         int w = g.guiWidth();
         Font font = mc.font;
         g.fill(0, 0, w, 34, 0xD0101418);
@@ -313,14 +320,14 @@ public final class CaptureNotice {
         g.pose().pushMatrix();
         g.pose().translate(w / 2f, 5);
         g.pose().scale(1.4f, 1.4f);
-        g.centeredText(font, title, 0, 0, red);
+        g.drawCenteredString(font, title, 0, 0, red);
         g.pose().popMatrix();
         String sub = "Working: " + what() + "  ·  " + count + " shot" + (count == 1 ? "" : "s") + " so far  ·  not frozen  ·  Alt+Backspace stops it";
-        g.centeredText(font, Component.literal(sub), w / 2, 22, 0xFFC8D0D8);
+        g.drawCenteredString(font, Component.literal(sub), w / 2, 22, 0xFFC8D0D8);
     }
 
     /** The last shot, small, bottom right, with a white flash when it was just taken. */
-    private static void drawShot(Minecraft mc, GuiGraphicsExtractor g, long now) {
+    private static void drawShot(Minecraft mc, GuiGraphics g, long now) {
         long age = now - lastShotAt;
         if (shotTexture == null || shotW <= 0 || age > SHOT_FOR_MS) {
             return;
@@ -342,21 +349,18 @@ public final class CaptureNotice {
         g.fill(x, y + h - 11, x + w, y + h, 0xB0000000);
         String t = lastShotTask == null ? "shot" : lastShotTask.replace('_', ' ');
         String label = mc.font.plainSubstrByWidth("Shot taken: " + t + "  ·  " + (age / 1000) + " s ago", w - 6);
-        g.text(mc.font, label, x + 3, y + h - 10, 0xFFFFFFFF, false);
+        g.drawString(mc.font, label, x + 3, y + h - 10, 0xFFFFFFFF, false);
     }
 
     /**
      * The corner picture (a small, fully opaque copy of the last captured frame).
      */
-    private static void blitFrame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+    private static void blitFrame(GuiGraphics g, int x, int y, int w, int h) {
         g.fill(x, y, x + w, y + h, 0xFF000000);
-        TextureResources tex = shotTexture;
-        if (tex != null) {
-            g.blit(tex.textureView(), tex.sampler(), x, y, w, h, 0f, 0f, 1f, 1f);
-        }
+        g.blit(RenderPipelines.GUI_TEXTURED, SHOT_ID, x, y, 0f, 0f, w, h, shotW, shotH, shotW, shotH);
     }
 
-    private static void drawCard(Minecraft mc, GuiGraphicsExtractor g, long seconds) {
+    private static void drawCard(Minecraft mc, GuiGraphics g, long seconds) {
         int w = g.guiWidth();
         int h = g.guiHeight();
         Font font = mc.font;
@@ -385,7 +389,7 @@ public final class CaptureNotice {
         scaled(g, font, Component.literal("Alt+Backspace stops it now"), w / 2, py + 14, 1.0f, 0xFF808890);
     }
 
-    private static void drawDone(Minecraft mc, GuiGraphicsExtractor g) {
+    private static void drawDone(Minecraft mc, GuiGraphics g) {
         int w = g.guiWidth();
         Component text = Component.literal("Lensbridge: done shooting, you can play");
         g.fill(0, 0, w, 24, 0xD0102010);
@@ -393,15 +397,15 @@ public final class CaptureNotice {
         g.pose().pushMatrix();
         g.pose().translate(w / 2f, 6);
         g.pose().scale(1.4f, 1.4f);
-        g.centeredText(mc.font, text, 0, 0, 0xFF80F080);
+        g.drawCenteredString(mc.font, text, 0, 0, 0xFF80F080);
         g.pose().popMatrix();
     }
 
-    private static void scaled(GuiGraphicsExtractor g, Font font, Component text, int cx, int y, float scale, int color) {
+    private static void scaled(GuiGraphics g, Font font, Component text, int cx, int y, float scale, int color) {
         g.pose().pushMatrix();
         g.pose().translate(cx, y);
         g.pose().scale(scale, scale);
-        g.centeredText(font, text, 0, 0, color);
+        g.drawCenteredString(font, text, 0, 0, color);
         g.pose().popMatrix();
     }
 }

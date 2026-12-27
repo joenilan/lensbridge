@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "com.dreadedzombie.lensbridge.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerMixin",
     "CameraMixin",
@@ -12,21 +12,21 @@
     "ParticleEngineMixin",
     "DisplayAccessor",
     "EntityRenderDispatcherMixin",
-    "LevelExtractorMixin",
+    "LevelRendererMixin",
+    "LightTextureMixin",
+    "RenderSystemMixin",
     "GameRendererMixin",
     "StudioSkyMixin",
     "SkyProbeMixin",
     "SkyLevelMixin",
     "SkyWeatherMixin",
-    "SkyLightMixin",
     "SkyFogMixin",
     "GuiMixin",
     "ItemDisplayAccessor",
     "KeyMappingAccessor",
     "KeyboardInputMixin",
     "MinecraftMixin",
-    "MouseHandlerMixin",
-    "WindowAccessor"
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

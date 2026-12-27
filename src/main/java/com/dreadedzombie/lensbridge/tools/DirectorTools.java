@@ -21,6 +21,7 @@ import com.dreadedzombie.lensbridge.cinema.Effects;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
+import java.nio.ByteBuffer;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -205,7 +206,7 @@ final class DirectorTools {
                 if (Game.mc().level != level || DirectorCamera.active) {
                     throw new IllegalStateException("Camera or world changed before capture");
                 }
-                return Game.hudHidden();
+                return Game.mc().options.hideGui;
             });
             Stealth.begin();
             try {
@@ -228,7 +229,7 @@ final class DirectorTools {
                     StudioSky.seek(sequence,initial);
                     SceneReplay.seek(sequence,initial);
                     DirectorCamera.manualTime = initial;
-                    Game.setHudHidden(true);
+                    Game.mc().options.hideGui = true;
                 });
                 if (!exporting) {
                     try (var hold = replay ? new ExportClock(level, sequence, fps, 0) : null) {
@@ -264,7 +265,7 @@ final class DirectorTools {
                         StudioSky.end(sequence);
                         SceneReplay.end(sequence);
                         if (DirectorCamera.program == sequence) DirectorCamera.release();
-                        Game.setHudHidden(hud);
+                        Game.mc().options.hideGui = hud;
                     });
                 } finally {
                     Stealth.end();
@@ -290,8 +291,8 @@ final class DirectorTools {
             double mix = dissolve ? 1 - edit.progress() : 1 - Math.abs(2 * edit.progress() - 1);
             int weight = (int)Math.round(mix * 256);
             int solid = edit.type().equals("white") ? 255 : 0;
-            var dst = out.getPixelBytes();
-            var src = from == null ? null : from.getPixelBytes();
+            var dst = rgba(out);
+            var src = from == null ? null : rgba(from);
             for (int i = 0; i < dst.limit(); i += 4) {
                 for (int j = i; j < i + 3; j++) {
                     int a = dst.get(j) & 255, b = src == null ? solid : src.get(j) & 255;
@@ -311,7 +312,7 @@ final class DirectorTools {
         NativeImage image = captureView(sequence, time, sceneTime, exposure, aspect, level);
         try {
             var grade = sequence.grade(time);
-            if (!grade.equals(ColorGrade.CLEAR)) grade.apply(image.getPixelBytes(), image.getWidth(), image.getHeight());
+            if (!grade.equals(ColorGrade.CLEAR)) grade.apply(rgba(image), image.getWidth(), image.getHeight());
             return image;
         } catch (RuntimeException | Error e) {
             image.close();
@@ -352,8 +353,8 @@ final class DirectorTools {
                     if (count == 1) {
                         NativeImage crop = new NativeImage(width, height, false);
                         try {
-                            var src = source.getPixelBytes();
-                            var dst = crop.getPixelBytes();
+                            var src = rgba(source);
+                            var dst = rgba(crop);
                             for (int y = 0; y < height; y++) {
                                 int offset = (y + (h - height) / 2) * w + (w - width) / 2;
                                 dst.put(y * width * 4, src, offset * 4, width * 4);
@@ -383,11 +384,19 @@ final class DirectorTools {
             }
         }
         NativeImage out = new NativeImage(width,height,false);
-        var bytes = out.getPixelBytes();
+        var bytes = rgba(out);
         for (int p=0; p<sums.length; p+=3) {
             bytes.put(exposure.resolve(sums[p])).put(exposure.resolve(sums[p+1])).put(exposure.resolve(sums[p+2])).put((byte)255);
         }
         return out;
+    }
+
+    /** Borrow the RGBA storage for the lifetime of the capture image. */
+    private static ByteBuffer rgba(NativeImage image) {
+        if (image.format() != NativeImage.Format.RGBA || image.getPointer() == 0L)
+            throw new IllegalStateException("Director requires an open RGBA capture");
+        return org.lwjgl.system.MemoryUtil.memByteBuffer(image.getPointer(),
+                Math.multiplyExact(Math.multiplyExact(image.getWidth(), image.getHeight()), 4));
     }
 
     private static Result monitor(NativeImage image) {

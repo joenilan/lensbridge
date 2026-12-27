@@ -18,6 +18,9 @@
     ],
     "client": [
       "com.dreadedzombie.lensbridge.fabric.client.LensbridgeFabricClient"
+    ],
+    "jade": [
+      "com.dreadedzombie.lensbridge.compat.JadeCompat"
     ]
   },
   "mixins": [
@@ -27,6 +30,6 @@
     "fabricloader": ">=${fabric_loader_min}",
     "fabric-api": "*",
     "minecraft": "${fabric_minecraft_dep}",
-    "java": ">=25"
+    "java": ">=21"
   }
 }

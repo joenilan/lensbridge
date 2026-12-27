@@ -52,9 +52,9 @@ public final class LensbridgeServer {
         }
         initialized = true;
         loadConfig();
-        PayloadTypeRegistry.clientboundPlay().register(PolicyPayload.TYPE, PolicyPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(AgentDown.TYPE, AgentDown.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(AgentUp.TYPE, AgentUp.CODEC);
+        PayloadTypeRegistry.playS2C().register(PolicyPayload.TYPE, PolicyPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(AgentDown.TYPE, AgentDown.CODEC);
+        PayloadTypeRegistry.playC2S().register(AgentUp.TYPE, AgentUp.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AgentUp.TYPE, (payload, ctx) -> AgentRelay.onCall(payload, ctx));
 
         ServerLifecycleEvents.SERVER_STARTING.register(AgentRelay::setServer);

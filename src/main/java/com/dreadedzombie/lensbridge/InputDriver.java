@@ -2,6 +2,7 @@ package com.dreadedzombie.lensbridge;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
@@ -65,7 +66,7 @@ public final class InputDriver {
             com.dreadedzombie.lensbridge.mixin.KeyMappingAccessor a = (com.dreadedzombie.lensbridge.mixin.KeyMappingAccessor) k;
             a.lensbridge$setClickCount(a.lensbridge$getClickCount() + 1);
         } else {
-            KeyMapping.click(((com.dreadedzombie.lensbridge.mixin.KeyMappingAccessor) k).lensbridge$getKey());
+            KeyMapping.click(KeyBindingHelper.getBoundKeyOf(k));
         }
     }
 
