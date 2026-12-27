@@ -1,4 +1,4 @@
-# Lensbridge 0.8.0-dev.14 tool reference for the NeoForge preview on Minecraft 26.4 and 26.4.1
+# Lensbridge 0.8.0 tool reference for the NeoForge edition on Minecraft 26.4 and 26.4.1
 
 *Generated from a running Lensbridge by `tools/gen_tool_reference.py` (79 tools). Every tool is available over MCP (`tools/call`) and REST (`POST /api/<tool>` with the arguments as JSON).*
 

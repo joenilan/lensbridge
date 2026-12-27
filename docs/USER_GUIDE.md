@@ -11,20 +11,20 @@ This guide is for players. It needs no coding.
 
 ---
 
-The installation steps cover the published 0.7.3 edition. Director Mode and the new camera supports require the 0.8 development build.
+Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses NeoForge and Java 25.
 
 ## 1. Install
 
 ### Choose Minecraft 26.4 or 26.4.1 with NeoForge
 
-The NeoForge beta uses Java 25. Install NeoForge for your exact game version. We tested 26.4.0.34-beta on 26.4 and 26.4.1.5-beta on 26.4.1.
+Use NeoForge 26.4.0.34-beta or newer for your exact Minecraft version. The 26.4.x NeoForge edition is a **Beta** while its loader is in beta.
 
 - In **Prism Launcher**, **CurseForge** or **Modrinth App**, create a profile with the game version you play and select **NeoForge**. Open the profile folder and find `mods`.
 - In the **official launcher**, run the NeoForge installer for your game version, start that profile once, then close the game and open its `mods` folder.
 
 ### Add Lensbridge
 
-Put `lensbridge-0.7.3+mc26.4.jar` in `mods`. Remove older Lensbridge jars from that profile and leave the new jar zipped. One NeoForge file covers both versions. Servers can install Lensbridge to set permissions.
+Put `lensbridge-0.8.0+mc26.4.jar` in `mods`. Remove older Lensbridge jars from that profile and leave the new jar zipped. One NeoForge file covers both versions. Servers can install Lensbridge to set permissions.
 
 ### Install ffmpeg (for video)
 Stills work without it; videos need it.
@@ -114,7 +114,7 @@ The thumbnail updates on its own when you save.
 
 ### Director Mode
 
-In the development build, open **Alt+C → Director Mode** while you are in a world.
+Open **Alt+C → Director Mode** while you are in a world.
 
 1. Choose **Add current view**, or click a camera tile to append its saved position and angles. A tile uses the saved pose even for a tracking camera. **Refresh** takes new thumbnails. **Auto refresh** updates up to four cameras every five seconds while the tab is visible and idle.
 2. Move and add another view. If you were flying the drone, choose **Back to my view** before previewing. Each new key adds two seconds by default. Drag a diamond or type the time. The first key stays at zero.
