@@ -77,6 +77,14 @@ Lensbridge **0.8.0** for Minecraft **26.3** uses NeoForge and Java 25. Use NeoFo
 
 ## Install
 
+Choose one [download](https://apps.zombie.digital/lensbridge) for your game and loader. All six editions include Director Mode. Fabric requires Fabric Loader 0.20.0 or newer and Fabric API for the exact game version. Each 26.4 jar also works on 26.4.1.
+
+| Minecraft | Java | Fabric Release | NeoForge |
+|---|---|---|---|
+| 1.21.11 | 21 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/1.21.11-fabric) | [Release](https://github.com/joenilan/lensbridge/tree/main) |
+| 26.3 | 25 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/26.3-fabric) | [Release](https://github.com/joenilan/lensbridge/tree/mc/26.3) |
+| 26.4 and 26.4.1 | 25 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/26.4-fabric) | [Beta](https://github.com/joenilan/lensbridge/tree/mc/26.4) |
+
 1. Put `lensbridge-0.8.0+mc26.3.jar` in your client's `mods/` folder (NeoForge 26.3.x, MC 26.3, Java 25; the 1.21.11 edition is on the `main` branch). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
