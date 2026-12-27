@@ -11,7 +11,7 @@ This guide is for players. It needs no coding.
 
 ---
 
-Director Mode requires the **0.8.0-dev.14** preview for Minecraft 1.21.11 on NeoForge with Java 21. The installation notes below cover the published edition.
+Lensbridge **0.8.0** for Minecraft **1.21.11** uses NeoForge and Java 21.
 
 ## 1. Install
 
@@ -23,7 +23,7 @@ Pick the launcher you use:
 - **Official launcher:** run the NeoForge 1.21.11 installer from neoforged.net → **Install client**, start the **neoforge** profile once, then open `.minecraft/mods` (`%APPDATA%\.minecraft\mods` on Windows, `~/Library/Application Support/minecraft/mods` on macOS, `~/.minecraft/mods` on Linux).
 
 ### Add Lensbridge
-- Put `lensbridge-<version>.jar` in that `mods` folder (don't unzip it).
+- Put `lensbridge-0.8.0.jar` in that `mods` folder (don't unzip it).
 - Lensbridge only runs on **your** computer (the client). Servers don't need it, and it works on any server.
 
 ### Install ffmpeg (for video)
@@ -108,7 +108,7 @@ The thumbnail updates on its own when you save.
 
 ### Director Mode
 
-In the development build, open **Alt+C → Director Mode** while you are in a world.
+Open **Alt+C → Director Mode** while you are in a world.
 
 1. Choose **Add current view**, or click a camera tile to append its saved position and angles. A tile uses the saved pose even for a tracking camera. **Refresh** takes new thumbnails. **Auto refresh** updates up to four cameras every five seconds while the tab is visible and idle.
 2. Move and add another view. If you were flying the drone, choose **Back to my view** before previewing. Each new key adds two seconds by default. Drag a diamond or type the time. The first key stays at zero.

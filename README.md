@@ -4,7 +4,7 @@
 
 **A film studio and AI bridge for Minecraft.** Place cameras, fly a drone, manage shots in your browser, and record true-speed video. You can also let an AI assistant (via MCP) see the game and shoot screenshots, orbits, camera moves, drone footage and multi-angle videos for you: for mod testing, debugging visuals, and promo material.
 
-## Director Mode · 0.8 development preview
+## Director Mode · 0.8.0
 
 Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
 
@@ -30,20 +30,20 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 **[Stage world effects](docs/USER_GUIDE.md#stage-world-effects)** in Director Mode. Let pollen settle through shafts of light and bring in fireflies as the sun sets. Put the lights behind a subject to keep its silhouette clear. Check the same frame with and without effects before exporting.
 
-The 0.8 preview is in stabilization. Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
+Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
 
-This branch builds **0.8.0-dev.14** for NeoForge on Minecraft 1.21.11 with Java 21. These features are under development. The installation and compatibility notes below describe the published 0.7.3 edition.
+Lensbridge **0.8.0** for Minecraft **1.21.11** uses NeoForge and Java 21. Use NeoForge 21.11.48 or newer for your exact Minecraft version.
 
 ## Choose your Minecraft edition
 
-Lensbridge 0.7.3 supports **Minecraft 26.4 and 26.4.1** with Java 25. [Download one jar for your loader](https://apps.zombie.digital/lensbridge). Each jar works on both game versions.
+Lensbridge 0.8.0 supports **Minecraft 26.4 and 26.4.1** with Java 25. [Download one jar for your loader](https://apps.zombie.digital/lensbridge). Each jar works on both game versions.
 
 | Edition | Requirements | Guide |
 | --- | --- | --- |
 | Fabric Release | Fabric Loader 0.20.0 or newer and Fabric API for your Minecraft version | [Fabric guide](https://github.com/joenilan/lensbridge/blob/mc/26.4-fabric/docs/USER_GUIDE.md) |
-| NeoForge Beta | NeoForge for your Minecraft version. Tested on 26.4.0.34-beta and 26.4.1.3-beta respectively | [NeoForge guide](https://github.com/joenilan/lensbridge/blob/mc/26.4/docs/USER_GUIDE.md) |
+| NeoForge Beta | NeoForge for your Minecraft version. Use 26.4.0.34-beta or newer for 26.4 and a matching 26.4.1 loader for 26.4.1 | [NeoForge guide](https://github.com/joenilan/lensbridge/blob/mc/26.4/docs/USER_GUIDE.md) |
 
-The 26.4 editions protect saved cameras when names collide and restore the previous tick rate after synchronized video export. The Fabric bridge also shuts down when you quit the game.
+Director Mode, scene replay and film export are available in every 0.8.0 edition.
 
 **Older editions** have separate NeoForge downloads. This branch covers **1.21.11**. For **26.3**, see the [26.3 branch](https://github.com/joenilan/lensbridge/tree/mc/26.3).
 
@@ -90,7 +90,7 @@ The rest of this file is the technical overview.
 
 ## Install on Minecraft 1.21.11
 
-1. Put `lensbridge-<version>.jar` in your client's `mods/` folder (NeoForge 21.11.x, MC 1.21.11). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
+1. Put `lensbridge-0.8.0.jar` in your client's `mods/` folder (NeoForge 21.11.x, MC 1.21.11). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json
@@ -318,7 +318,7 @@ See [ROADMAP.md](ROADMAP.md) for what's next.
 ## Build
 
 ```bash
-./gradlew build      # → build/libs/lensbridge-<version>.jar
+./gradlew build      # → build/libs/lensbridge-0.8.0.jar
 ```
 
 ## License
