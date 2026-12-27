@@ -4,12 +4,12 @@ import com.dreadedzombie.lensbridge.mcp.AgentlinkSupport;
 import com.dreadedzombie.lensbridge.mcp.ConnectSnippets;
 import com.dreadedzombie.lensbridge.server.ServerAgent;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.arguments.StringArgument;
-import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -44,12 +44,12 @@ final class ConnectCommand {
                         }))
                         .then(ClientCommands.literal("remove")
                                 .then(ClientCommands.literal("all").executes(ctx -> removeCameras(ctx.getSource(), null)))
-                                .then(ClientCommands.argument("name", StringArgument.string())
-                                        .suggests((ctx, b) -> SuggestionContext.suggest(
+                                .then(ClientCommands.argument("name", StringArgumentType.string())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
                                                 com.dreadedzombie.lensbridge.cinema.Tripods.here().stream()
                                                         .map(t -> cameraArgument(t.name())).toList(), b))
                                         .executes(ctx -> removeCameras(ctx.getSource(),
-                                                StringArgument.getString(ctx, "name"))))))
+                                                StringArgumentType.getString(ctx, "name"))))))
                 .then(ClientCommands.literal("inset")
                         .then(ClientCommands.literal("off").executes(ctx -> {
                             Inset.stop();
@@ -57,19 +57,19 @@ final class ConnectCommand {
                         }))
                         .then(ClientCommands.literal("full").executes(ctx -> view(ctx.getSource(), true)))
                         .then(ClientCommands.literal("small").executes(ctx -> view(ctx.getSource(), false)))
-                        .then(ClientCommands.argument("player", StringArgument.word())
-                                .executes(ctx -> inset(ctx.getSource(), StringArgument.getString(ctx, "player"), "chase", false))
+                        .then(ClientCommands.argument("player", StringArgumentType.word())
+                                .executes(ctx -> inset(ctx.getSource(), StringArgumentType.getString(ctx, "player"), "chase", false))
                                 .then(mode("chase")).then(mode("front")).then(mode("overhead")).then(mode("eyes"))
                                 .then(ClientCommands.literal("full").executes(ctx -> inset(ctx.getSource(),
-                                        StringArgument.getString(ctx, "player"), "chase", true))))));
+                                        StringArgumentType.getString(ctx, "player"), "chase", true))))));
     }
 
     /** /lensbridge inset <player> <mode> [full] */
     private static LiteralArgumentBuilder<FabricClientCommandSource> mode(String m) {
         return ClientCommands.literal(m)
-                .executes(ctx -> inset(ctx.getSource(), StringArgument.getString(ctx, "player"), m, false))
+                .executes(ctx -> inset(ctx.getSource(), StringArgumentType.getString(ctx, "player"), m, false))
                 .then(ClientCommands.literal("full").executes(ctx -> inset(ctx.getSource(),
-                        StringArgument.getString(ctx, "player"), m, true)));
+                        StringArgumentType.getString(ctx, "player"), m, true)));
     }
 
     private static int inset(FabricClientCommandSource src, String player, String mode, boolean full) {
@@ -143,7 +143,7 @@ final class ConnectCommand {
 
     // The unquoted literal "all" is a bulk action, even when a camera has that name.
     private static String cameraArgument(String name) {
-        return name.equals("all") ? "\"all\"" : com.mojang.brigadier.arguments.StringArgumentType.escapeIfRequired(name);
+        return name.equals("all") ? "\"all\"" : StringArgumentType.escapeIfRequired(name);
     }
 
     /** /lensbridge cameras: every camera of this world and dimension with how far away it is, and how to remove one. */

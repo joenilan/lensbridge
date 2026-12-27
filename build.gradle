@@ -4,7 +4,7 @@ plugins {
     id 'idea'
 }
 
-// jar name carries the loader and Minecraft version: this branch builds the 26.4 Fabric edition
+// jar name carries the loader and Minecraft version: this branch builds the 26.3 Fabric edition
 version = "${mod_version}+mc${minecraft_version}"
 group = mod_group_id
 
