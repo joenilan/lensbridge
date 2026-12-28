@@ -11,7 +11,7 @@ This guide is for players. It needs no coding.
 
 ---
 
-Lensbridge **0.8.0** for Minecraft **26.3** uses Fabric and Java 25.
+Lensbridge **0.8.1** for Minecraft **26.3** uses Fabric and Java 25.
 
 ## 1. Install
 
@@ -24,7 +24,7 @@ The Fabric release uses Java 25. Install Fabric Loader 0.20.0 or newer and Fabri
 
 ### Add Lensbridge
 
-Put `lensbridge-fabric-0.8.0+mc26.3.jar` in `mods` alongside Fabric API. Remove older Lensbridge jars from that profile and leave the new jar zipped. Servers can install Lensbridge to set permissions.
+Put `lensbridge-fabric-0.8.1+mc26.3.jar` in `mods` alongside Fabric API. Remove older Lensbridge jars from that profile and leave the new jar zipped. Servers can install Lensbridge to set permissions.
 
 The Fabric bridge now closes when Minecraft quits.
 
