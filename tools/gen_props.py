@@ -33,7 +33,8 @@ def uv(c):
 def box(frm, to, c, rot=None):
     e = {'from': frm, 'to': to, 'faces': {f: {'uv': uv(c), 'texture': '#t'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}}
     if rot:
-        e['rotation'] = rot
+        # mirror_z rewrites each element. Never mirror a shared leg rotation twice.
+        e['rotation'] = rot.copy()
     return e
 
 
@@ -143,11 +144,11 @@ for sign in (-1,1):
                       block(8,5.37,z,16,.54,1.5,BODY)])
 write('dolly',dolly)
 
-# Short counterbalanced jib. Lens over the front socket, sticks under the pivot.
+# Short counterbalanced jib. Lens over the front socket, sticks under the pivot. Rails span Z = -14 to +8.
 jib=[block(8,8,8,3,2,3,SLATE),block(8,8,-8,4,3,4,BODY),
      block(8,8,-13.5,5.4,4,4,BLACK),block(8,8,-13.5,5.6,4.2,.8,ORANGE)]
 for sign in (-1,1):
-    jib.extend([block(8+sign,8,-7,.8,1.25,14,STEEL),block(8+sign*2.1,8,-8,.5,2,2,VERMILION)])
+    jib.extend([block(8+sign,8,-3,.8,1.25,22,STEEL),block(8+sign*2.1,8,-8,.5,2,2,VERMILION)])
 write('jib',jib)
 
 # Quad with independent gimbal, exposed motor bells and a split-colour nose.

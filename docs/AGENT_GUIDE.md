@@ -4,9 +4,9 @@ You are driving a **live Minecraft client** that a person may be playing or watc
 
 ---
 
-## Director Mode in Lensbridge 0.8.0
+## Director Mode in Lensbridge 0.8.1
 
-Use the NeoForge 0.8.0 edition for Minecraft 26.3. Keep test captures separate from player saves.
+Use the NeoForge 0.8.1 edition for Minecraft 26.3. Keep test captures separate from player saves.
 
 ### Export recovery
 
