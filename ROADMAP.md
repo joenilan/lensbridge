@@ -2,6 +2,12 @@
 
 Goal: an **in-depth, genuinely useful** film studio and AI bridge for (1) mod testing and (2) promo stills, comparison sheets, Showcase Stages, and video across Minecraft 1.21.11, 26.3 and 26.4 (26.4.x).
 
+## 0.8.1 · Camera equipment
+
+- The single tripod leg extends behind the camera and the two side legs sit toward the lens.
+- Both jib rails reach the camera socket. The pivot and counterweight keep their positions.
+- Run `python3 tools/check_props.py` to check the models or pass built jar paths to inspect the packaged geometry.
+
 ## 0.8.0 release checklist
 
 The original four 0.8.0 builds retain the code and assets tested in dev.14. Only the packaged guides and version metadata changed.
