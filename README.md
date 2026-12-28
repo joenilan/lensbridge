@@ -4,7 +4,11 @@
 
 **A film studio and AI bridge for Minecraft.** Place cameras, fly a drone, manage shots in your browser, and record true-speed video. You can also let an AI assistant (via MCP) see the game and shoot screenshots, orbits, camera moves, drone footage and multi-angle videos for you: for mod testing, debugging visuals, and promo material.
 
-## Director Mode · 0.8.0
+## Camera equipment · 0.8.1
+
+Press Alt+P to see the corrected tripod stance and the jib rails under the camera. Existing camera positions and saved shots stay the same.
+
+## Director Mode · 0.8.1
 
 Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
 
@@ -32,7 +36,7 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
 
-Lensbridge **0.8.0** for Minecraft **1.21.11** uses NeoForge and Java 21. Use NeoForge 21.11.48 or newer for your exact Minecraft version.
+Lensbridge **0.8.1** for Minecraft **1.21.11** uses NeoForge and Java 21. Use NeoForge 21.11.48 or newer for your exact Minecraft version.
 
 ## Choose your Minecraft edition
 
@@ -87,7 +91,7 @@ The rest of this file is the technical overview.
 
 ## Install on Minecraft 1.21.11
 
-1. Put `lensbridge-0.8.0.jar` in your client's `mods/` folder (NeoForge 21.11.x, MC 1.21.11). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
+1. Put `lensbridge-0.8.1.jar` in your client's `mods/` folder (NeoForge 21.11.x, MC 1.21.11). It's a client mod: servers don't need it, but a server owner can install it to set the rules (see below).
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json
@@ -315,7 +319,7 @@ See [ROADMAP.md](ROADMAP.md) for what's next.
 ## Build
 
 ```bash
-./gradlew build      # → build/libs/lensbridge-0.8.0.jar
+./gradlew build      # → build/libs/lensbridge-0.8.1.jar
 ```
 
 ## License
