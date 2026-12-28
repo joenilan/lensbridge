@@ -11,7 +11,7 @@ This guide is for players. It needs no coding.
 
 ---
 
-Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses NeoForge and Java 25.
+Lensbridge **0.8.1** for Minecraft **26.4 and 26.4.1** uses NeoForge and Java 25.
 
 ## 1. Install
 
@@ -24,7 +24,7 @@ Use NeoForge 26.4.0.34-beta or newer for your exact Minecraft version. The 26.4.
 
 ### Add Lensbridge
 
-Put `lensbridge-0.8.0+mc26.4.jar` in `mods`. Remove older Lensbridge jars from that profile and leave the new jar zipped. One NeoForge file covers both versions. Servers can install Lensbridge to set permissions.
+Put `lensbridge-0.8.1+mc26.4.jar` in `mods`. Remove older Lensbridge jars from that profile and leave the new jar zipped. One NeoForge file covers both versions. Servers can install Lensbridge to set permissions.
 
 ### Install ffmpeg (for video)
 Stills work without it; videos need it.

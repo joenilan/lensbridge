@@ -45,7 +45,11 @@
 
 The rest of this file is the technical overview.
 
-## Director Mode · 0.8.0
+## Camera equipment · 0.8.1
+
+Press Alt+P to see the corrected tripod stance and the jib rails under the camera. Existing camera positions and saved shots stay the same.
+
+## Director Mode · 0.8.1
 
 Open **Alt+C → Director Mode** in a world. Add two angles, drag their keys to time the move and play it in Minecraft. The browser monitor can show composition guides, aspect crops and a focus pull. Export an MP4 or save the shot list as JSON. [Read the editing guide](docs/USER_GUIDE.md#director-mode).
 
@@ -73,7 +77,7 @@ The Camera Manager also offers three equipment finishes, a wheeled dolly and a c
 
 Shot and Film keep separate undo histories while sharing output settings. A capture that stalls while sending a frame to the encoder now stops after 30 seconds. See the [release checklist](ROADMAP.md#080-release-checklist) for current scope and remaining checks.
 
-Lensbridge **0.8.0** for Minecraft **26.4 and 26.4.1** uses NeoForge and Java 25. Use NeoForge 26.4.0.34-beta or newer for your exact Minecraft version. The 26.4.x NeoForge edition is a **Beta** while its loader is in beta.
+Lensbridge **0.8.1** for Minecraft **26.4 and 26.4.1** uses NeoForge and Java 25. Use NeoForge 26.4.0.34-beta or newer for your exact Minecraft version. The 26.4.x NeoForge edition is a **Beta** while its loader is in beta.
 
 ## Install
 
@@ -85,7 +89,7 @@ Choose one [download](https://apps.zombie.digital/lensbridge) for your game and 
 | 26.3 | 25 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/26.3-fabric) | [Release](https://github.com/joenilan/lensbridge/tree/mc/26.3) |
 | 26.4 and 26.4.1 | 25 | [Fabric](https://github.com/joenilan/lensbridge/tree/mc/26.4-fabric) | [Beta](https://github.com/joenilan/lensbridge/tree/mc/26.4) |
 
-1. Put `lensbridge-0.8.0+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
+1. Put `lensbridge-0.8.1+mc26.4.jar` in your client's `mods/` folder. Install just one Lensbridge jar. Server installation is optional and lets operators set permissions.
 2. Start the game once. That creates `config/lensbridge.json` with a random **token**:
 
 ```json
@@ -316,7 +320,7 @@ See [ROADMAP.md](ROADMAP.md) for what's next.
 ## Build
 
 ```bash
-./gradlew build      # → build/libs/lensbridge-0.8.0+mc26.4.jar
+./gradlew build      # → build/libs/lensbridge-0.8.1+mc26.4.jar
 ```
 
 ## License
